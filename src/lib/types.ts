@@ -1323,6 +1323,8 @@ export interface RentalReservation {
   productId: string;
   productTitle: string;
   sku?: string;
+  clientId?: string;
+  projectId?: string;
   customerName: string;
   customerPhone: string;
   customerEmail?: string;
@@ -1333,8 +1335,14 @@ export interface RentalReservation {
   rentalAmount: number;
   securityDeposit: number;
   totalPayable: number;
+  advancePaid?: number;
+  balanceDue?: number;
+  deductionAmount?: number;
+  refundedAmount?: number;
+  paymentMethod?: string;
+  settledAt?: string;
   status: 'RESERVED' | 'PICKED_UP' | 'RETURNED' | 'CANCELLED';
-  depositStatus: 'HELD' | 'REFUNDED' | 'FORFEITED';
+  depositStatus: 'HELD' | 'REFUNDED' | 'PARTIAL_REFUNDED' | 'FORFEITED';
   notes?: string;
   createdAt: string;
   updatedAt: string;

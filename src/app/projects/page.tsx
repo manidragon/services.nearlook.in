@@ -277,7 +277,7 @@ export default function ProjectsPage() {
                       setFormClientId(d.data.id);
                     }
                   })
-                  .catch(() => {});
+                  .catch(() => { });
               }
               const svcTitle = lead.servicesInterested && lead.servicesInterested.length > 0
                 ? lead.servicesInterested[0].replace(/_/g, ' ')
@@ -643,6 +643,31 @@ export default function ProjectsPage() {
         });
         const data = await res.json();
         if (data.success) {
+          // If a Rental Product was selected, also create a Rental Reservation for return tracking
+          const selectedRentalItem = catalogServices.find(
+            (s: any) => s.itemType === 'RENTAL_PRODUCT' && s.name === formCategory
+          );
+          if (selectedRentalItem && formStartDate && formDueDate) {
+            const clientObj = clients.find((c) => c.id === formClientId);
+            fetch('/api/rentals/book', {
+              method: 'POST',
+              headers: reqHeaders,
+              body: JSON.stringify({
+                productId: selectedRentalItem.id,
+                organizationId: orgId,
+                clientId: formClientId,
+                projectId: data.data?.id,
+                customerName: clientObj?.contactName || clientObj?.businessName || 'Client',
+                customerPhone: clientObj?.whatsappNumber || '9999999999',
+                customerEmail: clientObj?.email || '',
+                pickupDate: formStartDate,
+                returnDate: formDueDate,
+                advancePaid: 0,
+                skipLeadCreation: true,
+                notes: `Linked to Project ${data.data?.code || formTitle}`
+              })
+            }).catch((err) => console.warn('Could not create linked rental reservation:', err));
+          }
           setToastMessage(`🚀 New Project / Booking "${formTitle}" created successfully!`);
           setShowCreateModal(false);
           setFormTitle('');
@@ -2702,12 +2727,35 @@ export default function ProjectsPage() {
                     {catalogServices.length > 0 ? (
                       <select
                         value={formCategory}
-                        onChange={(e) => setFormCategory(e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFormCategory(val);
+                          const matchedSvc = catalogServices.find((s: any) => s.name === val);
+                          if (matchedSvc && matchedSvc.itemType === 'RENTAL_PRODUCT') {
+                            const pickup = formStartDate && /^\d{4}-\d{2}-\d{2}$/.test(formStartDate)
+                              ? formStartDate
+                              : new Date().toISOString().split('T')[0];
+                            const retDateObj = new Date(pickup);
+                            retDateObj.setDate(retDateObj.getDate() + 3);
+                            const retDate = retDateObj.toISOString().split('T')[0];
+                            setFormStartDate(pickup);
+                            setFormDueDate(retDate);
+                            const rate = Number(matchedSvc.rentalRate ?? matchedSvc.basePrice ?? 0);
+                            const deposit = Number(matchedSvc.securityDeposit ?? 0);
+                            setFormTotalValue(String(3 * rate + deposit));
+                            setFormAdvanceRequired(String(deposit));
+                            if (!formTitle) {
+                              setFormTitle(`Rental: ${matchedSvc.name} (3 Days)`);
+                            }
+                          }
+                        }}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                       >
                         <option value="">-- Select from Service Catalog --</option>
-                        {catalogServices.map(svc => (
-                          <option key={svc.id} value={svc.name}>{svc.name} ({svc.category || 'Service'})</option>
+                        {catalogServices.map((svc: any) => (
+                          <option key={svc.id} value={svc.name}>
+                            {svc.itemType === 'RENTAL_PRODUCT' ? '🏷️ [RENTAL] ' : ''}{svc.name} ({svc.category || 'Service'})
+                          </option>
                         ))}
                         <option value="CUSTOM">Custom Service Offering...</option>
                       </select>
@@ -2738,6 +2786,62 @@ export default function ProjectsPage() {
                     </select>
                   </div>
                 </div>
+
+                {/* Rental Date Range & Deposit Calculator when a Rental Product is chosen */}
+                {(() => {
+                  const selectedRental = catalogServices.find((s: any) => s.itemType === 'RENTAL_PRODUCT' && s.name === formCategory);
+                  if (!selectedRental) return null;
+                  const rate = Number(selectedRental.rentalRate ?? selectedRental.basePrice ?? 0);
+                  const deposit = Number(selectedRental.securityDeposit ?? 0);
+                  const pDate = formStartDate && /^\d{4}-\d{2}-\d{2}$/.test(formStartDate) ? formStartDate : new Date().toISOString().split('T')[0];
+                  const rDate = formDueDate && /^\d{4}-\d{2}-\d{2}$/.test(formDueDate) ? formDueDate : pDate;
+                  const daysCount = Math.max(1, Math.round((new Date(rDate).getTime() - new Date(pDate).getTime()) / (1000 * 60 * 60 * 24)));
+                  const recalc = (newStart: string, newEnd: string) => {
+                    const d = Math.max(1, Math.round((new Date(newEnd).getTime() - new Date(newStart).getTime()) / (1000 * 60 * 60 * 24)));
+                    setFormTotalValue(String(d * rate + deposit));
+                    setFormAdvanceRequired(String(deposit));
+                  };
+                  return (
+                    <div className="p-3.5 bg-purple-50/80 border border-purple-200 rounded-2xl space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-purple-900">🏷️ Rental Dates & Deposit Booking ({daysCount} day{daysCount > 1 ? 's' : ''})</span>
+                        <span className="text-[11px] font-bold text-purple-700">
+                          ₹{rate.toLocaleString('en-IN')}/day + ₹{deposit.toLocaleString('en-IN')} deposit
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-bold text-purple-900 mb-1">Pickup Date *</label>
+                          <input
+                            type="date"
+                            value={pDate}
+                            onChange={(e) => {
+                              setFormStartDate(e.target.value);
+                              recalc(e.target.value, rDate);
+                            }}
+                            className="w-full px-3 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-purple-900 mb-1">Return Date (Due Back) *</label>
+                          <input
+                            type="date"
+                            min={pDate}
+                            value={rDate}
+                            onChange={(e) => {
+                              setFormDueDate(e.target.value);
+                              recalc(pDate, e.target.value);
+                            }}
+                            className="w-full px-3 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-purple-800">
+                        💡 Creating this booking will also register a <strong>Rental Reservation</strong> in <strong>Service Catalogues → Bookings & Returns</strong> to track the return date and settle the deposit/balance.
+                      </p>
+                    </div>
+                  );
+                })()}
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Service Package Specifications / Tools & Consumables</label>

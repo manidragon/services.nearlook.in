@@ -6812,6 +6812,8 @@ const rawDataService = {
     const rentalAmount = Number(data.rentalAmount !== undefined ? data.rentalAmount : (days * dailyRate));
     const securityDeposit = Number(data.securityDeposit || 0);
     const totalPayable = Number(data.totalPayable !== undefined ? data.totalPayable : (rentalAmount + securityDeposit));
+    const advancePaid = Number(data.advancePaid || 0);
+    const balanceDue = data.balanceDue !== undefined ? Number(data.balanceDue) : Math.max(0, totalPayable - advancePaid);
 
     const newRes: RentalReservation = {
       id,
@@ -6819,6 +6821,8 @@ const rawDataService = {
       productId: data.productId || '',
       productTitle: data.productTitle || '',
       sku: data.sku || '',
+      clientId: data.clientId || '',
+      projectId: data.projectId || '',
       customerName: data.customerName || 'Customer',
       customerPhone: data.customerPhone || '',
       customerEmail: data.customerEmail || '',
@@ -6829,6 +6833,12 @@ const rawDataService = {
       rentalAmount,
       securityDeposit,
       totalPayable,
+      advancePaid,
+      balanceDue,
+      deductionAmount: Number(data.deductionAmount || 0),
+      refundedAmount: Number(data.refundedAmount || 0),
+      paymentMethod: data.paymentMethod || '',
+      settledAt: data.settledAt || '',
       status: data.status || 'RESERVED',
       depositStatus: data.depositStatus || 'HELD',
       notes: data.notes || '',
