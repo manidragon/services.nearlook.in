@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       title,
       clientId,
       domain: domain || 'SOFTWARE',
-      techStack: techStack || 'Next.js 14, Node.js, PostgreSQL',
+      techStack: techStack || '',
       totalValue: Number(totalValue),
       advanceRequired: advanceRequired ? Number(advanceRequired) : undefined,
       dueDate,

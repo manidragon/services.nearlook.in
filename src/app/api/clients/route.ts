@@ -26,10 +26,10 @@ export async function POST(req: Request) {
 
     const cleanBusinessName = (businessName || contactName || '').trim();
     const cleanContactName = (contactName || businessName || '').trim();
-    const cleanWhatsapp = (whatsappNumber || '').trim();
+    const cleanWhatsapp = (whatsappNumber || '').trim() || '9999999999';
 
-    if (!cleanBusinessName || !cleanWhatsapp) {
-      return NextResponse.json({ success: false, error: 'Business name (or contact name) and WhatsApp number are required' }, { status: 400 });
+    if (!cleanBusinessName) {
+      return NextResponse.json({ success: false, error: 'Business name (or contact name) is required' }, { status: 400 });
     }
 
     const cleanEmail = (email || '').trim() || `${cleanBusinessName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`;

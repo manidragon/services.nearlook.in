@@ -659,7 +659,7 @@ export default function LeadsPage() {
           clientEmail: leadToConvert.email,
           clientPhone: leadToConvert.whatsappNumber,
           domain,
-          techStack: domain === 'SOFTWARE' ? 'Next.js 14, Node.js, PostgreSQL' : domain === 'AI' ? 'Python, OpenAI API, LangChain' : domain === 'WEB' ? 'React, Next.js, Tailwind, Headless' : 'Meta Ads, Reels Production, Influencers',
+          techStack: '',
           totalValue: totalVal,
           budget: budgetVal,
           advanceRequired: Math.round(totalVal * 0.4),

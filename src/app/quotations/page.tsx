@@ -467,7 +467,7 @@ function QuotationContent() {
           title: `${quotationToConvert.clientBusiness} Delivery Project`,
           clientId: targetClientId,
           domain: 'SOFTWARE',
-          techStack: 'Next.js 14, Node.js, Cloud APIs',
+          techStack: '',
           totalValue: quotationToConvert.totalAmount,
           advanceRequired: Math.round(quotationToConvert.totalAmount * 0.4),
           status: 'IN_PROGRESS',

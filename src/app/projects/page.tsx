@@ -373,6 +373,7 @@ export default function ProjectsPage() {
 
   const resetForm = () => {
     setFormTitle('');
+    setFormClientId('');
     setFormDomain('SOFTWARE');
     setFormCategory('');
     setFormLocation('');
@@ -407,15 +408,15 @@ export default function ProjectsPage() {
         );
         if (!matchedClient) {
           try {
-            const bName = quote.clientBusiness || 'Client';
-            const cName = quote.clientContact || bName;
+            const bName = (quote.clientBusiness || 'Client').trim();
+            const cName = (quote.clientContact || bName).trim();
             const res = await fetch('/api/clients', {
               method: 'POST',
               headers: reqHeaders,
               body: JSON.stringify({
                 businessName: bName,
                 contactName: cName,
-                whatsappNumber: quote.clientPhone || '',
+                whatsappNumber: quote.clientPhone || '9999999999',
                 email: quote.clientEmail || `${bName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
                 clientType: 'ONE_TIME_PROJECT',
                 status: 'ACTIVE',
@@ -450,15 +451,15 @@ export default function ProjectsPage() {
         );
         if (!matchedClient) {
           try {
-            const bName = lead.businessName || lead.leadName || 'Client';
-            const cName = lead.contactName || lead.leadName || bName;
+            const bName = (lead.businessName || lead.leadName || 'Client').trim();
+            const cName = (lead.contactName || lead.leadName || bName).trim();
             const res = await fetch('/api/clients', {
               method: 'POST',
               headers: reqHeaders,
               body: JSON.stringify({
                 businessName: bName,
                 contactName: cName,
-                whatsappNumber: lead.whatsappNumber || '',
+                whatsappNumber: lead.whatsappNumber || '9999999999',
                 email: lead.email || `${bName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
                 city: lead.city || '',
                 address: lead.address || '',
@@ -2657,6 +2658,11 @@ export default function ProjectsPage() {
                       required
                     >
                       <option value="">-- Select Client ({clients.length} available) --</option>
+                      {formClientId && !clients.some(c => c.id === formClientId) && (
+                        <option value={formClientId}>
+                          {leads.find(l => l.clientId === formClientId || l.id === formClientId)?.businessName || 'Selected Client'}
+                        </option>
+                      )}
                       {clients.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.businessName} {c.contactName && c.contactName !== c.businessName ? `(${c.contactName})` : ''}
