@@ -11,7 +11,8 @@ import {
   Organization, CustomerUser, SuperAdminUser, BusinessType, UserType,
   ServiceCatalogueItem, ServicePricingType,
   TimeSlot, DayAvailabilitySchedule, SlotStatus, DayOperatingHours,
-  MasterCategory, MasterSubcategory
+  MasterCategory, MasterSubcategory,
+  RentalReservation
 } from './types';
 import { encryptCredential, decryptCredential } from './crypto';
 import { MARKETPLACE_CATEGORIES } from './marketplaceCategories';
@@ -1663,6 +1664,7 @@ export const DEFAULT_SERVICE_CATALOGUE: ServiceCatalogueItem[] = [
 ];
 
 let serviceCatalogueList: ServiceCatalogueItem[] = [...DEFAULT_SERVICE_CATALOGUE];
+let rentalReservationsList: RentalReservation[] = [];
 
 function moveToRecycleBin(
   originalId: string,
@@ -1729,6 +1731,7 @@ if (!_g.__NEARLOOK_CRM_STORE__) {
     if (Array.isArray(diskData.serviceCatalogueList) && diskData.serviceCatalogueList.length > 0) serviceCatalogueList = diskData.serviceCatalogueList;
     if (Array.isArray(diskData.masterCategoriesList) && diskData.masterCategoriesList.length > 0) masterCategoriesList = diskData.masterCategoriesList;
     if (Array.isArray(diskData.masterSubcategoriesList) && diskData.masterSubcategoriesList.length > 0) masterSubcategoriesList = diskData.masterSubcategoriesList;
+    if (Array.isArray(diskData.rentalReservationsList)) rentalReservationsList = diskData.rentalReservationsList;
   }
 
   _g.__NEARLOOK_CRM_STORE__ = {
@@ -1764,7 +1767,8 @@ if (!_g.__NEARLOOK_CRM_STORE__) {
     superAdminList,
     serviceCatalogueList,
     masterCategoriesList,
-    masterSubcategoriesList
+    masterSubcategoriesList,
+    rentalReservationsList
   };
 
   // If initial run and no store on disk, write seed store now
@@ -1806,6 +1810,7 @@ superAdminList = _g.__NEARLOOK_CRM_STORE__.superAdminList || DEFAULT_SUPER_ADMIN
 serviceCatalogueList = _g.__NEARLOOK_CRM_STORE__.serviceCatalogueList || DEFAULT_SERVICE_CATALOGUE;
 masterCategoriesList = _g.__NEARLOOK_CRM_STORE__.masterCategoriesList || DEFAULT_MASTER_CATEGORIES;
 masterSubcategoriesList = _g.__NEARLOOK_CRM_STORE__.masterSubcategoriesList || DEFAULT_MASTER_SUBCATEGORIES;
+rentalReservationsList = _g.__NEARLOOK_CRM_STORE__.rentalReservationsList || [];
 
 // Safely merge new default organizations and services into loaded store
 for (const defaultOrg of DEFAULT_ORGANIZATIONS) {
@@ -1908,7 +1913,8 @@ export function persistStore(): void {
       superAdminList: _g.__NEARLOOK_CRM_STORE__.superAdminList,
       serviceCatalogueList: _g.__NEARLOOK_CRM_STORE__.serviceCatalogueList,
       masterCategoriesList: _g.__NEARLOOK_CRM_STORE__.masterCategoriesList,
-      masterSubcategoriesList: _g.__NEARLOOK_CRM_STORE__.masterSubcategoriesList
+      masterSubcategoriesList: _g.__NEARLOOK_CRM_STORE__.masterSubcategoriesList,
+      rentalReservationsList: _g.__NEARLOOK_CRM_STORE__.rentalReservationsList || []
     });
   } catch (err) {
     console.error('persistStore failed:', err);
@@ -6708,23 +6714,40 @@ const rawDataService = {
   },
 
   createServiceItem: (data: Partial<ServiceCatalogueItem>) => {
-    const id = `srv-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+    const isRental = data.itemType === 'RENTAL_PRODUCT';
+    const id = isRental 
+      ? `rnt-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`
+      : `srv-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+    const gallery = Array.isArray(data.galleryImages) && data.galleryImages.length > 0
+      ? data.galleryImages
+      : (data.imageUrl ? [data.imageUrl] : (data.coverImage ? [data.coverImage] : []));
+    const cover = data.coverImage || (gallery.length > 0 ? gallery[0] : (data.imageUrl || ''));
+
     const newItem: ServiceCatalogueItem = {
       id,
       organizationId: data.organizationId || activeOrganizationId || 'org-nearlook-01',
-      name: data.name || 'New Service Offering',
-      category: data.category || 'General Services',
+      itemType: data.itemType || 'SERVICE',
+      sku: data.sku || '',
+      name: data.name || (isRental ? 'New Rental Product' : 'New Service Offering'),
+      category: data.category || (isRental ? 'Bridal Jewellery' : 'General Services'),
       subcategory: data.subcategory || '',
       description: data.description || '',
-      pricingType: data.pricingType || 'FIXED',
-      basePrice: data.basePrice !== undefined ? Number(data.basePrice) : 0,
+      pricingType: data.pricingType || (isRental ? 'PER_SESSION' : 'FIXED'),
+      basePrice: data.basePrice !== undefined ? Number(data.basePrice) : (data.rentalRate !== undefined ? Number(data.rentalRate) : 0),
+      startingPriceAt: data.startingPriceAt !== undefined ? Number(data.startingPriceAt) : undefined,
+      originalPrice: data.originalPrice !== undefined ? Number(data.originalPrice) : undefined,
+      rentalRate: data.rentalRate !== undefined ? Number(data.rentalRate) : (isRental ? Number(data.basePrice || 0) : undefined),
+      rentalBillingUnit: data.rentalBillingUnit || 'PER_DAY',
+      securityDeposit: data.securityDeposit !== undefined ? Number(data.securityDeposit) : 0,
+      availableStock: data.availableStock !== undefined ? Number(data.availableStock) : 1,
+      termsAndCare: data.termsAndCare || '',
       currency: data.currency || 'INR',
       durationMinutes: data.durationMinutes !== undefined ? Number(data.durationMinutes) : 60,
       requiresAppointmentSlot: Boolean(data.requiresAppointmentSlot),
       taxRatePercent: data.taxRatePercent !== undefined ? Number(data.taxRatePercent) : 18,
-      imageUrl: data.imageUrl || data.coverImage || '',
-      coverImage: data.coverImage || data.imageUrl || '',
-      galleryImages: Array.isArray(data.galleryImages) ? data.galleryImages : (data.imageUrl ? [data.imageUrl] : []),
+      imageUrl: cover,
+      coverImage: cover,
+      galleryImages: gallery,
       status: data.status || 'ACTIVE',
       featuredOnMarketplace: data.featuredOnMarketplace !== undefined ? Boolean(data.featuredOnMarketplace) : true,
       serviceDeliverables: Array.isArray(data.serviceDeliverables) ? data.serviceDeliverables : [],
@@ -6739,11 +6762,25 @@ const rawDataService = {
   updateServiceItem: (id: string, updates: Partial<ServiceCatalogueItem>) => {
     const index = serviceCatalogueList.findIndex(s => s.id === id);
     if (index !== -1) {
+      const current = serviceCatalogueList[index];
+      const gallery = updates.galleryImages !== undefined 
+        ? (Array.isArray(updates.galleryImages) ? updates.galleryImages : [])
+        : current.galleryImages;
+      const cover = updates.coverImage !== undefined 
+        ? updates.coverImage 
+        : (gallery && gallery.length > 0 ? gallery[0] : (updates.imageUrl || current.coverImage || current.imageUrl || ''));
+
       serviceCatalogueList[index] = {
-        ...serviceCatalogueList[index],
+        ...current,
         ...updates,
-        basePrice: updates.basePrice !== undefined ? Number(updates.basePrice) : serviceCatalogueList[index].basePrice,
-        durationMinutes: updates.durationMinutes !== undefined ? Number(updates.durationMinutes) : serviceCatalogueList[index].durationMinutes,
+        coverImage: cover,
+        imageUrl: cover,
+        galleryImages: gallery,
+        basePrice: updates.basePrice !== undefined ? Number(updates.basePrice) : current.basePrice,
+        rentalRate: updates.rentalRate !== undefined ? Number(updates.rentalRate) : current.rentalRate,
+        securityDeposit: updates.securityDeposit !== undefined ? Number(updates.securityDeposit) : current.securityDeposit,
+        availableStock: updates.availableStock !== undefined ? Number(updates.availableStock) : current.availableStock,
+        durationMinutes: updates.durationMinutes !== undefined ? Number(updates.durationMinutes) : current.durationMinutes,
         updatedAt: new Date().toISOString()
       };
       persistStore();
@@ -6760,6 +6797,61 @@ const rawDataService = {
       return true;
     }
     return false;
+  },
+
+  getRentalReservations: (orgId?: string) => {
+    const targetOrgId = orgId || '';
+    if (!targetOrgId) return rentalReservationsList;
+    return rentalReservationsList.filter(r => r.organizationId === targetOrgId);
+  },
+
+  createRentalReservation: (data: Partial<RentalReservation>) => {
+    const id = `res-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+    const days = Math.max(1, Number(data.daysCount) || 1);
+    const dailyRate = Number(data.dailyRate || 0);
+    const rentalAmount = Number(data.rentalAmount !== undefined ? data.rentalAmount : (days * dailyRate));
+    const securityDeposit = Number(data.securityDeposit || 0);
+    const totalPayable = Number(data.totalPayable !== undefined ? data.totalPayable : (rentalAmount + securityDeposit));
+
+    const newRes: RentalReservation = {
+      id,
+      organizationId: data.organizationId || activeOrganizationId || 'org-nearlook-01',
+      productId: data.productId || '',
+      productTitle: data.productTitle || '',
+      sku: data.sku || '',
+      customerName: data.customerName || 'Customer',
+      customerPhone: data.customerPhone || '',
+      customerEmail: data.customerEmail || '',
+      pickupDate: data.pickupDate || new Date().toISOString().split('T')[0],
+      returnDate: data.returnDate || new Date().toISOString().split('T')[0],
+      daysCount: days,
+      dailyRate,
+      rentalAmount,
+      securityDeposit,
+      totalPayable,
+      status: data.status || 'RESERVED',
+      depositStatus: data.depositStatus || 'HELD',
+      notes: data.notes || '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    rentalReservationsList.unshift(newRes);
+    persistStore();
+    return newRes;
+  },
+
+  updateRentalReservationStatus: (id: string, updates: Partial<RentalReservation>) => {
+    const idx = rentalReservationsList.findIndex(r => r.id === id);
+    if (idx !== -1) {
+      rentalReservationsList[idx] = {
+        ...rentalReservationsList[idx],
+        ...updates,
+        updatedAt: new Date().toISOString()
+      };
+      persistStore();
+      return rentalReservationsList[idx];
+    }
+    throw new Error(`Rental reservation ${id} not found`);
   }
 };
 
@@ -6792,6 +6884,7 @@ const MUTATING_METHODS = new Set([
   'createMasterSubcategory', 'updateMasterSubcategory', 'deleteMasterSubcategory',
   'createCustomerUser', 'updateCustomerUser',
   'createServiceItem', 'updateServiceItem', 'deleteServiceItem',
+  'createRentalReservation', 'updateRentalReservationStatus',
   'restoreRecycleBinItem', 'restoreAllRecycleBinItems',
   'permanentlyDeleteRecycleBinItem', 'emptyRecycleBin', 'clearAllEntryData'
 ]);

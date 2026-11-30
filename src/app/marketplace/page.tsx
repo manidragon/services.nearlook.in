@@ -46,10 +46,14 @@ import {
   LogOut,
   MessageSquare,
   Send,
-  CalendarCheck2
+  CalendarCheck2,
+  Package,
+  CalendarRange,
+  ChevronLeft,
+  Image as ImageIcon
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { ServiceCatalogueItem, Organization, CustomerUser, TimeSlot, DayAvailabilitySchedule } from '@/lib/types';
+import { ServiceCatalogueItem, Organization, CustomerUser, TimeSlot, DayAvailabilitySchedule, RentalReservation } from '@/lib/types';
 import { MARKETPLACE_CATEGORIES, MARKETPLACE_ZONES, MarketplaceCategory, MarketplaceSubcategory } from '@/lib/marketplaceCategories';
 
 interface EnrichedService extends ServiceCatalogueItem {
@@ -130,10 +134,36 @@ export default function ServicesMarketplacePage() {
   const [selectedProviderId, setSelectedProviderId] = useState<string>('ALL');
   const [priceSort, setPriceSort] = useState<'NONE' | 'LOW_TO_HIGH' | 'HIGH_TO_LOW' | 'TOP_RATED'>('NONE');
   const [serviceModeFilter, setServiceModeFilter] = useState<'ALL' | 'IN_STORE' | 'AT_HOME'>('ALL');
+  const [marketplaceItemTypeFilter, setMarketplaceItemTypeFilter] = useState<'ALL' | 'SERVICES' | 'RENTALS'>('ALL');
 
   // Provider Profile Modal State
   const [selectedProviderProfile, setSelectedProviderProfile] = useState<ProviderStorefront | EnrichedService | null>(null);
   const [providerModalCategoryFilter, setProviderModalCategoryFilter] = useState<string>('ALL');
+  const [providerModalTab, setProviderModalTab] = useState<'SERVICES' | 'RENTALS'>('SERVICES');
+
+  // Multi-Image Gallery Lightbox State
+  const [lightboxItem, setLightboxItem] = useState<EnrichedService | null>(null);
+  const [lightboxActiveIdx, setLightboxActiveIdx] = useState<number>(0);
+
+  // Rental Booking Modal State
+  const [activeRentalProduct, setActiveRentalProduct] = useState<EnrichedService | null>(null);
+  const [rentalPickupDate, setRentalPickupDate] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+  });
+  const [rentalReturnDate, setRentalReturnDate] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 4);
+    return d.toISOString().split('T')[0];
+  });
+  const [rentalCustomerName, setRentalCustomerName] = useState<string>('');
+  const [rentalCustomerPhone, setRentalCustomerPhone] = useState<string>('');
+  const [rentalCustomerEmail, setRentalCustomerEmail] = useState<string>('');
+  const [rentalCustomerNotes, setRentalCustomerNotes] = useState<string>('');
+  const [rentalBookingSubmitting, setRentalBookingSubmitting] = useState<boolean>(false);
+  const [rentalBookingError, setRentalBookingError] = useState<string | null>(null);
+  const [confirmedRentalReservation, setConfirmedRentalReservation] = useState<RentalReservation | null>(null);
 
   // Booking Flow Drawer State
   const [activeBookingService, setActiveBookingService] = useState<EnrichedService | null>(null);
@@ -277,6 +307,35 @@ export default function ServicesMarketplacePage() {
   const openProviderProfile = (providerOrService: ProviderStorefront | EnrichedService) => {
     setSelectedProviderProfile(providerOrService);
     setProviderModalCategoryFilter('ALL');
+    if ((providerOrService as any).itemType === 'RENTAL_PRODUCT') {
+      setProviderModalTab('RENTALS');
+    } else {
+      setProviderModalTab('SERVICES');
+    }
+  };
+
+  // Open Rental Booking Flow
+  const startRentalBooking = (product: EnrichedService) => {
+    setActiveRentalProduct(product);
+    setRentalBookingError(null);
+    setConfirmedRentalReservation(null);
+    const d1 = new Date();
+    d1.setDate(d1.getDate() + 1);
+    const d2 = new Date();
+    d2.setDate(d2.getDate() + 4);
+    setRentalPickupDate(d1.toISOString().split('T')[0]);
+    setRentalReturnDate(d2.toISOString().split('T')[0]);
+    if (currentCustomer) {
+      setRentalCustomerName(currentCustomer.name || '');
+      setRentalCustomerPhone(currentCustomer.phone || (currentCustomer as any).whatsappNumber || '');
+      setRentalCustomerEmail(currentCustomer.email || '');
+    }
+  };
+
+  // Open Gallery Lightbox
+  const openLightbox = (product: EnrichedService, initialIndex = 0) => {
+    setLightboxItem(product);
+    setLightboxActiveIdx(initialIndex);
   };
 
   // Change date in booking drawer
@@ -535,6 +594,12 @@ export default function ServicesMarketplacePage() {
   const displayedServices = useMemo(() => {
     let list = [...services];
 
+    if (marketplaceItemTypeFilter === 'RENTALS') {
+      list = list.filter(s => s.itemType === 'RENTAL_PRODUCT');
+    } else if (marketplaceItemTypeFilter === 'SERVICES') {
+      list = list.filter(s => s.itemType !== 'RENTAL_PRODUCT');
+    }
+
     if (serviceModeFilter !== 'ALL') {
       if (serviceModeFilter === 'AT_HOME') {
         list = list.filter(s => s.serviceMode === 'AT_HOME' || s.serviceMode === 'DOORSTEP');
@@ -551,7 +616,7 @@ export default function ServicesMarketplacePage() {
       list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
     }
     return list;
-  }, [services, priceSort, serviceModeFilter]);
+  }, [services, priceSort, serviceModeFilter, marketplaceItemTypeFilter]);
 
   // Provider's services for the Profile Modal
   const modalProviderServices = useMemo(() => {
@@ -961,6 +1026,28 @@ export default function ServicesMarketplacePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {/* Offerings Type Filter (All, Services, Rentals) */}
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+              <button
+                onClick={() => setMarketplaceItemTypeFilter('ALL')}
+                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${marketplaceItemTypeFilter === 'ALL' ? 'bg-white text-slate-900 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                All Items
+              </button>
+              <button
+                onClick={() => setMarketplaceItemTypeFilter('SERVICES')}
+                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${marketplaceItemTypeFilter === 'SERVICES' ? 'bg-white text-orange-700 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                ✨ Services
+              </button>
+              <button
+                onClick={() => setMarketplaceItemTypeFilter('RENTALS')}
+                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${marketplaceItemTypeFilter === 'RENTALS' ? 'bg-white text-purple-700 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                🏷️ Products for Rent
+              </button>
+            </div>
+
             {/* Service Mode Filter */}
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
               <button
@@ -1030,9 +1117,140 @@ export default function ServicesMarketplacePage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {displayedServices.map((service) => {
+              const isRental = service.itemType === 'RENTAL_PRODUCT';
               const discountPercent = service.originalPrice && service.originalPrice > service.basePrice
                 ? Math.round(((service.originalPrice - service.basePrice) / service.originalPrice) * 100)
                 : null;
+
+              if (isRental) {
+                const rentalRate = service.rentalRate ?? service.basePrice ?? 0;
+                const unitText = service.rentalBillingUnit === 'PER_WEEK'
+                  ? 'per week'
+                  : service.rentalBillingUnit === 'PER_EVENT'
+                    ? 'per event (3 days)'
+                    : 'per day';
+                const photosCount = service.galleryImages?.length || (service.imageUrl ? 1 : 0);
+
+                return (
+                  <div
+                    key={service.id}
+                    className="bg-white rounded-2xl border-2 border-purple-200/80 overflow-hidden shadow-xs hover:border-purple-400 hover:shadow-lg transition-all flex flex-col justify-between group"
+                  >
+                    <div>
+                      {/* Cover Photo with Lightbox trigger & Rental Badge */}
+                      <div className="relative h-48 w-full bg-slate-100 overflow-hidden cursor-pointer" onClick={() => openLightbox(service)}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={service.coverImage || service.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800'}
+                          alt={service.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        />
+                        <div className="absolute top-3 left-3 px-2 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[10px] font-black rounded-lg uppercase tracking-wider flex items-center gap-1 shadow">
+                          <Package className="w-3 h-3 text-purple-200" />
+                          <span>For Rent</span>
+                        </div>
+                        {photosCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openLightbox(service);
+                            }}
+                            className="absolute bottom-2 right-2 px-2 py-1 bg-black/75 hover:bg-black/90 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-lg flex items-center gap-1 shadow cursor-pointer transition"
+                          >
+                            <Camera className="w-3 h-3 text-purple-300" />
+                            <span>📷 {photosCount} photo{photosCount > 1 ? 's' : ''}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="p-5">
+                        {/* Provider Header */}
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                          <button
+                            onClick={() => openProviderProfile(service)}
+                            className="flex items-center gap-2 text-left group/prov cursor-pointer"
+                            title="Click to view provider storefront"
+                          >
+                            <div className="w-7 h-7 rounded-lg overflow-hidden bg-purple-50 border border-purple-200 flex items-center justify-center shrink-0">
+                              {service.providerLogo ? (
+                                <img src={service.providerLogo} alt={service.providerName} className="w-full h-full object-cover" />
+                              ) : (
+                                <Building className="w-3.5 h-3.5 text-purple-600" />
+                              )}
+                            </div>
+                            <div>
+                              <div className="text-xs font-black text-slate-900 group-hover/prov:text-purple-700 transition line-clamp-1 underline decoration-dotted">
+                                {service.providerName}
+                              </div>
+                              <div className="text-[10px] text-slate-500 flex items-center gap-1">
+                                <MapPin className="w-2.5 h-2.5 text-purple-600" />
+                                <span>{service.providerZone || service.providerCity}</span>
+                              </div>
+                            </div>
+                          </button>
+
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Available for Rent
+                          </span>
+                        </div>
+
+                        {/* Title, SKU & Category */}
+                        <div className="pt-3">
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">
+                              {service.category}
+                            </span>
+                            {service.sku && (
+                              <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                                #{service.sku}
+                              </span>
+                            )}
+                          </div>
+                          <h3
+                            onClick={() => openLightbox(service)}
+                            className="font-black text-sm text-slate-950 group-hover:text-purple-700 transition cursor-pointer"
+                          >
+                            {service.name}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                            {service.description || 'Premium rental product with flexible rental booking.'}
+                          </p>
+                        </div>
+
+                        {/* Inclusions or Terms preview */}
+                        {service.termsAndCare && (
+                          <div className="mt-3 p-2 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-1.5 text-[11px] text-slate-600">
+                            <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                            <span className="line-clamp-1">{service.termsAndCare}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Rental Card Footer */}
+                    <div className="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-purple-700 block">Rental Price</span>
+                        <div className="text-base font-black text-slate-950 font-mono">
+                          {service.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()} <span className="text-xs font-normal text-slate-500">/{unitText}</span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 block font-medium">
+                          + {service.providerCurrencySymbol || '₹'}{(service.securityDeposit || 0).toLocaleString()} deposit
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => startRentalBooking(service)}
+                        className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md shadow-purple-600/20 cursor-pointer"
+                      >
+                        <CalendarRange className="w-3.5 h-3.5" />
+                        <span>Book Rental</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
 
               return (
                 <div
@@ -1286,93 +1504,247 @@ export default function ServicesMarketplacePage() {
             </div>
 
             {/* Catalogues & Services List */}
-            <div className="p-4 sm:p-6 flex-1">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-slate-950">
-                    Full Service Catalogue & Packages ({modalProviderServices.length})
-                  </h3>
-                  <p className="text-xs text-slate-500">Choose any package below to book your appointment slot directly.</p>
-                </div>
-              </div>
+            {(() => {
+              const modalServicesList = modalProviderServices.filter(s => s.itemType !== 'RENTAL_PRODUCT');
+              const modalRentalsList = modalProviderServices.filter(s => s.itemType === 'RENTAL_PRODUCT');
+              const hasRentals = modalRentalsList.length > 0;
 
-              {modalProviderServices.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
-                  <Briefcase className="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                  <p className="text-xs font-bold text-slate-600">No services configured by this provider yet.</p>
-                  <p className="text-[11px] text-slate-400 mt-1">This provider hasn&apos;t added any service packages to their catalog yet.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {modalProviderServices.map((service) => {
-                    const priceToCompare = service.startingPriceAt || service.basePrice;
-                    const discount = service.originalPrice && service.originalPrice > priceToCompare
-                      ? Math.round(((service.originalPrice - priceToCompare) / service.originalPrice) * 100)
-                      : null;
-
-                    return (
-                      <div
-                        key={service.id}
-                        className="p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200 hover:border-orange-300 hover:shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              return (
+                <div className="p-4 sm:p-6 flex-1">
+                  {/* Storefront Tabs if Provider Offers Rental Products */}
+                  {hasRentals ? (
+                    <div className="flex items-center gap-2 border-b border-slate-200 pb-3 mb-4">
+                      <button
+                        type="button"
+                        onClick={() => setProviderModalTab('SERVICES')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                          providerModalTab === 'SERVICES'
+                            ? 'bg-orange-600 text-white shadow-xs'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
                       >
-                        <div className="flex-1 space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-black text-sm text-slate-950">{service.name}</span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                              {service.durationMinutes || 60} mins
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-500 leading-relaxed">
-                            {service.description}
-                          </p>
-                          {service.serviceDeliverables && service.serviceDeliverables.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                              {service.serviceDeliverables.map((del, idx) => (
-                                <span key={idx} className="text-[10px] font-semibold text-orange-700">
-                                  ✓ {del}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200">
-                          <div className="text-left sm:text-right">
-                            <span className="text-[10px] uppercase font-bold text-slate-400 block">Starting at</span>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-lg font-black text-slate-950">
-                                {service.providerCurrencySymbol || '₹'}{(service.startingPriceAt || service.basePrice).toLocaleString()}
-                              </span>
-                              {service.originalPrice && service.originalPrice > (service.startingPriceAt || service.basePrice) && (
-                                <span className="text-xs text-slate-400 line-through">
-                                  ₹{service.originalPrice.toLocaleString()}
-                                </span>
-                              )}
-                            </div>
-                            {discount && (
-                              <span className="text-[10px] font-bold text-orange-700">
-                                Save {discount}%
-                              </span>
-                            )}
-                          </div>
-
-                          <button
-                            onClick={() => {
-                              setSelectedProviderProfile(null);
-                              startBooking(service);
-                            }}
-                            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md shadow-orange-600/20 cursor-pointer"
-                          >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>Book Package</span>
-                          </button>
-                        </div>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Services & Packages ({modalServicesList.length})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setProviderModalTab('RENTALS')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                          providerModalTab === 'RENTALS'
+                            ? 'bg-purple-600 text-white shadow-xs'
+                            : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+                        }`}
+                      >
+                        <Package className="w-3.5 h-3.5" />
+                        <span>Products for Rent ({modalRentalsList.length})</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-950">
+                          Full Service Catalogue & Packages ({modalServicesList.length})
+                        </h3>
+                        <p className="text-xs text-slate-500">Choose any package below to book your appointment slot directly.</p>
                       </div>
-                    );
-                  })}
+                    </div>
+                  )}
+
+                  {providerModalTab === 'RENTALS' ? (
+                    /* Products for Rent View */
+                    modalRentalsList.length === 0 ? (
+                      <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
+                        <Package className="w-8 h-8 mx-auto text-purple-300 mb-2" />
+                        <p className="text-xs font-bold text-slate-600">No rental products available right now.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {modalRentalsList.map((product) => {
+                          const rentalRate = product.rentalRate ?? product.basePrice ?? 0;
+                          const unitText = product.rentalBillingUnit === 'PER_WEEK' 
+                            ? 'per week' 
+                            : product.rentalBillingUnit === 'PER_EVENT' 
+                              ? 'per event (3 days)' 
+                              : 'per day';
+                          const photosCount = product.galleryImages?.length || (product.imageUrl ? 1 : 0);
+
+                          return (
+                            <div
+                              key={product.id}
+                              className="bg-white border-2 border-purple-100 hover:border-purple-300 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+                            >
+                              <div>
+                                <div
+                                  className="relative h-44 bg-slate-100 cursor-pointer overflow-hidden"
+                                  onClick={() => openLightbox(product)}
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={product.coverImage || product.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800'}
+                                    alt={product.name}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                  />
+                                  <div className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[10px] font-black rounded-lg uppercase tracking-wider flex items-center gap-1 shadow">
+                                    <Package className="w-3 h-3 text-purple-200" />
+                                    <span>For Rent</span>
+                                  </div>
+                                  {photosCount > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openLightbox(product);
+                                      }}
+                                      className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 hover:bg-black/90 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow cursor-pointer transition"
+                                    >
+                                      <Camera className="w-3 h-3 text-purple-300" />
+                                      <span>📷 {photosCount} photos</span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="p-4 space-y-2">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">
+                                      {product.category}
+                                    </span>
+                                    {product.sku && (
+                                      <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                                        #{product.sku}
+                                      </span>
+                                    )}
+                                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                      Available for Rent
+                                    </span>
+                                  </div>
+
+                                  <h4
+                                    onClick={() => openLightbox(product)}
+                                    className="font-black text-sm text-slate-900 group-hover:text-purple-700 transition cursor-pointer"
+                                  >
+                                    {product.name}
+                                  </h4>
+
+                                  <p className="text-xs text-slate-500 line-clamp-2">
+                                    {product.description || 'Premium rental product with high quality guarantee.'}
+                                  </p>
+
+                                  {product.termsAndCare && (
+                                    <div className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-600 flex items-start gap-1">
+                                      <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                      <span className="line-clamp-2">{product.termsAndCare}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                                <div>
+                                  <div className="text-[10px] font-bold text-purple-700 uppercase">Rental Rate</div>
+                                  <div className="text-base font-black text-slate-950 font-mono">
+                                    {product.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()} <span className="text-xs font-normal text-slate-500">/{unitText}</span>
+                                  </div>
+                                  <span className="text-[10px] text-slate-500 font-medium block">
+                                    + {product.providerCurrencySymbol || '₹'}{(product.securityDeposit || 0).toLocaleString()} deposit
+                                  </span>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => startRentalBooking(product)}
+                                  className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md shadow-purple-600/20 cursor-pointer"
+                                >
+                                  <CalendarRange className="w-3.5 h-3.5" />
+                                  <span>Book Rental / Check Dates</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )
+                  ) : (
+                    /* Regular Services & Packages View */
+                    modalServicesList.length === 0 ? (
+                      <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
+                        <Briefcase className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                        <p className="text-xs font-bold text-slate-600">No services configured by this provider yet.</p>
+                        <p className="text-[11px] text-slate-400 mt-1">This provider hasn&apos;t added any service packages to their catalog yet.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {modalServicesList.map((service) => {
+                          const priceToCompare = service.startingPriceAt || service.basePrice;
+                          const discount = service.originalPrice && service.originalPrice > priceToCompare
+                            ? Math.round(((service.originalPrice - priceToCompare) / service.originalPrice) * 100)
+                            : null;
+
+                          return (
+                            <div
+                              key={service.id}
+                              className="p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200 hover:border-orange-300 hover:shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                            >
+                              <div className="flex-1 space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-black text-sm text-slate-950">{service.name}</span>
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                                    {service.durationMinutes || 60} mins
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed">
+                                  {service.description}
+                                </p>
+                                {service.serviceDeliverables && service.serviceDeliverables.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                    {service.serviceDeliverables.map((del, idx) => (
+                                      <span key={idx} className="text-[10px] font-semibold text-orange-700">
+                                        ✓ {del}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200">
+                                <div className="text-left sm:text-right">
+                                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Starting at</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-lg font-black text-slate-950">
+                                      {service.providerCurrencySymbol || '₹'}{(service.startingPriceAt || service.basePrice).toLocaleString()}
+                                    </span>
+                                    {service.originalPrice && service.originalPrice > (service.startingPriceAt || service.basePrice) && (
+                                      <span className="text-xs text-slate-400 line-through">
+                                        ₹{service.originalPrice.toLocaleString()}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {discount && (
+                                    <span className="text-[10px] font-bold text-orange-700">
+                                      Save {discount}%
+                                    </span>
+                                  )}
+                                </div>
+
+                                <button
+                                  onClick={() => {
+                                    setSelectedProviderProfile(null);
+                                    startBooking(service);
+                                  }}
+                                  className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md shadow-orange-600/20 cursor-pointer"
+                                >
+                                  <Sparkles className="w-3.5 h-3.5" />
+                                  <span>Book Package</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -2333,6 +2705,459 @@ export default function ServicesMarketplacePage() {
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* MULTI-IMAGE GALLERY LIGHTBOX MODAL */}
+      {/* ========================================================================= */}
+      {lightboxItem && (() => {
+        const images = lightboxItem.galleryImages && lightboxItem.galleryImages.length > 0
+          ? lightboxItem.galleryImages
+          : (lightboxItem.coverImage || lightboxItem.imageUrl ? [lightboxItem.coverImage || lightboxItem.imageUrl!] : []);
+        const currentImg = images[lightboxActiveIdx] || images[0] || '';
+        const isRental = lightboxItem.itemType === 'RENTAL_PRODUCT';
+        const rentalRate = lightboxItem.rentalRate ?? lightboxItem.basePrice ?? 0;
+        const unitText = lightboxItem.rentalBillingUnit === 'PER_WEEK' 
+          ? '/ week' 
+          : lightboxItem.rentalBillingUnit === 'PER_EVENT' 
+            ? '/ event (3 days)' 
+            : '/ day';
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-md animate-fadeIn">
+            <div className="relative max-w-4xl w-full flex flex-col items-center max-h-[95vh]">
+              {/* Top Navigation & Info Bar */}
+              <div className="w-full flex items-center justify-between text-white pb-3 border-b border-white/10 px-2">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    {isRental && (
+                      <span className="px-2 py-0.5 bg-purple-600 text-white text-[10px] font-black rounded uppercase tracking-wider">
+                        Rental Product
+                      </span>
+                    )}
+                    <h3 className="font-bold text-sm sm:text-base text-white truncate max-w-md">
+                      {lightboxItem.name}
+                    </h3>
+                    {lightboxItem.sku && (
+                      <span className="text-[10px] font-mono text-purple-300 bg-white/10 px-1.5 py-0.5 rounded">
+                        #{lightboxItem.sku}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    By {lightboxItem.providerName} • Photo {lightboxActiveIdx + 1} of {images.length}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {isRental && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const prod = lightboxItem;
+                        setLightboxItem(null);
+                        startRentalBooking(prod);
+                      }}
+                      className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition shadow-lg shadow-purple-600/30 cursor-pointer"
+                    >
+                      <CalendarRange className="w-3.5 h-3.5" />
+                      <span>Book Rental (₹{rentalRate.toLocaleString()}{unitText})</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLightboxItem(null)}
+                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Main Photo View Area */}
+              <div className="relative w-full flex items-center justify-center py-4 my-auto">
+                {images.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxActiveIdx((prev) => (prev > 0 ? prev - 1 : images.length - 1))}
+                    className="absolute left-2 sm:left-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-sm transition cursor-pointer"
+                    title="Previous Photo"
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </button>
+                )}
+
+                <div className="max-h-[60vh] sm:max-h-[68vh] rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={currentImg}
+                    alt={lightboxItem.name}
+                    className="max-h-[60vh] sm:max-h-[68vh] w-auto max-w-full object-contain"
+                  />
+                </div>
+
+                {images.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxActiveIdx((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
+                    className="absolute right-2 sm:right-4 z-10 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-sm transition cursor-pointer"
+                    title="Next Photo"
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </button>
+                )}
+              </div>
+
+              {/* Bottom Thumbnail Strip */}
+              {images.length > 1 && (
+                <div className="w-full flex items-center justify-center gap-2 overflow-x-auto py-2 px-2">
+                  {images.map((img, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setLightboxActiveIdx(idx)}
+                      className={`h-14 w-14 sm:h-16 sm:w-16 rounded-xl overflow-hidden border-2 shrink-0 transition cursor-pointer ${
+                        idx === lightboxActiveIdx
+                          ? 'border-purple-500 scale-105 ring-2 ring-purple-400'
+                          : 'border-white/20 opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={img} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Mobile Booking CTA button */}
+              {isRental && (
+                <div className="w-full pt-2 sm:hidden flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prod = lightboxItem;
+                      setLightboxItem(null);
+                      startRentalBooking(prod);
+                    }}
+                    className="w-full py-2.5 bg-purple-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg"
+                  >
+                    <CalendarRange className="w-4 h-4" />
+                    <span>Book Rental ({lightboxItem.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()}{unitText})</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ========================================================================= */}
+      {/* RENTAL RESERVATION & REAL-TIME DATE CALCULATOR MODAL */}
+      {/* ========================================================================= */}
+      {activeRentalProduct && (() => {
+        const product = activeRentalProduct;
+        const dailyRate = Number(product.rentalRate ?? product.basePrice ?? 0);
+        const securityDeposit = Number(product.securityDeposit ?? 0);
+        const pDate = new Date(rentalPickupDate);
+        const rDate = new Date(rentalReturnDate);
+        const diffMs = rDate.getTime() - pDate.getTime();
+        const daysCount = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+        const rentalFee = daysCount * dailyRate;
+        const totalPayable = rentalFee + securityDeposit;
+
+        const handleRentalSubmit = async (e: React.FormEvent) => {
+          e.preventDefault();
+          if (!rentalCustomerName.trim() || !rentalCustomerPhone.trim()) {
+            setRentalBookingError('Please enter your Name and WhatsApp phone number.');
+            return;
+          }
+          if (rDate <= pDate) {
+            setRentalBookingError('Return date must be after the pickup date.');
+            return;
+          }
+
+          try {
+            setRentalBookingSubmitting(true);
+            setRentalBookingError(null);
+            const res = await fetch('/api/rentals/book', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                productId: product.id,
+                organizationId: product.organizationId,
+                customerName: rentalCustomerName.trim(),
+                customerPhone: rentalCustomerPhone.trim(),
+                customerEmail: rentalCustomerEmail.trim(),
+                pickupDate: rentalPickupDate,
+                returnDate: rentalReturnDate,
+                notes: rentalCustomerNotes.trim()
+              })
+            });
+            const data = await res.json();
+            if (data.success) {
+              setConfirmedRentalReservation(data.data);
+            } else {
+              setRentalBookingError(data.error || 'Failed to confirm rental reservation.');
+            }
+          } catch (err: any) {
+            setRentalBookingError(err.message || 'Error communicating with server.');
+          } finally {
+            setRentalBookingSubmitting(false);
+          }
+        };
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col space-y-4">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-purple-100 text-purple-700 rounded-xl">
+                    <Package className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-black text-base text-slate-900">
+                      {confirmedRentalReservation ? 'Rental Booking Confirmed!' : 'Book Rental / Check Dates'}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {confirmedRentalReservation
+                        ? 'Your reservation has been locked with the provider.'
+                        : `Select your pickup and return dates with ${product.providerName}.`}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveRentalProduct(null);
+                    setConfirmedRentalReservation(null);
+                  }}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Confirmation View (Receipt) */}
+              {confirmedRentalReservation ? (
+                <div className="space-y-4 text-center py-2">
+                  <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-black shadow-inner">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-mono font-bold bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full border border-purple-200">
+                      Reservation ID: {confirmedRentalReservation.id}
+                    </span>
+                    <h4 className="text-lg font-black text-slate-900 pt-1">
+                      {confirmedRentalReservation.productTitle}
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Reserved for <strong>{confirmedRentalReservation.customerName}</strong> ({confirmedRentalReservation.customerPhone})
+                    </p>
+                  </div>
+
+                  {/* Summary Breakdown Card */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-2 text-left">
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-200 font-bold text-slate-700">
+                      <span>Rental Dates</span>
+                      <span className="text-purple-700 font-mono">
+                        {confirmedRentalReservation.pickupDate} to {confirmedRentalReservation.returnDate} ({confirmedRentalReservation.daysCount} days)
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Daily Rental Fee ({confirmedRentalReservation.daysCount} days × ₹{confirmedRentalReservation.dailyRate.toLocaleString()})</span>
+                      <span className="font-mono font-bold">₹{confirmedRentalReservation.rentalAmount.toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Refundable Security Deposit (Returned upon return)</span>
+                      <span className="font-mono font-bold">₹{confirmedRentalReservation.securityDeposit.toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-200 font-black text-sm text-slate-900">
+                      <span>Total Amount Payable</span>
+                      <span className="font-mono text-purple-700">₹{confirmedRentalReservation.totalPayable.toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  {/* Simulated WhatsApp Notification Box */}
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-left text-xs text-emerald-900 space-y-1">
+                    <div className="font-bold flex items-center gap-1.5 text-emerald-800">
+                      <span>📱 WhatsApp Notification Sent</span>
+                    </div>
+                    <p className="text-[11px] text-emerald-700 leading-relaxed">
+                      Provider <strong>{product.providerName}</strong> has been notified on WhatsApp. Please bring a valid Govt ID proof (Aadhaar / Driving License) for security verification during pickup.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveRentalProduct(null);
+                      setConfirmedRentalReservation(null);
+                    }}
+                    className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow"
+                  >
+                    Done / Close
+                  </button>
+                </div>
+              ) : (
+                /* Interactive Date Selection & Booking Form */
+                <form onSubmit={handleRentalSubmit} className="space-y-4 text-xs">
+                  {/* Selected Product Banner */}
+                  <div className="p-3 bg-purple-50 border border-purple-200 rounded-2xl flex items-center gap-3">
+                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-white border border-purple-200 shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={product.coverImage || product.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800'}
+                        alt={product.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-purple-800 uppercase tracking-wider">{product.category}</span>
+                        {product.sku && (
+                          <span className="text-[10px] font-mono font-bold text-purple-600 bg-white px-1.5 py-0.2 rounded border border-purple-200">
+                            #{product.sku}
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="font-black text-sm text-slate-900 truncate">{product.name}</h4>
+                      <p className="text-[11px] text-purple-700 font-bold font-mono">
+                        ₹{dailyRate.toLocaleString()} / day • ₹{securityDeposit.toLocaleString()} refundable deposit
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Interactive Date Pickers */}
+                  <div className="grid grid-cols-2 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700 block">Pickup Date (From) *</label>
+                      <input
+                        type="date"
+                        value={rentalPickupDate}
+                        onChange={(e) => setRentalPickupDate(e.target.value)}
+                        min={new Date().toISOString().split('T')[0]}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700 block">Return Date (To) *</label>
+                      <input
+                        type="date"
+                        value={rentalReturnDate}
+                        onChange={(e) => setRentalReturnDate(e.target.value)}
+                        min={rentalPickupDate || new Date().toISOString().split('T')[0]}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live Auto-Calculation Breakdown Card */}
+                  <div className="p-4 bg-gradient-to-br from-purple-50 via-indigo-50 to-purple-100/60 border-2 border-purple-200 rounded-2xl space-y-2">
+                    <div className="flex items-center justify-between text-slate-700 font-bold">
+                      <span>Rental Duration</span>
+                      <span className="font-black text-purple-800">{daysCount} Day{daysCount > 1 ? 's' : ''}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Daily Rental Fee ({daysCount} days × ₹{dailyRate.toLocaleString()})</span>
+                      <span className="font-mono font-bold">₹{rentalFee.toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Refundable Security Deposit (Returned upon return)</span>
+                      <span className="font-mono font-bold">₹{securityDeposit.toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-purple-200 font-black text-sm text-slate-950">
+                      <span>Total Payable</span>
+                      <span className="text-base font-mono text-purple-800">₹{totalPayable.toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  {/* Customer Information Inputs */}
+                  <div className="space-y-3 pt-1">
+                    <h5 className="font-bold text-slate-800">Your Contact Details</h5>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="font-bold text-slate-700">Full Name *</label>
+                        <input
+                          type="text"
+                          value={rentalCustomerName}
+                          onChange={(e) => setRentalCustomerName(e.target.value)}
+                          placeholder="e.g. Priya Sharma"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="font-bold text-slate-700">Phone / WhatsApp Number *</label>
+                        <input
+                          type="tel"
+                          value={rentalCustomerPhone}
+                          onChange={(e) => setRentalCustomerPhone(e.target.value)}
+                          placeholder="e.g. +91 98765 43210"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700">Email Address (Optional)</label>
+                      <input
+                        type="email"
+                        value={rentalCustomerEmail}
+                        onChange={(e) => setRentalCustomerEmail(e.target.value)}
+                        placeholder="e.g. priya@example.com"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-700">Event Notes / Pickup Request (Optional)</label>
+                      <textarea
+                        rows={2}
+                        value={rentalCustomerNotes}
+                        onChange={(e) => setRentalCustomerNotes(e.target.value)}
+                        placeholder="e.g. Need by 10 AM for wedding ceremony; will bring ID proof."
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  {rentalBookingError && (
+                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{rentalBookingError}</span>
+                    </div>
+                  )}
+
+                  {/* Submit Action */}
+                  <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setActiveRentalProduct(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={rentalBookingSubmitting}
+                      className="px-5 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-black rounded-xl shadow-lg shadow-purple-600/20 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CalendarRange className="w-4 h-4" />
+                      <span>{rentalBookingSubmitting ? 'Reserving...' : `Confirm Rental Booking (₹${totalPayable.toLocaleString()})`}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 13. MARKETPLACE FOOTER (ORANGE ACCENTS) */}
       <footer className="bg-white border-t border-slate-200 py-8 px-4 sm:px-6 lg:px-8 mt-auto">

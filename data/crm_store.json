@@ -837,20 +837,20 @@
       "techStack": "Next.js 14, Node.js, PostgreSQL",
       "projectType": "ONE_TIME_PROJECT",
       "contractType": "Fixed Milestone Contract",
-      "status": "ACTIVE",
-      "isAdvanceReceived": false,
+      "status": "COMPLETED",
+      "isAdvanceReceived": true,
       "advanceRequired": 7200,
       "totalValue": 18000,
       "budget": 15254,
       "billedAmount": 0,
-      "collectedAmount": 0,
+      "collectedAmount": 18000,
       "cashCollected": 0,
       "bankCollected": 0,
-      "balanceDue": 18000,
+      "balanceDue": 0,
       "gstAmount": 2746,
       "expensesTotal": 0,
       "progressPercent": 0,
-      "dueDate": "2027-01-29",
+      "dueDate": "2026-11-30",
       "startDate": "2026-11-30",
       "assignedLeadName": "Alex Rivera (PM)",
       "milestones": [
@@ -877,7 +877,7 @@
         }
       ],
       "createdAt": "2026-11-30T10:16:19.090Z",
-      "updatedAt": "2026-11-30T10:16:19.090Z"
+      "updatedAt": "2026-11-30T13:21:30.714Z"
     },
     {
       "id": "proj-1796033701835",
@@ -1050,7 +1050,63 @@
       "organizationId": "org-nearlook-01"
     }
   ],
-  "invoicesList": [],
+  "invoicesList": [
+    {
+      "id": "inv-1796044857797",
+      "organizationId": "org-preethi-bridal-8aia",
+      "invoiceNumber": "PRE-INV-001-26",
+      "clientId": "client-1796033739133",
+      "clientName": "Abi",
+      "clientEmail": "abi@client.local",
+      "clientPhone": "8939357772",
+      "projectId": "proj-1796033779090",
+      "projectTitle": "Abi - BRIDAL MAKEUP",
+      "type": "MILESTONE_WEB_DEV",
+      "subtotal": 18000,
+      "gstType": "NO_GST",
+      "amount": 18000,
+      "taxAmount": 0,
+      "totalAmount": 18000,
+      "paidAmount": 18000,
+      "balanceDue": 0,
+      "internalTaxCalculated": 0,
+      "status": "PAID",
+      "issueDate": "2026-11-30",
+      "dueDate": "2026-11-30",
+      "lineItems": [
+        {
+          "id": "li-1796044857682",
+          "description": "Custom IT, Web & Cloud Development Deliverables",
+          "quantity": 1,
+          "rate": 18000,
+          "amount": 18000
+        }
+      ],
+      "installments": [
+        {
+          "id": "inst-1",
+          "label": "1st Payment (Advance)",
+          "amount": 18000,
+          "paidAmount": 18000,
+          "status": "PAID",
+          "dueDate": "2026-11-30",
+          "paymentMethod": "UPI / Bank Transfer",
+          "referenceId": "",
+          "paidDate": "2026-11-30"
+        }
+      ],
+      "nextScheduledPaymentAmount": 0,
+      "nextScheduledDueDate": "2026-11-30",
+      "delayReason": "NONE",
+      "delayNotes": "",
+      "isOnHold": false,
+      "notes": "Official master invoice. Milestone payments credited upon verification.",
+      "isFinalInvoice": false,
+      "closedMonth": "2026-11",
+      "createdAt": "2026-11-30T13:20:57.797Z",
+      "paidDate": "2026-11-30"
+    }
+  ],
   "expensesList": [],
   "vendorsList": [],
   "agencyServicesList": [
@@ -1129,7 +1185,35 @@
       "createdAt": "2026-11-27T07:36:18.669Z"
     }
   ],
-  "receiptsList": [],
+  "receiptsList": [
+    {
+      "id": "rcp-1796044890714",
+      "organizationId": "org-preethi-bridal-8aia",
+      "receiptNumber": "PRE-RCP-001-26",
+      "projectId": "proj-1796033779090",
+      "projectTitle": "Abi - BRIDAL MAKEUP",
+      "clientId": "client-1796033739133",
+      "clientName": "Abi",
+      "clientPhone": "8939357772",
+      "amount": 18000,
+      "totalContractValue": 18000,
+      "totalPaidToDate": 18000,
+      "remainingBalanceDue": 0,
+      "lateFeeAccrued": 0,
+      "nextDueDate": "2026-11-30",
+      "referenceId": "",
+      "notes": "",
+      "milestoneLabel": "Full payment",
+      "paymentMethod": "UPI / Bank Transfer",
+      "recordedByStaffId": "staff-1796033248975-8aia",
+      "recordedByStaffName": "Preethi",
+      "recordedByStaffPhone": "9840183839",
+      "autoInvoiceGenerated": false,
+      "createdAt": "2026-11-30T00:00:00.000Z",
+      "invoiceId": "inv-1796044857797",
+      "invoiceNumber": "PRE-INV-001-26"
+    }
+  ],
   "socialMediaTasksList": [],
   "dailyReportsList": [],
   "itInventoryList": [],
@@ -1146,7 +1230,7 @@
       "name": "HDFC Bank - Current A/C (Operating)",
       "type": "ASSET",
       "subtype": "Bank Accounts",
-      "balance": 0
+      "balance": 18000
     },
     {
       "code": "1030",
@@ -1160,7 +1244,7 @@
       "name": "Sundry Debtors (Client Receivables)",
       "type": "ASSET",
       "subtype": "Current Assets",
-      "balance": 0
+      "balance": -18000
     },
     {
       "code": "1050",
@@ -1303,7 +1387,33 @@
       "balance": 0
     }
   ],
-  "journalVouchersList": [],
+  "journalVouchersList": [
+    {
+      "id": "jv-1796044890715",
+      "organizationId": "org-preethi-bridal-8aia",
+      "voucherNumber": "RCPT-2026-101",
+      "voucherType": "RECEIPT",
+      "date": "2026-11-30",
+      "narration": "Client payment received from Abi for Abi - BRIDAL MAKEUP (Full payment)",
+      "referenceNo": "PRE-RCP-001-26",
+      "totalAmount": 18000,
+      "lines": [
+        {
+          "accountCode": "1020",
+          "accountName": "HDFC Bank - Current A/C (Operating)",
+          "debit": 18000,
+          "credit": 0
+        },
+        {
+          "accountCode": "1040",
+          "accountName": "Accounts Receivable (Trade Debtors)",
+          "debit": 0,
+          "credit": 18000
+        }
+      ],
+      "createdAt": "2026-11-30T13:21:30.715Z"
+    }
+  ],
   "appointmentsList": [
     {
       "id": "apt-slot-1795778171960-hf6f",
@@ -4211,5 +4321,6 @@
       "defaultStartingPrice": 499,
       "suggestedServices": []
     }
-  ]
+  ],
+  "rentalReservationsList": []
 }

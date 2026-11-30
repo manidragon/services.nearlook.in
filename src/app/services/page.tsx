@@ -21,10 +21,15 @@ import {
   Rocket,
   ShieldCheck,
   ArrowRight,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Package,
+  Camera,
+  ShoppingBag,
+  CalendarRange,
+  Star
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition } from '@/lib/types';
+import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, hasFeature } from '@/lib/types';
 import { MARKETPLACE_CATEGORIES, getPrebuiltServicesForCategory } from '@/lib/marketplaceCategories';
 
 const PRICING_TYPE_LABELS: Record<ServicePricingType, string> = {
@@ -73,6 +78,28 @@ export default function ServicesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Rental Catalogue Features
+  const isRentalEnabled = useMemo(() => hasFeature(activeOrganization, 'rental_catalogue_returns'), [activeOrganization]);
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'SERVICES' | 'RENTALS'>('ALL');
+
+  // Rental Product Modal State
+  const [showRentalModal, setShowRentalModal] = useState(false);
+  const [rentalEditingItem, setRentalEditingItem] = useState<ServiceCatalogueItem | null>(null);
+  const [rentalTitle, setRentalTitle] = useState('');
+  const [rentalSku, setRentalSku] = useState('');
+  const [rentalCategory, setRentalCategory] = useState('Bridal Jewellery');
+  const [rentalSubcategory, setRentalSubcategory] = useState('Necklace Sets');
+  const [rentalRate, setRentalRate] = useState<number>(2500);
+  const [rentalBillingUnit, setRentalBillingUnit] = useState<RentalBillingUnit>('PER_DAY');
+  const [rentalDeposit, setRentalDeposit] = useState<number>(5000);
+  const [rentalStock, setRentalStock] = useState<number>(1);
+  const [rentalTermsAndCare, setRentalTermsAndCare] = useState('');
+  const [rentalDescription, setRentalDescription] = useState('');
+  const [rentalMarketplacePublished, setRentalMarketplacePublished] = useState(true);
+  const [rentalGalleryImages, setRentalGalleryImages] = useState<string[]>([]);
+  const [rentalCoverImage, setRentalCoverImage] = useState<string>('');
+  const [rentalNewImageUrl, setRentalNewImageUrl] = useState('');
 
   const currencySymbol = activeOrganization?.currencySymbol || '₹';
   const currencyCode = activeOrganization?.currency || 'INR';
@@ -145,6 +172,10 @@ export default function ServicesPage() {
 
   // Open Edit Service Modal
   const handleOpenEditModal = (item: ServiceCatalogueItem) => {
+    if (item.itemType === 'RENTAL_PRODUCT') {
+      handleOpenEditRentalModal(item);
+      return;
+    }
     setEditingItem(item);
     setModalTab('CUSTOM');
     setName(item.name);
@@ -163,6 +194,152 @@ export default function ServicesPage() {
     setNewImageUrl('');
     setError(null);
     setShowModal(true);
+  };
+
+  // Open Add Rental Product Modal
+  const handleOpenAddRentalModal = () => {
+    setRentalEditingItem(null);
+    setRentalTitle('');
+    setRentalSku(`JW-${Math.floor(100 + Math.random() * 900)}`);
+    setRentalCategory(providerCategoryObj.name || 'Bridal Jewellery');
+    setRentalSubcategory(providerCategoryObj.subcategories[0]?.name || 'Bridal Sets');
+    setRentalRate(2500);
+    setRentalBillingUnit('PER_DAY');
+    setRentalDeposit(5000);
+    setRentalStock(1);
+    setRentalTermsAndCare('Includes premium protective packaging. Valid Govt ID proof required at pickup. Return on scheduled date in original condition.');
+    setRentalDescription('');
+    setRentalMarketplacePublished(true);
+    setRentalGalleryImages([]);
+    setRentalCoverImage('');
+    setRentalNewImageUrl('');
+    setError(null);
+    setShowRentalModal(true);
+  };
+
+  // Open Edit Rental Product Modal
+  const handleOpenEditRentalModal = (item: ServiceCatalogueItem) => {
+    setRentalEditingItem(item);
+    setRentalTitle(item.name);
+    setRentalSku(item.sku || '');
+    setRentalCategory(item.category || providerCategoryObj.name);
+    setRentalSubcategory(item.subcategory || '');
+    setRentalRate(item.rentalRate ?? item.basePrice ?? 2500);
+    setRentalBillingUnit(item.rentalBillingUnit || 'PER_DAY');
+    setRentalDeposit(item.securityDeposit ?? 5000);
+    setRentalStock(item.availableStock ?? 1);
+    setRentalTermsAndCare(item.termsAndCare || '');
+    setRentalDescription(item.description || '');
+    setRentalMarketplacePublished(item.featuredOnMarketplace !== false);
+    const imgs = item.galleryImages || (item.imageUrl ? [item.imageUrl] : []);
+    setRentalGalleryImages(imgs);
+    setRentalCoverImage(item.coverImage || imgs[0] || '');
+    setRentalNewImageUrl('');
+    setError(null);
+    setShowRentalModal(true);
+  };
+
+  // Rental Gallery handlers
+  const handleAddRentalImage = () => {
+    if (!rentalNewImageUrl.trim()) return;
+    const url = rentalNewImageUrl.trim();
+    const updated = [...rentalGalleryImages, url];
+    setRentalGalleryImages(updated);
+    if (!rentalCoverImage) {
+      setRentalCoverImage(url);
+    }
+    setRentalNewImageUrl('');
+  };
+
+  const handleRemoveRentalImage = (index: number) => {
+    const updated = rentalGalleryImages.filter((_, i) => i !== index);
+    setRentalGalleryImages(updated);
+    if (rentalCoverImage === rentalGalleryImages[index]) {
+      setRentalCoverImage(updated[0] || '');
+    }
+  };
+
+  const handleSetRentalCover = (index: number) => {
+    const selected = rentalGalleryImages[index];
+    const reordered = [selected, ...rentalGalleryImages.filter((_, i) => i !== index)];
+    setRentalGalleryImages(reordered);
+    setRentalCoverImage(selected);
+  };
+
+  const handleSaveRentalProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rentalTitle.trim()) {
+      setError('Please provide a product title.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError(null);
+
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || 'org-nearlook-01';
+
+      const payload = {
+        organizationId: orgId,
+        itemType: 'RENTAL_PRODUCT' as const,
+        name: rentalTitle.trim(),
+        sku: rentalSku.trim() || `SKU-${Math.floor(100 + Math.random() * 900)}`,
+        category: rentalCategory.trim() || 'Rental Collection',
+        subcategory: rentalSubcategory.trim(),
+        description: rentalDescription.trim(),
+        pricingType: 'PER_SESSION' as const,
+        basePrice: Number(rentalRate),
+        startingPriceAt: Number(rentalRate),
+        rentalRate: Number(rentalRate),
+        rentalBillingUnit,
+        securityDeposit: Number(rentalDeposit),
+        availableStock: Number(rentalStock),
+        termsAndCare: rentalTermsAndCare.trim(),
+        featuredOnMarketplace: rentalMarketplacePublished,
+        galleryImages: rentalGalleryImages,
+        coverImage: rentalCoverImage || rentalGalleryImages[0] || '',
+        imageUrl: rentalCoverImage || rentalGalleryImages[0] || '',
+        currency: currencyCode,
+        status: 'ACTIVE' as const
+      };
+
+      if (rentalEditingItem) {
+        const res = await fetch('/api/services/catalog', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: rentalEditingItem.id, ...payload })
+        });
+        const data = await res.json();
+        if (data.success) {
+          setShowRentalModal(false);
+          setToastMsg(`✅ Rental product "${rentalTitle}" updated successfully.`);
+          setTimeout(() => setToastMsg(null), 3500);
+          await loadServices();
+        } else {
+          setError(data.error || 'Failed to update rental product');
+        }
+      } else {
+        const res = await fetch('/api/services/catalog', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          setShowRentalModal(false);
+          setToastMsg(`✨ Rental product "${rentalTitle}" added to catalogue.`);
+          setTimeout(() => setToastMsg(null), 3500);
+          await loadServices();
+        } else {
+          setError(data.error || 'Failed to add rental product');
+        }
+      }
+    } catch (err: any) {
+      setError(err.message || 'Error communicating with server.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Toggle Prebuilt Suggestion Selection
@@ -350,9 +527,16 @@ export default function ServicesPage() {
   const filteredServices = services.filter(s => {
     const matchesSearch = s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.category.toLowerCase().includes(searchTerm.toLowerCase());
+      s.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (s.sku && s.sku.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesCat = selectedCategory === 'ALL' || s.category === selectedCategory;
-    return matchesSearch && matchesCat;
+    const isRental = s.itemType === 'RENTAL_PRODUCT';
+    const matchesType = typeFilter === 'ALL' 
+      ? true 
+      : typeFilter === 'RENTALS' 
+        ? isRental 
+        : !isRental;
+    return matchesSearch && matchesCat && matchesType;
   });
 
   const totalServices = services.length;
@@ -422,14 +606,27 @@ export default function ServicesPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAddModal}
-          className="py-2.5 px-4 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-orange-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Service Offering</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isRentalEnabled && (
+            <button
+              type="button"
+              onClick={handleOpenAddRentalModal}
+              className="py-2.5 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Package className="w-4 h-4" />
+              <span>+ Add Rental Product</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleOpenAddModal}
+            className="py-2.5 px-4 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-orange-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Service Offering</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Stats */}
@@ -476,35 +673,79 @@ export default function ServicesPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
-        {/* Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 scrollbar-none">
-          {categories.map((cat) => (
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col gap-3">
+        {/* Type Filter Tabs (Rental vs Services) */}
+        {isRentalEnabled && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
             <button
-              key={cat}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                selectedCategory === cat
+              onClick={() => setTypeFilter('ALL')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                typeFilter === 'ALL'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>All Offerings ({services.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTypeFilter('SERVICES')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                typeFilter === 'SERVICES'
                   ? 'bg-orange-500 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {cat === 'ALL' ? 'All Services' : cat}
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Services & Packages ({services.filter(s => s.itemType !== 'RENTAL_PRODUCT').length})</span>
             </button>
-          ))}
-        </div>
+            <button
+              type="button"
+              onClick={() => setTypeFilter('RENTALS')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                typeFilter === 'RENTALS'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+              }`}
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>Rental Products ({services.filter(s => s.itemType === 'RENTAL_PRODUCT').length})</span>
+            </button>
+          </div>
+        )}
 
-        {/* Search Input */}
-        <div className="relative w-full md:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search service, package, keyword..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
+        <div className="flex flex-col md:flex-row items-center justify-between gap-3">
+          {/* Category Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 scrollbar-none">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                  selectedCategory === cat
+                    ? 'bg-orange-500 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {cat === 'ALL' ? 'All Categories' : cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Search Input */}
+          <div className="relative w-full md:w-64">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search title, SKU, keyword..."
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
         </div>
       </div>
 
@@ -530,7 +771,151 @@ export default function ServicesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredServices.map((service) => {
+            const isRental = service.itemType === 'RENTAL_PRODUCT';
             const displayPrice = service.startingPriceAt ?? service.basePrice ?? 0;
+            const rentalRateVal = service.rentalRate ?? displayPrice;
+            const billingUnitText = service.rentalBillingUnit === 'PER_WEEK' 
+              ? '/ week' 
+              : service.rentalBillingUnit === 'PER_EVENT' 
+                ? '/ event (3 days)' 
+                : '/ day';
+
+            if (isRental) {
+              return (
+                <div
+                  key={service.id}
+                  className="bg-white border-2 border-purple-200/80 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 relative"
+                >
+                  {/* Rental Tag */}
+                  <div className="absolute top-3 left-3 z-10 px-2 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[10px] font-black rounded-lg uppercase tracking-wider flex items-center gap-1 shadow">
+                    <Package className="w-3 h-3 text-purple-200" />
+                    <span>Rental Product</span>
+                  </div>
+
+                  {/* Cover Image & Gallery Count Banner */}
+                  {(service.coverImage || service.imageUrl) ? (
+                    <div className="relative h-44 -mx-5 -mt-5 mb-1 rounded-t-2xl overflow-hidden bg-purple-50">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={service.coverImage || service.imageUrl}
+                        alt={service.name}
+                        className="w-full h-full object-cover"
+                      />
+                      {service.galleryImages && service.galleryImages.length > 1 && (
+                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow">
+                          <ImageIcon className="w-3 h-3 text-purple-300" />
+                          {service.galleryImages.length} Photos
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="h-28 -mx-5 -mt-5 mb-1 rounded-t-2xl bg-gradient-to-br from-purple-50 to-indigo-100 flex items-center justify-center text-purple-400">
+                      <Package className="w-10 h-10" />
+                    </div>
+                  )}
+
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                            {service.category}
+                          </span>
+                          {service.subcategory && (
+                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                              {service.subcategory}
+                            </span>
+                          )}
+                          {service.sku && (
+                            <span className="text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                              #{service.sku}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-black text-sm text-slate-900 pt-0.5 leading-snug">{service.name}</h3>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditRentalModal(service)}
+                          className="p-1.5 text-purple-600 hover:text-purple-800 hover:bg-purple-50 rounded-lg transition-colors cursor-pointer"
+                          title="Edit Rental Product"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteService(service.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          title="Delete Rental Item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                      {service.description || 'No description provided.'}
+                    </p>
+
+                    {/* Stock & Availability Badges */}
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded border border-emerald-200">
+                        <Check className="w-3 h-3 text-emerald-600" />
+                        <span>In Stock ({service.availableStock || 1} available)</span>
+                      </span>
+
+                      <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 font-bold rounded border border-purple-200">
+                        <CalendarRange className="w-3 h-3" />
+                        <span>{service.rentalBillingUnit === 'PER_WEEK' ? 'Weekly Hire' : service.rentalBillingUnit === 'PER_EVENT' ? 'Event Hire (3 Days)' : 'Daily Hire'}</span>
+                      </span>
+
+                      {service.featuredOnMarketplace && (
+                        <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded border border-blue-200">
+                          Marketplace Live
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Care / Terms Instructions */}
+                    {service.termsAndCare && (
+                      <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl space-y-0.5">
+                        <div className="text-[10px] font-black text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                          <ShieldCheck className="w-3 h-3 text-slate-400" />
+                          <span>Care & Pickup Terms</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 line-clamp-2">
+                          {service.termsAndCare}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Rental Pricing & Refundable Deposit Footer */}
+                  <div className="pt-3 border-t border-purple-100 flex items-center justify-between">
+                    <div>
+                      <div className="text-[10px] text-purple-700 font-bold uppercase tracking-wider">Rental Price</div>
+                      <div className="text-base font-black text-slate-900 font-mono">
+                        {currencySymbol}{rentalRateVal.toLocaleString()} <span className="text-xs font-normal text-slate-500">{billingUnitText}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-medium">
+                        + {currencySymbol}{(service.securityDeposit || 0).toLocaleString()} refundable deposit
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditRentalModal(service)}
+                      className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs rounded-xl border border-purple-200 transition cursor-pointer"
+                    >
+                      Edit Product
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <div
                 key={service.id}
@@ -1127,6 +1512,300 @@ export default function ServicesPage() {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ADD / EDIT RENTAL PRODUCT MODAL */}
+      {/* ========================================================================= */}
+      {showRentalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col space-y-4">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-purple-100 text-purple-700 rounded-xl">
+                  <Package className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base text-slate-900">
+                    {rentalEditingItem ? 'Edit Rental Product' : 'Add Rental Product to Catalogue'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Publish rental inventory with multi-image gallery, daily rates, and refundable security deposits.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRentalModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveRentalProduct} className="space-y-4 text-xs">
+              {/* Product Title & Item Code / SKU */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="font-bold text-slate-700">Product Title *</label>
+                  <input
+                    type="text"
+                    value={rentalTitle}
+                    onChange={(e) => setRentalTitle(e.target.value)}
+                    placeholder="e.g. Kundan Bridal Choker & Haram Set"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Item Code / SKU *</label>
+                  <input
+                    type="text"
+                    value={rentalSku}
+                    onChange={(e) => setRentalSku(e.target.value)}
+                    placeholder="e.g. JW-104"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Sub-Category / Collection */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Category / Domain *</label>
+                  <input
+                    type="text"
+                    value={rentalCategory}
+                    onChange={(e) => setRentalCategory(e.target.value)}
+                    placeholder="e.g. Bridal Jewellery, Outfits, Photography"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Sub-Category / Collection</label>
+                  <input
+                    type="text"
+                    value={rentalSubcategory}
+                    onChange={(e) => setRentalSubcategory(e.target.value)}
+                    placeholder="e.g. Bridal Chokers, Reception Lehengas"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
+
+              {/* Multi-Image Gallery + Cover Photo Selector */}
+              <div className="space-y-2 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                    <Camera className="w-4 h-4 text-purple-600" />
+                    <span>Multi-Image Gallery & Marketplace Cover</span>
+                  </div>
+                  <span className="text-[11px] text-slate-500 font-mono">
+                    {rentalGalleryImages.length} photo(s) added
+                  </span>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    value={rentalNewImageUrl}
+                    onChange={(e) => setRentalNewImageUrl(e.target.value)}
+                    placeholder="Paste image URL (https://... or unsplash/cloudinary/direct link)"
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddRentalImage}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold cursor-pointer transition shrink-0"
+                  >
+                    + Add Photo
+                  </button>
+                </div>
+
+                {/* Gallery Preview Strip with Cover Selector */}
+                {rentalGalleryImages.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                    {rentalGalleryImages.map((imgUrl, idx) => {
+                      const isCover = rentalCoverImage === imgUrl || (!rentalCoverImage && idx === 0);
+                      return (
+                        <div
+                          key={idx}
+                          className={`relative group rounded-xl overflow-hidden border-2 bg-white flex flex-col justify-between ${
+                            isCover ? 'border-purple-600 shadow-md ring-2 ring-purple-300' : 'border-slate-200'
+                          }`}
+                        >
+                          <div className="relative h-24 w-full bg-slate-100">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={imgUrl}
+                              alt={`Rental photo ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                            {isCover && (
+                              <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-purple-600 text-white text-[9px] font-black rounded flex items-center gap-1 shadow">
+                                <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
+                                <span>Cover Pic</span>
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRentalImage(idx)}
+                              className="absolute top-1 right-1 p-1 bg-black/70 hover:bg-rose-600 text-white rounded-md transition cursor-pointer"
+                              title="Delete photo"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+
+                          <div className="p-1.5 bg-slate-50 text-center">
+                            {isCover ? (
+                              <span className="text-[10px] font-black text-purple-700">★ 1st Pic (Cover)</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleSetRentalCover(idx)}
+                                className="w-full py-1 text-[10px] font-bold text-slate-600 hover:text-purple-700 hover:bg-purple-50 rounded transition cursor-pointer"
+                              >
+                                Set as Cover (1st Pic)
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-500 italic">
+                  💡 The cover photo is displayed as the primary thumbnail on your marketplace listing. End users can click to browse the full photo lightbox.
+                </p>
+              </div>
+
+              {/* Pricing, Billing Unit & Security Deposit */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Rental Rate ({currencySymbol}) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={rentalRate}
+                    onChange={(e) => setRentalRate(Number(e.target.value))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-black text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Billing Unit *</label>
+                  <select
+                    value={rentalBillingUnit}
+                    onChange={(e) => setRentalBillingUnit(e.target.value as RentalBillingUnit)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
+                  >
+                    <option value="PER_DAY">Per Day (24 Hours)</option>
+                    <option value="PER_EVENT">Per Event / 3 Days</option>
+                    <option value="PER_WEEK">Per Week (7 Days)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Refundable Deposit ({currencySymbol}) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={rentalDeposit}
+                    onChange={(e) => setRentalDeposit(Number(e.target.value))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-black text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Stock & Marketplace Toggle */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700">Available Quantity / Stock *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={rentalStock}
+                    onChange={(e) => setRentalStock(Number(e.target.value))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    required
+                  />
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-purple-50 border border-purple-200 rounded-xl">
+                  <input
+                    type="checkbox"
+                    id="rentalMarketplace"
+                    checked={rentalMarketplacePublished}
+                    onChange={(e) => setRentalMarketplacePublished(e.target.checked)}
+                    className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500 cursor-pointer"
+                  />
+                  <label htmlFor="rentalMarketplace" className="font-bold text-slate-800 cursor-pointer select-none">
+                    Publish to End-User Marketplace
+                    <span className="block font-normal text-[11px] text-slate-500">
+                      Visible under your storefront &quot;Products for Rent&quot; section
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Product Description & Inclusions</label>
+                <textarea
+                  rows={2}
+                  value={rentalDescription}
+                  onChange={(e) => setRentalDescription(e.target.value)}
+                  placeholder="e.g. Includes necklace, earrings, maang tikka. Premium gold matte finish with Kundan stones."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+                />
+              </div>
+
+              {/* Terms and Care Instructions */}
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Care Instructions & Pickup Terms</label>
+                <textarea
+                  rows={2}
+                  value={rentalTermsAndCare}
+                  onChange={(e) => setRentalTermsAndCare(e.target.value)}
+                  placeholder="e.g. Valid Govt ID proof required at pickup. Keep away from water and perfume. Return in original velvet box."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+                />
+              </div>
+
+              {/* Submit Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowRentalModal(false)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-lg shadow-purple-500/20 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Package className="w-4 h-4" />
+                  <span>{submitting ? 'Saving...' : rentalEditingItem ? 'Update Rental Product' : 'Add Rental Product'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

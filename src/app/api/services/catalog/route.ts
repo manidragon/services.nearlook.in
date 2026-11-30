@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Service name and category are required' }, { status: 400 });
     }
 
-    const startingPrice = Number(body.startingPriceAt ?? body.basePrice ?? 0);
+    const startingPrice = Number(body.startingPriceAt ?? body.basePrice ?? body.rentalRate ?? 0);
     const newItem = DataService.createServiceItem({ 
       ...body, 
       basePrice: startingPrice,

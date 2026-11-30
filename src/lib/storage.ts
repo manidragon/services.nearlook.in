@@ -35,6 +35,7 @@ export interface PersistentCRMStore {
   serviceCatalogueList?: any[];
   masterCategoriesList?: any[];
   masterSubcategoriesList?: any[];
+  rentalReservationsList?: any[];
 }
 
 const DEFAULT_DATA_DIR = path.join(process.cwd(), 'data');

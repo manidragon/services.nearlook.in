@@ -1278,17 +1278,28 @@ export type ServicePricingType =
   | 'CUSTOM_QUOTE' 
   | 'PER_SESSION';
 
+export type CatalogueItemType = 'SERVICE' | 'RENTAL_PRODUCT';
+export type RentalBillingUnit = 'PER_DAY' | 'PER_EVENT' | 'PER_WEEK';
+
 export interface ServiceCatalogueItem {
-  id: string; // e.g. "srv-101"
+  id: string; // e.g. "srv-101" or "rnt-101"
   organizationId: string; // e.g. "org-nearlook-01" or "org-aura-spa"
-  name: string; // e.g. "Full-Stack Web App Development" or "Ayurvedic Aromatherapy Spa"
-  category: string; // e.g. "Software Engineering", "Hair Care", "Doctor Consultation", "Electrical"
+  itemType?: CatalogueItemType; // 'SERVICE' (default) or 'RENTAL_PRODUCT'
+  sku?: string; // Item Code / SKU (e.g. "SKU #JW-104")
+  name: string; // e.g. "Full-Stack Web App Development" or "Kundan Bridal Choker & Haram Set"
+  category: string; // e.g. "Software Engineering", "Bridal Jewellery", "Reception Outfits"
   subcategory?: string;
   description: string;
   pricingType: ServicePricingType;
   basePrice: number; // in active organization currency
   startingPriceAt?: number; // Starting price at (e.g. ₹499) for flexible base pricing
   originalPrice?: number; // e.g. for strike-through discount comparison
+  // Rental specific fields
+  rentalRate?: number; // Rental rate (e.g. ₹2,500)
+  rentalBillingUnit?: RentalBillingUnit; // 'PER_DAY', 'PER_EVENT', 'PER_WEEK'
+  securityDeposit?: number; // Refundable security deposit in ₹ (e.g. ₹5,000)
+  availableStock?: number; // Total available quantity/stock (e.g. 1 or 5)
+  termsAndCare?: string; // Care instructions and terms (e.g. "Includes necklace, earrings; ID required at pickup")
   serviceMode?: 'DOORSTEP' | 'IN_STORE' | 'BOTH' | 'AT_HOME' | 'ON_LOCATION' | 'ONLINE';
   rating?: number;
   reviewsCount?: number;
@@ -1304,6 +1315,46 @@ export interface ServiceCatalogueItem {
   serviceDeliverables?: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RentalReservation {
+  id: string;
+  organizationId: string;
+  productId: string;
+  productTitle: string;
+  sku?: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  pickupDate: string; // YYYY-MM-DD
+  returnDate: string; // YYYY-MM-DD
+  daysCount: number;
+  dailyRate: number;
+  rentalAmount: number;
+  securityDeposit: number;
+  totalPayable: number;
+  status: 'RESERVED' | 'PICKED_UP' | 'RETURNED' | 'CANCELLED';
+  depositStatus: 'HELD' | 'REFUNDED' | 'FORFEITED';
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function hasFeature(tenant: Partial<Organization> | null | undefined, featureKey: string): boolean {
+  if (!tenant) return false;
+  if (Array.isArray((tenant as any).features) && (tenant as any).features.includes(featureKey)) return true;
+  if (Array.isArray(tenant.enabledModules) && tenant.enabledModules.includes(featureKey)) return true;
+  if ((tenant as any)[featureKey] === true) return true;
+  if (featureKey === 'rental_catalogue_returns') {
+    const cat = (tenant.category || '').toUpperCase();
+    const sub = (tenant.subcategory || '').toUpperCase();
+    const name = (tenant.name || '').toUpperCase();
+    const rentalKeywords = ['BRIDAL', 'JEWELLERY', 'JEWELRY', 'FASHION', 'COSTUME', 'EVENT', 'RENTAL', 'EQUIPMENT', 'CAMERA', 'AUDIO', 'SOUND', 'LIGHTING', 'WARDROBE', 'DRESS', 'OUTFIT', 'DECOR', 'SHOWROOM', 'WEDDING'];
+    if (rentalKeywords.some(k => cat.includes(k) || sub.includes(k) || name.includes(k))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export interface PrebuiltServiceDefinition {
