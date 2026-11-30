@@ -924,7 +924,8 @@ export default function LeadsPage() {
   };
 
   const handleSendProposalWhatsApp = async (lead: Lead) => {
-    const text = `🚀 Great news ${lead.leadName}! Your customized proposal for ${lead.businessName} (₹${lead.estimatedDealValue.toLocaleString('en-IN')}) has been compiled.\n\nReview proposal & scope here: http://localhost:3005/quotations?leadId=${lead.id}\n\nLet us know your availability for a 15-minute walkthrough!`;
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL || 'https://services.nearlook.in');
+    const text = `🚀 Great news ${lead.leadName}! Your customized proposal for ${lead.businessName} (₹${lead.estimatedDealValue.toLocaleString('en-IN')}) has been compiled.\n\nReview proposal & scope here: ${baseUrl}/quotations?leadId=${lead.id}\n\nLet us know your availability for a 15-minute walkthrough!`;
     const waUrl = getWhatsAppDirectUrl(lead.whatsappNumber, text);
 
     try {

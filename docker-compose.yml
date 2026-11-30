@@ -1,21 +1,22 @@
-version: '3.8'
-
 services:
   it-crm:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Nearlook Agency ERP & CRM}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://services.nearlook.in}
     image: it-crm:latest
     container_name: it_crm_app
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
       - DATA_DIR=/app/data
-      - NEXT_PUBLIC_APP_NAME=Nexus Agency ERP & CRM
-      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-https://crm.yourdomain.com}
+      - NEXT_PUBLIC_APP_NAME=${NEXT_PUBLIC_APP_NAME:-Nearlook Agency ERP & CRM}
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-https://services.nearlook.in}
       - VAULT_ENCRYPTION_KEY=${VAULT_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
       - WHATSAPP_CLOUD_API_TOKEN=${WHATSAPP_CLOUD_API_TOKEN:-}
       - WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID:-}

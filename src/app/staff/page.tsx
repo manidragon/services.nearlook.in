@@ -741,7 +741,8 @@ export default function StaffPage() {
 
   const copyCredentialsToClipboard = () => {
     if (!newCredentials) return;
-    const text = `IT CRM Login Credentials\nName: ${newCredentials.name}\nUser ID: ${newCredentials.userId}\nPassword: ${newCredentials.password}\nRole: ${newCredentials.role}\nTeam: ${newCredentials.team}\nPortal URL: http://localhost:3005`;
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL || 'https://services.nearlook.in');
+    const text = `IT CRM Login Credentials\nName: ${newCredentials.name}\nUser ID: ${newCredentials.userId}\nPassword: ${newCredentials.password}\nRole: ${newCredentials.role}\nTeam: ${newCredentials.team}\nPortal URL: ${baseUrl}`;
     navigator.clipboard.writeText(text);
     setCopiedKey(true);
     setTimeout(() => setCopiedKey(false), 2500);

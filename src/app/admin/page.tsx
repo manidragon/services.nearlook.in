@@ -2041,7 +2041,8 @@ export default function SuperAdminConsolePage() {
               <button
                 type="button"
                 onClick={() => {
-                  const text = `Tenant: ${createdTenantData.organization.name}\nWorkspace Code: ${createdTenantData.organization.companyCode || createdTenantData.organization.id}\nOwner: ${createdTenantData.owner.name}\nLogin ID: ${createdTenantData.owner.userId}\nPassword: ${createdTenantData.plainPassword}\nPortal: http://localhost:3005/login`;
+                  const baseUrl = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL || 'https://services.nearlook.in');
+                  const text = `Tenant: ${createdTenantData.organization.name}\nWorkspace Code: ${createdTenantData.organization.companyCode || createdTenantData.organization.id}\nOwner: ${createdTenantData.owner.name}\nLogin ID: ${createdTenantData.owner.userId}\nPassword: ${createdTenantData.plainPassword}\nPortal: ${baseUrl}/login`;
                   navigator.clipboard.writeText(text);
                   setCopiedKey('new-created');
                   setTimeout(() => setCopiedKey(null), 3000);
