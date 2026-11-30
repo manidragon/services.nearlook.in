@@ -30,6 +30,7 @@ import {
   List,
   DollarSign,
   UserPlus,
+  UserCheck,
   Briefcase,
   ArrowLeft,
   MapPin,
@@ -122,9 +123,9 @@ export default function ProjectsPage() {
   const [formTitle, setFormTitle] = useState('');
   const [formClientId, setFormClientId] = useState('');
   const [formDomain, setFormDomain] = useState<'SOFTWARE' | 'WEB' | 'AI' | 'MARKETING'>('SOFTWARE');
-  const [formCategory, setFormCategory] = useState('AI & FULL-STACK WEB');
-  const [formLocation, setFormLocation] = useState('Bangalore / AWS Cloud');
-  const [formTechStack, setFormTechStack] = useState('Next.js 14, Node.js, PostgreSQL');
+  const [formCategory, setFormCategory] = useState('');
+  const [formLocation, setFormLocation] = useState('');
+  const [formTechStack, setFormTechStack] = useState('');
   const [formTotalValue, setFormTotalValue] = useState('');
   const [formAdvanceRequired, setFormAdvanceRequired] = useState('');
   const [formDueDate, setFormDueDate] = useState('');
@@ -133,6 +134,13 @@ export default function ProjectsPage() {
   const [formDescription, setFormDescription] = useState('');
   const [formLeadName, setFormLeadName] = useState('Alex Rivera (Lead Architect)');
   const [isSavingProject, setIsSavingProject] = useState(false);
+
+  // Quick Add Client State inside Create Project Modal
+  const [showQuickAddClient, setShowQuickAddClient] = useState(false);
+  const [quickClientName, setQuickClientName] = useState('');
+  const [quickClientContact, setQuickClientContact] = useState('');
+  const [quickClientPhone, setQuickClientPhone] = useState('');
+  const [isCreatingQuickClient, setIsCreatingQuickClient] = useState(false);
 
   // Form State for Add Client
   const [clientForm, setClientForm] = useState({
@@ -235,21 +243,52 @@ export default function ProjectsPage() {
           if (createFromLeadId && loadedLeads.length > 0) {
             const lead = loadedLeads.find((l: any) => l.id === createFromLeadId);
             if (lead) {
+              let targetClientId = '';
               const matchedClient = loadedClients.find((c: any) =>
                 (lead.clientId && c.id === lead.clientId) ||
-                (c.businessName && c.businessName.toLowerCase() === lead.businessName.toLowerCase())
+                (c.businessName && c.businessName.toLowerCase() === (lead.businessName || '').toLowerCase())
               );
               if (matchedClient) {
+                targetClientId = matchedClient.id;
                 setFormClientId(matchedClient.id);
+              } else {
+                // Auto-create client from won lead so it immediately appears in dropdown
+                const bName = lead.businessName || lead.leadName || 'Client';
+                const cName = lead.contactName || lead.leadName || bName;
+                fetch('/api/clients', {
+                  method: 'POST',
+                  headers: reqHeaders,
+                  body: JSON.stringify({
+                    businessName: bName,
+                    contactName: cName,
+                    whatsappNumber: lead.whatsappNumber || '',
+                    email: lead.email || `${bName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
+                    city: lead.city || '',
+                    address: lead.address || '',
+                    clientType: lead.clientType === 'B2B' ? 'RECURRING_RETAINER' : 'ONE_TIME_PROJECT',
+                    status: 'ACTIVE',
+                    monthlyRetainerAmount: 0
+                  })
+                })
+                  .then(r => r.json())
+                  .then(d => {
+                    if (d.success && d.data) {
+                      setClients(prev => [d.data, ...prev.filter(c => c.id !== d.data.id)]);
+                      setFormClientId(d.data.id);
+                    }
+                  })
+                  .catch(() => {});
               }
               const svcTitle = lead.servicesInterested && lead.servicesInterested.length > 0
                 ? lead.servicesInterested[0].replace(/_/g, ' ')
-                : (lead.serviceType ? lead.serviceType.replace(/_/g, ' ') : 'Digital Platform');
-              setFormTitle(`${lead.businessName} - ${svcTitle} Project`);
-              setFormCategory(lead.businessCategory || 'AI & FULL-STACK WEB');
-              setFormTotalValue(String(lead.estimatedDealValue || 150000));
-              setFormAdvanceRequired(String(Math.round((lead.estimatedDealValue || 150000) * 0.4)));
-              setFormDescription(`Created from Won Lead: ${lead.businessName}. Contact: ${lead.leadName} (${lead.whatsappNumber}). Inquired Scope: ${lead.servicesInterested ? lead.servicesInterested.join(', ') : lead.serviceType || 'Custom Execution'}.`);
+                : (lead.serviceType ? lead.serviceType.replace(/_/g, ' ') : 'Service Execution');
+              setFormTitle(`${lead.businessName} - ${svcTitle}`);
+              setFormCategory(lead.businessCategory || 'General Service');
+              setFormLocation(lead.address || lead.city || '');
+              setFormTechStack('');
+              setFormTotalValue(String(lead.estimatedDealValue || 0));
+              setFormAdvanceRequired(String(Math.round((lead.estimatedDealValue || 0) * 0.4)));
+              setFormDescription(`Created from Won Lead: ${lead.businessName}. Contact: ${lead.leadName} (${lead.whatsappNumber}). Scope: ${lead.servicesInterested ? lead.servicesInterested.join(', ') : lead.serviceType || 'Custom Service'}.`);
 
               const svcStr = (lead.serviceInterested || lead.serviceType || '').toLowerCase();
               let domain: 'SOFTWARE' | 'WEB' | 'AI' | 'MARKETING' = 'SOFTWARE';
@@ -335,49 +374,118 @@ export default function ProjectsPage() {
   const resetForm = () => {
     setFormTitle('');
     setFormDomain('SOFTWARE');
-    setFormCategory('AI & FULL-STACK WEB');
-    setFormLocation('Bangalore / AWS Cloud');
-    setFormTechStack('Next.js 14, Node.js, PostgreSQL');
+    setFormCategory('');
+    setFormLocation('');
+    setFormTechStack(''); // keep blank for every service provider!
     setFormTotalValue('');
     setFormAdvanceRequired('');
     setFormDueDate('');
     setFormStartDate(new Date().toISOString().split('T')[0]);
     setFormStatus('PLANNING');
     setFormDescription('');
-    setFormLeadName('Alex Rivera (Lead Architect)');
+    setFormLeadName('');
+    setShowQuickAddClient(false);
+    setQuickClientName('');
+    setQuickClientContact('');
+    setQuickClientPhone('');
   };
 
-  const handleImportFromUnconverted = (key: string) => {
+  const handleImportFromUnconverted = async (key: string) => {
     if (!key) return;
+    const orgId = activeOrganization?.id || '';
+    const reqHeaders: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...(orgId ? { 'x-organization-id': orgId } : {})
+    };
+
     if (key.startsWith('quote-')) {
       const qId = key.replace('quote-', '');
       const quote = quotations.find((q: any) => q.id === qId);
       if (quote) {
-        const matchedClient = clients.find(c =>
-          c.businessName.toLowerCase() === quote.clientBusiness.toLowerCase()
+        let matchedClient = clients.find(c =>
+          c.businessName.toLowerCase() === (quote.clientBusiness || '').toLowerCase()
         );
+        if (!matchedClient) {
+          try {
+            const bName = quote.clientBusiness || 'Client';
+            const cName = quote.clientContact || bName;
+            const res = await fetch('/api/clients', {
+              method: 'POST',
+              headers: reqHeaders,
+              body: JSON.stringify({
+                businessName: bName,
+                contactName: cName,
+                whatsappNumber: quote.clientPhone || '',
+                email: quote.clientEmail || `${bName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
+                clientType: 'ONE_TIME_PROJECT',
+                status: 'ACTIVE',
+                monthlyRetainerAmount: 0
+              })
+            });
+            const d = await res.json();
+            if (d.success && d.data) {
+              matchedClient = d.data;
+              setClients(prev => [d.data, ...prev.filter(c => c.id !== d.data.id)]);
+            }
+          } catch (e) {
+            console.error('Error auto-creating client from quote:', e);
+          }
+        }
         if (matchedClient) setFormClientId(matchedClient.id);
-        setFormTitle(`${quote.clientBusiness} - Software Deliverables Execution`);
-        setFormTotalValue(String(quote.totalAmount));
-        setFormAdvanceRequired(String(Math.round(quote.totalAmount * 0.4)));
+        setFormTitle(`${quote.clientBusiness} - Service Execution`);
+        setFormCategory(quote.businessCategory || 'Service Deliverables');
+        setFormLocation(quote.clientLocation || '');
+        setFormTechStack(''); // keep blank!
+        setFormTotalValue(String(quote.totalAmount || 0));
+        setFormAdvanceRequired(String(Math.round((quote.totalAmount || 0) * 0.4)));
         setFormDescription(`Imported from Quotation ${quote.quotationNumber}. Client Contact: ${quote.clientContact} (${quote.clientPhone}). Deliverables: ${quote.lineItems ? quote.lineItems.map((i: any) => i.description).join(', ') : 'Agreed milestones'}. Terms: ${quote.paymentTerms}.`);
       }
     } else if (key.startsWith('lead-')) {
       const lId = key.replace('lead-', '');
       const lead = leads.find((l: any) => l.id === lId);
       if (lead) {
-        const matchedClient = clients.find(c =>
+        let matchedClient = clients.find(c =>
           (lead.clientId && c.id === lead.clientId) ||
-          c.businessName.toLowerCase() === lead.businessName.toLowerCase()
+          (c.businessName && c.businessName.toLowerCase() === (lead.businessName || '').toLowerCase())
         );
+        if (!matchedClient) {
+          try {
+            const bName = lead.businessName || lead.leadName || 'Client';
+            const cName = lead.contactName || lead.leadName || bName;
+            const res = await fetch('/api/clients', {
+              method: 'POST',
+              headers: reqHeaders,
+              body: JSON.stringify({
+                businessName: bName,
+                contactName: cName,
+                whatsappNumber: lead.whatsappNumber || '',
+                email: lead.email || `${bName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
+                city: lead.city || '',
+                address: lead.address || '',
+                clientType: lead.clientType === 'B2B' ? 'RECURRING_RETAINER' : 'ONE_TIME_PROJECT',
+                status: 'ACTIVE',
+                monthlyRetainerAmount: 0
+              })
+            });
+            const d = await res.json();
+            if (d.success && d.data) {
+              matchedClient = d.data;
+              setClients(prev => [d.data, ...prev.filter(c => c.id !== d.data.id)]);
+            }
+          } catch (e) {
+            console.error('Error auto-creating client from lead:', e);
+          }
+        }
         if (matchedClient) setFormClientId(matchedClient.id);
         const svcTitle = lead.servicesInterested && lead.servicesInterested.length > 0
           ? lead.servicesInterested[0].replace(/_/g, ' ')
-          : (lead.serviceType ? lead.serviceType.replace(/_/g, ' ') : 'Project Execution');
+          : (lead.serviceType ? lead.serviceType.replace(/_/g, ' ') : 'Service Execution');
         setFormTitle(`${lead.businessName} - ${svcTitle}`);
-        setFormCategory(lead.businessCategory || 'AI & FULL-STACK WEB');
-        setFormTotalValue(String(lead.estimatedDealValue || 150000));
-        setFormAdvanceRequired(String(Math.round((lead.estimatedDealValue || 150000) * 0.4)));
+        setFormCategory(lead.businessCategory || 'General Service');
+        setFormLocation(lead.address || lead.city || '');
+        setFormTechStack(''); // keep blank for every service provider!
+        setFormTotalValue(String(lead.estimatedDealValue || 0));
+        setFormAdvanceRequired(String(Math.round((lead.estimatedDealValue || 0) * 0.4)));
         setFormDescription(`Created from Won Lead: ${lead.businessName}. Contact: ${lead.leadName} (${lead.whatsappNumber}). Scope: ${lead.servicesInterested ? lead.servicesInterested.join(', ') : lead.serviceType}.`);
         const svcStr = (lead.serviceInterested || lead.serviceType || '').toLowerCase();
         let domain: 'SOFTWARE' | 'WEB' | 'AI' | 'MARKETING' = 'SOFTWARE';
@@ -386,6 +494,59 @@ export default function ProjectsPage() {
         else if (svcStr.includes('social') || svcStr.includes('marketing') || svcStr.includes('ad')) domain = 'MARKETING';
         setFormDomain(domain);
       }
+    }
+  };
+
+  const handleCreateQuickClient = async () => {
+    const cleanBName = quickClientName.trim();
+    const cleanPhone = quickClientPhone.trim();
+    const cleanContact = quickClientContact.trim() || cleanBName;
+
+    if (!cleanBName || !cleanPhone) {
+      alert('Please enter Client / Business Name and WhatsApp / Phone.');
+      return;
+    }
+
+    setIsCreatingQuickClient(true);
+    try {
+      const orgId = activeOrganization?.id || '';
+      const reqHeaders: HeadersInit = {
+        'Content-Type': 'application/json',
+        ...(orgId ? { 'x-organization-id': orgId } : {})
+      };
+
+      const res = await fetch('/api/clients', {
+        method: 'POST',
+        headers: reqHeaders,
+        body: JSON.stringify({
+          businessName: cleanBName,
+          contactName: cleanContact,
+          whatsappNumber: cleanPhone,
+          email: `${cleanBName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
+          clientType: 'ONE_TIME_PROJECT',
+          status: 'ACTIVE',
+          monthlyRetainerAmount: 0
+        })
+      });
+
+      const data = await res.json();
+      if (data.success && data.data) {
+        const newClient: Client = data.data;
+        setClients(prev => [newClient, ...prev.filter(c => c.id !== newClient.id)]);
+        setFormClientId(newClient.id);
+        setShowQuickAddClient(false);
+        setQuickClientName('');
+        setQuickClientContact('');
+        setQuickClientPhone('');
+        setToastMessage(`✓ Client "${cleanBName}" added and selected!`);
+        setTimeout(() => setToastMessage(null), 3500);
+      } else {
+        alert(data.error || 'Failed to add client');
+      }
+    } catch (err: any) {
+      alert('Error creating client: ' + (err.message || 'Network error'));
+    } finally {
+      setIsCreatingQuickClient(false);
     }
   };
 
@@ -399,8 +560,8 @@ export default function ProjectsPage() {
     setFormTitle(proj.title);
     setFormClientId(proj.clientId);
     setFormDomain((proj.domain as any) || 'SOFTWARE');
-    setFormCategory(proj.category || 'AI & FULL-STACK WEB');
-    setFormLocation(proj.location || 'Bangalore / AWS Cloud');
+    setFormCategory(proj.category || '');
+    setFormLocation(proj.location || '');
     setFormTechStack(proj.techStack || '');
     setFormTotalValue(String(proj.totalValue));
     setFormAdvanceRequired(String(proj.advanceRequired || Math.round(proj.totalValue * 0.4)));
@@ -408,7 +569,8 @@ export default function ProjectsPage() {
     setFormStartDate(proj.startDate || '');
     setFormStatus(proj.status || 'PLANNING');
     setFormDescription(proj.description || '');
-    setFormLeadName(proj.assignedLeadName || 'Alex Rivera (Lead Architect)');
+    setFormLeadName(proj.assignedLeadName || '');
+    setShowQuickAddClient(false);
   };
 
   const handleSaveProject = async (e: React.FormEvent) => {
@@ -2414,17 +2576,104 @@ export default function ProjectsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Client *</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block font-bold text-slate-700">Client *</label>
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickAddClient(!showQuickAddClient)}
+                        className="text-[11px] font-bold text-amber-600 hover:text-amber-700 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>+ Add Client</span>
+                      </button>
+                    </div>
+
+                    {showQuickAddClient && (
+                      <div className="p-2.5 bg-amber-50/90 border border-amber-300 rounded-xl space-y-2 mb-2 animate-fadeIn shadow-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-black text-amber-950 flex items-center gap-1">
+                            <UserCheck className="w-3.5 h-3.5 text-amber-600" />
+                            Quick Add Client
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowQuickAddClient(false)}
+                            className="text-[10px] text-slate-400 hover:text-slate-700 font-bold"
+                          >
+                            ✕ Cancel
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="Client / Business Name *"
+                          value={quickClientName}
+                          onChange={(e) => setQuickClientName(e.target.value)}
+                          className="w-full px-2.5 py-1 bg-white border border-amber-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="Contact (Optional)"
+                            value={quickClientContact}
+                            onChange={(e) => setQuickClientContact(e.target.value)}
+                            className="px-2 py-1 bg-white border border-amber-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Phone / WhatsApp *"
+                            value={quickClientPhone}
+                            onChange={(e) => setQuickClientPhone(e.target.value)}
+                            className="px-2 py-1 bg-white border border-amber-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isCreatingQuickClient || !quickClientName.trim() || !quickClientPhone.trim()}
+                          onClick={handleCreateQuickClient}
+                          className="w-full py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
+                        >
+                          {isCreatingQuickClient ? 'Adding...' : '✓ Save & Select Client'}
+                        </button>
+                      </div>
+                    )}
+
                     <select
                       value={formClientId}
-                      onChange={(e) => setFormClientId(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__NEW_CLIENT__') {
+                          setShowQuickAddClient(true);
+                        } else if (val.startsWith('lead-convert-')) {
+                          const leadId = val.replace('lead-convert-', '');
+                          const targetLead = leads.find(l => l.id === leadId);
+                          if (targetLead) {
+                            handleImportFromUnconverted(`lead-${targetLead.id}`);
+                          }
+                        } else {
+                          setFormClientId(val);
+                        }
+                      }}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      required
                     >
+                      <option value="">-- Select Client ({clients.length} available) --</option>
                       {clients.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.businessName} ({c.contactName})
+                          {c.businessName} {c.contactName && c.contactName !== c.businessName ? `(${c.contactName})` : ''}
                         </option>
                       ))}
+                      {leads.filter(l => (l.leadStage === 'WON' || l.leadStage === 'CONTACTED') && !clients.some(c => c.businessName.toLowerCase() === l.businessName.toLowerCase())).length > 0 && (
+                        <optgroup label="Won Leads (Click to convert & select)">
+                          {leads.filter(l => (l.leadStage === 'WON' || l.leadStage === 'CONTACTED') && !clients.some(c => c.businessName.toLowerCase() === l.businessName.toLowerCase())).map(l => (
+                            <option key={`lead-opt-${l.id}`} value={`lead-convert-${l.id}`}>
+                              ⭐ {l.businessName} ({l.leadName} - ₹{Number(l.estimatedDealValue || 0).toLocaleString('en-IN')})
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <option value="__NEW_CLIENT__" className="text-amber-600 font-bold bg-amber-50">
+                        ➕ + Add New Client...
+                      </option>
                     </select>
                   </div>
 
@@ -2488,10 +2737,10 @@ export default function ProjectsPage() {
                   <label className="block font-bold text-slate-700 mb-1">Service Package Specifications / Tools & Consumables</label>
                   <input
                     type="text"
-                    placeholder={activeOrganization?.category === 'SALONSPA' ? 'e.g. Deluxe Spa Kit, Organic Oils, Keratin Pack, Facial Serums' : 'e.g. Standard Package Deliverables, Equipment / Tools Used'}
+                    placeholder="e.g. Package specifications, materials, tools or products used (Optional)"
                     value={formTechStack}
                     onChange={(e) => setFormTechStack(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 

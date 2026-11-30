@@ -448,9 +448,81 @@
         "PORTAL"
       ],
       "canManageUsers": true
+    },
+    {
+      "id": "staff-1796033248975-8aia",
+      "organizationId": "org-preethi-bridal-8aia",
+      "userId": "preethishankar26@gmail.com",
+      "password": "Kanish@22",
+      "name": "Preethi",
+      "email": "preethishankar26@gmail.com",
+      "phone": "9840183839",
+      "role": "OWNER",
+      "team": "MANAGEMENT",
+      "status": "ACTIVE",
+      "monthlySalary": 35000,
+      "hourlyRate": 146,
+      "activeTasksCount": 0,
+      "totalProjectsWorked": 0,
+      "onTimeCompletionRate": 100,
+      "overdueCount": 0,
+      "salaryPaidDate": "Pending Cycle",
+      "isSalaryOverdue": false,
+      "documents": [],
+      "allowedModules": [
+        "DASHBOARD",
+        "PROJECTS",
+        "STAFF",
+        "INVOICES",
+        "EXPENSES",
+        "SERVICES",
+        "SETTINGS",
+        "LEADS",
+        "TASKS",
+        "CLIENTS",
+        "PORTAL"
+      ],
+      "canManageUsers": true,
+      "address": "",
+      "shiftTiming": "09:30 - 18:30",
+      "shiftStartTime": "09:30",
+      "shiftEndTime": "18:30",
+      "workingDaysPerMonth": 30,
+      "deductionsPerAbsence": 1167
     }
   ],
   "leadsList": [
+    {
+      "organizationId": "org-preethi-bridal-8aia",
+      "leadName": "Abi",
+      "businessName": "Abi",
+      "businessCategory": "Individual / B2C",
+      "customerType": "INDIVIDUAL",
+      "clientType": "B2C",
+      "address": "Theni",
+      "city": "",
+      "whatsappNumber": "8939357772",
+      "serviceType": "BRIDAL_MAKEUP",
+      "servicesInterested": [
+        "BRIDAL_MAKEUP"
+      ],
+      "leadStage": "WON",
+      "source": "WORD_OF_MOUTH",
+      "estimatedDealValue": 18000,
+      "leadGeneratedDate": "2026-11-30",
+      "contactedDate": "2026-11-30",
+      "nextFollowUpDate": "2026-12-08",
+      "convertedDate": "2026-11-30",
+      "isGreetingSent": false,
+      "notes": "",
+      "assignedTeam": "WEB_DEVELOPMENT",
+      "id": "lead-1796033567747",
+      "serviceInterested": "BRIDAL_MAKEUP",
+      "consultationNotes": [],
+      "createdAt": "2026-11-30T10:12:47.747Z",
+      "updatedAt": "2026-11-30T10:15:01.834Z",
+      "followUpTaskId": "task-fu-1796033567747"
+    },
     {
       "organizationId": "org-kishore-woods-r4fv",
       "leadName": "Balaji",
@@ -627,6 +699,36 @@
   ],
   "quotationsList": [
     {
+      "id": "quote-1796033643837",
+      "organizationId": "org-preethi-bridal-8aia",
+      "quotationNumber": "PRE-QTN-001-26",
+      "leadId": "lead-1796033567747",
+      "clientBusiness": "Abi",
+      "clientContact": "Abi",
+      "clientPhone": "8939357772",
+      "clientEmail": "",
+      "lineItems": [
+        {
+          "id": "qli-1796033643837-0",
+          "description": "BRIDAL MAKEUP Development & Implementation",
+          "quantity": 1,
+          "unitPrice": 18000,
+          "amount": 18000
+        }
+      ],
+      "subtotal": 18000,
+      "gstType": "NO_GST",
+      "taxAmount": 0,
+      "totalAmount": 18000,
+      "internalTaxCalculated": 2746,
+      "paymentTerms": "50% Advance / 30% Review / 20% Completion",
+      "lateFeeTerms": "Payments delayed beyond the due date will incur a 2% late penalty fee per week.",
+      "status": "SENT",
+      "sentViaWhatsApp": true,
+      "createdAt": "2026-11-30T10:14:03.837Z",
+      "updatedAt": "2026-11-30T10:14:03.837Z"
+    },
+    {
       "id": "quote-1795694465813",
       "quotationNumber": "QTN-001-26",
       "leadId": "lead-1795694065826",
@@ -658,6 +760,34 @@
     }
   ],
   "clientsList": [
+    {
+      "organizationId": "org-preethi-bridal-8aia",
+      "businessName": "Abi",
+      "contactName": "Abi",
+      "whatsappNumber": "8939357772",
+      "email": "abi@client.local",
+      "clientType": "ONE_TIME_PROJECT",
+      "status": "ACTIVE",
+      "monthlyRetainerAmount": 0,
+      "billingCycleDay": 1,
+      "id": "client-1796033739133",
+      "createdAt": "2026-11-30T10:15:39.133Z",
+      "updatedAt": "2026-11-30T10:15:39.133Z"
+    },
+    {
+      "id": "client-1796033701834",
+      "businessName": "Abi",
+      "contactName": "Abi",
+      "whatsappNumber": "8939357772",
+      "email": "abi@client.io",
+      "clientType": "ONE_TIME_PROJECT",
+      "status": "ACTIVE",
+      "monthlyRetainerAmount": 0,
+      "billingCycleDay": 1,
+      "createdAt": "2026-11-30T10:15:01.835Z",
+      "updatedAt": "2026-11-30T10:15:01.835Z",
+      "organizationId": "org-nearlook-01"
+    },
     {
       "businessName": "Priya Sharma",
       "contactName": "Priya Sharma",
@@ -692,6 +822,83 @@
     }
   ],
   "projectsList": [
+    {
+      "id": "proj-1796033779090",
+      "organizationId": "org-preethi-bridal-8aia",
+      "code": "PRJ-SOF-103",
+      "clientId": "client-1796033739133",
+      "clientName": "Abi",
+      "clientPhone": "8939357772",
+      "location": "Theni",
+      "category": "Bridal Makeup",
+      "title": "Abi - BRIDAL MAKEUP",
+      "description": "Created from Won Lead: Abi. Contact: Abi (8939357772). Scope: BRIDAL_MAKEUP.",
+      "domain": "SOFTWARE",
+      "techStack": "Next.js 14, Node.js, PostgreSQL",
+      "projectType": "ONE_TIME_PROJECT",
+      "contractType": "Fixed Milestone Contract",
+      "status": "ACTIVE",
+      "isAdvanceReceived": false,
+      "advanceRequired": 7200,
+      "totalValue": 18000,
+      "budget": 15254,
+      "billedAmount": 0,
+      "collectedAmount": 0,
+      "cashCollected": 0,
+      "bankCollected": 0,
+      "balanceDue": 18000,
+      "gstAmount": 2746,
+      "expensesTotal": 0,
+      "progressPercent": 0,
+      "dueDate": "2027-01-29",
+      "startDate": "2026-11-30",
+      "assignedLeadName": "Alex Rivera (PM)",
+      "milestones": [
+        {
+          "id": "ms-1796033779090-1",
+          "title": "Discovery & System Architecture Design",
+          "deliverable": "SRS Document, DB Schema & Wireframes",
+          "amount": 5400,
+          "status": "PENDING"
+        },
+        {
+          "id": "ms-1796033779090-2",
+          "title": "Core Development & API Integrations",
+          "deliverable": "Working Alpha Build & Microservices",
+          "amount": 9000,
+          "status": "PENDING"
+        },
+        {
+          "id": "ms-1796033779090-3",
+          "title": "UAT, Deployment & Go-Live Handoff",
+          "deliverable": "Production Cloud Deployment & Documentation",
+          "amount": 3600,
+          "status": "PENDING"
+        }
+      ],
+      "createdAt": "2026-11-30T10:16:19.090Z",
+      "updatedAt": "2026-11-30T10:16:19.090Z"
+    },
+    {
+      "id": "proj-1796033701835",
+      "clientId": "client-1796033701834",
+      "clientName": "Abi",
+      "title": "Abi - BRIDAL MAKEUP Execution",
+      "description": "Full delivery sprint.",
+      "projectType": "ONE_TIME_PROJECT",
+      "status": "PENDING_ADVANCE",
+      "isAdvanceReceived": false,
+      "advanceRequired": 9000,
+      "totalValue": 18000,
+      "billedAmount": 9000,
+      "collectedAmount": 0,
+      "balanceDue": 18000,
+      "dueDate": "2026-12-30",
+      "budget": 18000,
+      "createdAt": "2026-11-30T10:15:01.835Z",
+      "updatedAt": "2026-11-30T10:15:01.835Z",
+      "organizationId": "org-nearlook-01"
+    },
     {
       "id": "proj-1795694477905",
       "code": "PRJ-SOF-101",
@@ -738,6 +945,76 @@
   ],
   "tasksList": [
     {
+      "id": "task-adv-1796033701835",
+      "projectId": "proj-1796033701835",
+      "clientId": "client-1796033701834",
+      "clientName": "Abi",
+      "title": "Collect 50% Advance Payment (₹9,000) for Abi",
+      "description": "Lead won! Project initiation is gated until Accounts Manager confirms receipt of advance.",
+      "status": "TO_DO",
+      "priority": "URGENT",
+      "serviceCategory": "BRIDAL_MAKEUP",
+      "assignedStaffId": "staff-acc",
+      "dueDate": "2026-12-02",
+      "estimatedHours": 1,
+      "isRecurring": false,
+      "recurringRule": "NONE",
+      "order": 0,
+      "subTasks": [
+        {
+          "id": "sub-1796033701835-1",
+          "taskId": "",
+          "title": "Send 50% advance invoice (₹9,000) with bank details",
+          "isCompleted": false,
+          "createdAt": "2026-11-30T10:15:01.835Z"
+        },
+        {
+          "id": "sub-1796033701836-2",
+          "taskId": "",
+          "title": "Verify payment credit in bank & mark advance as received",
+          "isCompleted": false,
+          "createdAt": "2026-11-30T10:15:01.836Z"
+        }
+      ],
+      "createdAt": "2026-11-30T10:15:01.836Z",
+      "updatedAt": "2026-11-30T10:15:01.836Z",
+      "organizationId": "org-nearlook-01"
+    },
+    {
+      "id": "task-fu-1796033567747",
+      "clientId": "internal-ops",
+      "clientName": "Abi",
+      "title": "Follow-up: Abi (Abi)",
+      "description": "Scheduled Lead Follow-up: Call/WhatsApp Abi (8939357772). Notes: Client requested callback.",
+      "status": "TO_DO",
+      "priority": "HIGH",
+      "serviceCategory": "BRIDAL_MAKEUP",
+      "dueDate": "2026-12-08",
+      "estimatedHours": 1,
+      "isRecurring": false,
+      "recurringRule": "NONE",
+      "order": 0,
+      "subTasks": [
+        {
+          "id": "sub-fu-1796033567747-1",
+          "taskId": "",
+          "title": "Call or WhatsApp Abi at 8939357772",
+          "isCompleted": false,
+          "createdAt": "2026-11-30T10:12:47.747Z"
+        },
+        {
+          "id": "sub-fu-1796033567747-2",
+          "taskId": "",
+          "title": "Record consultation notes & update lead status",
+          "isCompleted": false,
+          "createdAt": "2026-11-30T10:12:47.747Z"
+        }
+      ],
+      "createdAt": "2026-11-30T10:12:47.747Z",
+      "updatedAt": "2026-11-30T10:12:47.747Z",
+      "organizationId": "org-nearlook-01"
+    },
+    {
       "id": "task-fu-1795782825671",
       "clientId": "internal-ops",
       "clientName": "Balaji",
@@ -769,7 +1046,8 @@
         }
       ],
       "createdAt": "2026-11-27T12:33:45.671Z",
-      "updatedAt": "2026-11-27T12:33:45.671Z"
+      "updatedAt": "2026-11-27T12:33:45.671Z",
+      "organizationId": "org-nearlook-01"
     }
   ],
   "invoicesList": [],
@@ -820,6 +1098,12 @@
       "id": "HERBAL_BODY_SCRUB_STEAM_THERAPY",
       "organizationId": "org-bliss-luxury-spa-wellness-l2eu",
       "label": "Herbal Body Scrub & Steam Therapy",
+      "isCustom": true
+    },
+    {
+      "id": "BRIDAL_MAKEUP",
+      "organizationId": "org-preethi-bridal-8aia",
+      "label": "Bridal Makeup",
       "isCustom": true
     }
   ],
@@ -1135,19 +1419,7 @@
       "assignedStaffName": "David Chen"
     }
   ],
-  "whatsAppLogs": [
-    {
-      "id": "walog-1795782825672-753",
-      "recipientPhone": "98765431234",
-      "recipientName": "Balaji (Balaji)",
-      "recipientType": "CLIENT",
-      "eventType": "LEAD_WELCOME",
-      "messageBody": "Dear Balaji,\n\nThank you for reaching out to *Kishore woods* regarding *srv-mwyp85w6-vw34*! ✨\n\nOur team has received your inquiry and will be delighted to assist you further. One of our specialists (Sakthi) will connect with you shortly.\n\nIf you have any specific preferences or requirements in the meantime, please feel free to send them here.\n\nWarm regards,\n*Kishore woods*\nClient Care & Operations",
-      "status": "SIMULATED",
-      "responsePayload": "{\n  \"mode\": \"SIMULATION_ACTIVE\",\n  \"meta_cloud_api_status\": \"200 OK (Simulated)\",\n  \"recipient_id\": \"98765431234\",\n  \"message_id\": \"wamid.SIMULATED_1795782825673\",\n  \"timestamp\": \"2026-11-27T12:33:45.673Z\"\n}",
-      "sentAt": "2026-11-27T12:33:45.673Z"
-    }
-  ],
+  "whatsAppLogs": [],
   "recycleBinList": [],
   "leaveApplicationsList": [
     {
@@ -2050,9 +2322,47 @@
       "access_start_date": "2026-11-27T12:04:13.051Z",
       "access_end_date": "2026-12-11T12:04:13.051Z",
       "verifiedAt": "2026-11-27T12:04:13.051Z"
+    },
+    {
+      "id": "org-preethi-bridal-8aia",
+      "companyCode": "SP-3001",
+      "name": "Preethi Bridal",
+      "slug": "preethi-bridal",
+      "businessType": "SALON_SPA",
+      "category": "SALON_SPA",
+      "categoryName": "Salon, Spa & Wellness",
+      "subcategory": "bridal_makeup",
+      "subcategoryName": "Bridal & Groom Makeup",
+      "tagline": "Preethi Bridal - Service Operations Portal",
+      "logoUrl": "",
+      "taxId": "",
+      "taxLabel": "GSTIN",
+      "currency": "INR",
+      "currencySymbol": "₹",
+      "phone": "9840183839",
+      "email": "preethishankar26@gmail.com",
+      "city": "Theni",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "address": "Theni, Tamil Nadu",
+      "ownerName": "Preethi",
+      "ownerLoginId": "Kanish@22",
+      "status": "ACTIVE",
+      "subscriptionPlan": "14_DAY_TRIAL",
+      "trialStartsAt": "2026-11-30T10:08:17.379Z",
+      "trialEndsAt": "2026-12-14T10:08:17.379Z",
+      "isTrialActive": true,
+      "verifiedAt": "2026-11-30T10:08:17.379Z",
+      "createdAt": "2026-11-30T10:07:28.975Z",
+      "updatedAt": "2026-11-30T10:07:28.975Z",
+      "invoicePrefix": "PRE-INV",
+      "quotationPrefix": "PRE-QTN",
+      "receiptPrefix": "PRE-RCP",
+      "access_start_date": "2026-11-30T10:08:17.379Z",
+      "access_end_date": "2026-12-14T10:08:17.379Z"
     }
   ],
-  "activeOrganizationId": "org-kishore-woods-r4fv",
+  "activeOrganizationId": "org-preethi-bridal-8aia",
   "customerUsersList": [
     {
       "id": "cust-101",
@@ -3142,6 +3452,28 @@
       "serviceDeliverables": [],
       "createdAt": "2026-11-27T11:58:28.797Z",
       "updatedAt": "2026-11-27T11:58:28.797Z"
+    },
+    {
+      "id": "srv-mx3400y5-1zwn",
+      "organizationId": "org-preethi-bridal-8aia",
+      "name": "Bridal Makeup",
+      "category": "Custom Services",
+      "subcategory": "",
+      "description": "",
+      "pricingType": "FIXED",
+      "basePrice": 0,
+      "currency": "INR",
+      "durationMinutes": 60,
+      "requiresAppointmentSlot": false,
+      "taxRatePercent": 18,
+      "imageUrl": "",
+      "coverImage": "",
+      "galleryImages": [],
+      "status": "ACTIVE",
+      "featuredOnMarketplace": true,
+      "serviceDeliverables": [],
+      "createdAt": "2026-11-30T10:12:25.421Z",
+      "updatedAt": "2026-11-30T10:12:25.421Z"
     }
   ],
   "masterCategoriesList": [
