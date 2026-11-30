@@ -43,7 +43,7 @@ const CATEGORY_CONFIG: Record<ClientDocCategory, { label: string; color: string;
 };
 
 export default function ClientVaultPage() {
-  const { currentStaff, isOwnerOrAdmin } = useAuth();
+  const { currentStaff, isOwnerOrAdmin, activeOrganization } = useAuth();
 
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -78,9 +78,14 @@ export default function ClientVaultPage() {
   const loadData = async () => {
     try {
       setLoading(true);
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
       const [docsRes, clientsRes] = await Promise.all([
-        fetch('/api/client-documents').then(r => r.json()),
-        fetch('/api/clients').then(r => r.json())
+        fetch(`/api/client-documents${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/clients${query}`, { headers: reqHeaders }).then(r => r.json())
       ]);
 
       if (docsRes.success) {

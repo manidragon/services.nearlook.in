@@ -4,9 +4,11 @@ import { DataService } from '@/lib/dataService';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const items = DataService.getRecycleBin();
+    const { searchParams } = new URL(req.url);
+    const targetOrgId = searchParams.get('organizationId') || searchParams.get('orgId') || '';
+    const items = DataService.getRecycleBin(targetOrgId);
 
     const counts = {
       total: items.length,

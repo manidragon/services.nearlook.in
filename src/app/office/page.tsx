@@ -2,28 +2,28 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Building, 
-  Users, 
-  Receipt, 
-  Plus, 
-  Search, 
-  TrendingUp, 
-  Clock, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Eye, 
-  Edit2, 
-  Trash2, 
-  DollarSign, 
-  Coffee, 
-  Zap, 
-  Wrench, 
-  FileText, 
-  X, 
-  Check, 
-  ShieldCheck, 
-  Phone, 
+import {
+  Building,
+  Users,
+  Receipt,
+  Plus,
+  Search,
+  TrendingUp,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Eye,
+  Edit2,
+  Trash2,
+  DollarSign,
+  Coffee,
+  Zap,
+  Wrench,
+  FileText,
+  X,
+  Check,
+  ShieldCheck,
+  Phone,
   Mail,
   UserCheck,
   Upload,
@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { Expense, StaffMember, ExpenseCategory, StaffRole, StaffTeam } from '@/lib/types';
 import { useAuth } from '@/lib/AuthContext';
+import StaffOnboardingModal from '@/components/StaffOnboardingModal';
 
 const formatINR = (val?: number) => {
   return new Intl.NumberFormat('en-IN', {
@@ -49,7 +50,7 @@ const formatINR = (val?: number) => {
 };
 
 export default function OfficePage() {
-  const { currentStaff, canViewFinancials } = useAuth();
+  const { currentStaff, canViewFinancials, activeOrganization } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'expenses' | 'staff'>('expenses');
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -144,10 +145,15 @@ export default function OfficePage() {
 
   const loadData = async () => {
     try {
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
       const [expRes, staffRes, metricsRes] = await Promise.all([
-        fetch('/api/expenses').then(r => r.json()),
-        fetch('/api/staff').then(r => r.json()),
-        fetch('/api/metrics').then(r => r.json())
+        fetch(`/api/expenses${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/staff${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/metrics${query}`, { headers: reqHeaders }).then(r => r.json())
       ]);
 
       if (expRes.success) setExpenses(expRes.data);
@@ -402,7 +408,7 @@ export default function OfficePage() {
 
   // Filter Expenses
   const filteredExpenses = expenses.filter(e => {
-    const matchesSearch = 
+    const matchesSearch =
       e.description.toLowerCase().includes(expenseSearch.toLowerCase()) ||
       (e.vendorName && e.vendorName.toLowerCase().includes(expenseSearch.toLowerCase()));
 
@@ -412,7 +418,7 @@ export default function OfficePage() {
 
   // Filter Staff
   const filteredStaff = staff.filter(s => {
-    const matchesSearch = 
+    const matchesSearch =
       s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
       s.email.toLowerCase().includes(staffSearch.toLowerCase()) ||
       s.phone.includes(staffSearch);
@@ -554,11 +560,10 @@ export default function OfficePage() {
       <div className="flex border-b border-slate-200 bg-white px-5 rounded-xl shadow-sm">
         <button
           onClick={() => setActiveTab('expenses')}
-          className={`py-3 px-4 font-bold text-xs flex items-center gap-2 border-b-2 transition ${
-            activeTab === 'expenses'
+          className={`py-3 px-4 font-bold text-xs flex items-center gap-2 border-b-2 transition ${activeTab === 'expenses'
               ? 'border-amber-500 text-amber-600'
               : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
+            }`}
         >
           <Receipt className="w-4 h-4" />
           <span>Office Operational Expenses</span>
@@ -569,11 +574,10 @@ export default function OfficePage() {
 
         <button
           onClick={() => setActiveTab('staff')}
-          className={`py-3 px-4 font-bold text-xs flex items-center gap-2 border-b-2 transition ${
-            activeTab === 'staff'
+          className={`py-3 px-4 font-bold text-xs flex items-center gap-2 border-b-2 transition ${activeTab === 'staff'
               ? 'border-amber-500 text-amber-600'
               : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
+            }`}
         >
           <Users className="w-4 h-4" />
           <span>Staff Directory & Payroll</span>
@@ -930,11 +934,10 @@ export default function OfficePage() {
                     <button
                       type="button"
                       onClick={() => setFormPaymentMode('BANK')}
-                      className={`p-2.5 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 transition ${
-                        formPaymentMode === 'BANK'
+                      className={`p-2.5 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 transition ${formPaymentMode === 'BANK'
                           ? 'bg-indigo-50 border-indigo-500 text-indigo-700 ring-2 ring-indigo-500/20'
                           : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       <CreditCard className="w-3.5 h-3.5" />
                       Bank Account (HDFC/ICICI)
@@ -942,11 +945,10 @@ export default function OfficePage() {
                     <button
                       type="button"
                       onClick={() => setFormPaymentMode('CASH')}
-                      className={`p-2.5 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 transition ${
-                        formPaymentMode === 'CASH'
+                      className={`p-2.5 rounded-xl border font-bold text-xs flex items-center justify-center gap-2 transition ${formPaymentMode === 'CASH'
                           ? 'bg-amber-50 border-amber-500 text-amber-800 ring-2 ring-amber-500/20'
                           : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       <DollarSign className="w-3.5 h-3.5" />
                       Cash in Hand (Petty Cash)
@@ -1014,278 +1016,21 @@ export default function OfficePage() {
       )}
 
       {/* =========================================================================
-          ADD / EDIT STAFF MODAL
+          UNIFIED REUSABLE STAFF ONBOARDING / EDIT MODAL (PHASE 9)
          ========================================================================= */}
-      {(showAddStaffModal || editingStaff) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h3 className="font-black text-lg text-slate-900">
-                  {editingStaff ? 'Edit Staff Member' : 'Onboard Staff Member'}
-                </h3>
-                <p className="text-xs text-slate-500">Configure team role, shift slot, and payroll parameters</p>
-              </div>
-              <button
-                onClick={() => { setShowAddStaffModal(false); setEditingStaff(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveStaff} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Rahul Verma"
-                    value={staffName}
-                    onChange={(e) => setStaffName(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-
-                {/* Login Credentials Setup */}
-                <div className="p-3.5 bg-gradient-to-br from-amber-50/90 to-orange-50/70 rounded-xl border border-amber-200/90 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-orange-600 text-white flex items-center justify-center shrink-0">
-                        <Key className="w-3.5 h-3.5" />
-                      </div>
-                      <div>
-                        <span className="font-black text-xs text-slate-900 block">Portal Login ID & Password Setup</span>
-                        <span className="text-[10px] text-slate-500">Credentials for staff member to sign in to Nearlook Agency ERP</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-amber-200/60">
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                        Login User ID *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={staffUserId}
-                        onChange={(e) => setStaffUserId(e.target.value)}
-                        placeholder="e.g. STF-101"
-                        className="w-full bg-white border border-amber-300 font-mono font-bold text-xs text-slate-900 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                      <span className="text-[9px] text-slate-400 mt-0.5 block">Unique sign-in User ID</span>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-slate-700">
-                          Login Password *
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const firstName = staffName.trim().split(' ')[0] || 'Staff';
-                            const randomDigits = Math.floor(1000 + Math.random() * 9000);
-                            const newPass = `${firstName}#Nearlook${randomDigits}!`;
-                            setStaffPassword(newPass);
-                            setShowStaffPassword(true);
-                          }}
-                          className="text-[10px] text-orange-600 hover:text-orange-800 font-bold flex items-center gap-1"
-                          title="Generate a secure random password"
-                        >
-                          <RotateCcw className="w-2.5 h-2.5" /> Generate
-                        </button>
-                      </div>
-                      <div className="relative">
-                        <input
-                          type={showStaffPassword ? 'text' : 'password'}
-                          required
-                          value={staffPassword}
-                          onChange={(e) => setStaffPassword(e.target.value)}
-                          placeholder="e.g. Nearlook#2026!"
-                          className="w-full bg-white border border-amber-300 font-mono text-xs text-slate-900 rounded-lg pl-3 pr-16 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setShowStaffPassword(!showStaffPassword)}
-                            className="p-1 text-slate-400 hover:text-slate-700 rounded"
-                            title={showStaffPassword ? 'Hide password' : 'Show password'}
-                          >
-                            {showStaffPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(staffPassword);
-                              setCopiedStaffPassword(true);
-                              setTimeout(() => setCopiedStaffPassword(false), 2000);
-                            }}
-                            className="p-1 text-slate-400 hover:text-orange-600 rounded"
-                            title="Copy password"
-                          >
-                            {copiedStaffPassword ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-                        </div>
-                      </div>
-                      <span className="text-[9px] text-slate-400 mt-0.5 block">Staff access password</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-slate-700">Role *</label>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddRoleModal(true)}
-                        className="text-[11px] font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 hover:underline cursor-pointer"
-                        title="Add custom system role"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add Role</span>
-                      </button>
-                    </div>
-                    <select
-                      value={staffRole}
-                      onChange={(e) => {
-                        if (e.target.value === '__NEW_ROLE__') {
-                          setShowAddRoleModal(true);
-                        } else {
-                          setStaffRole(e.target.value as any);
-                        }
-                      }}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 font-semibold"
-                    >
-                      {allOfficeRoles.map(r => (
-                        <option key={r.key} value={r.key}>{r.label}</option>
-                      ))}
-                      <option value="__NEW_ROLE__" className="text-amber-600 font-bold bg-amber-50">
-                        ➕ + Add New Custom Role...
-                      </option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-slate-700">Team / Dept *</label>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddTeamModal(true)}
-                        className="text-[11px] font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 hover:underline cursor-pointer"
-                        title="Add custom department or team"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add Team</span>
-                      </button>
-                    </div>
-                    <select
-                      value={staffTeam}
-                      onChange={(e) => {
-                        if (e.target.value === '__NEW_TEAM__') {
-                          setShowAddTeamModal(true);
-                        } else {
-                          setStaffTeam(e.target.value as any);
-                        }
-                      }}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 font-semibold"
-                    >
-                      {allOfficeTeams.map(t => (
-                        <option key={t.key} value={t.key}>{t.label}</option>
-                      ))}
-                      <option value="__NEW_TEAM__" className="text-amber-600 font-bold bg-amber-50">
-                        ➕ + Add New Custom Team...
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Shift Slot Customization */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Custom Shift Slot Timings *</label>
-                  <select
-                    value={staffShiftTiming}
-                    onChange={(e) => setStaffShiftTiming(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  >
-                    <option value="09:30 AM - 07:30 PM (Standard Shift)">Standard Office Shift (09:30 AM - 07:30 PM)</option>
-                    <option value="10:00 AM - 08:00 PM (Transit Slot)">Transit-Adjusted Slot (10:00 AM - 08:00 PM)</option>
-                    <option value="06:00 PM - 03:00 AM (US / Night Shift)">Night / US Client Shift (06:00 PM - 03:00 AM)</option>
-                  </select>
-                  <span className="block text-[11px] text-slate-500 mt-1">Automatic salary deductions calculate if clock-in is past the slot start time.</span>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Monthly Base Salary (₹ INR) *</label>
-                  <input
-                    type="number"
-                    required
-                    placeholder="e.g. 75000"
-                    value={staffSalary}
-                    onChange={(e) => setStaffSalary(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Email *</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="rahul@nearlook.com"
-                      value={staffEmail}
-                      onChange={(e) => setStaffEmail(e.target.value)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Phone / WhatsApp *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="+919876543210"
-                      value={staffPhone}
-                      onChange={(e) => setStaffPhone(e.target.value)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Residential Address / City</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Indiranagar, Bangalore"
-                    value={staffAddress}
-                    onChange={(e) => setStaffAddress(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => { setShowAddStaffModal(false); setEditingStaff(null); }}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-100 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-500/20 transition"
-                >
-                  {editingStaff ? 'Save Changes' : 'Onboard Staff Member'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <StaffOnboardingModal
+        isOpen={Boolean(showAddStaffModal || editingStaff)}
+        onClose={() => {
+          setShowAddStaffModal(false);
+          setEditingStaff(null);
+        }}
+        onSuccess={() => {
+          setToastMessage(`Staff profile saved successfully.`);
+          loadData();
+          window.dispatchEvent(new Event('crm-data-updated'));
+        }}
+        initialStaff={editingStaff}
+      />
 
       {/* =========================================================================
           VIEW EXPENSE DETAILS MODAL
@@ -1526,9 +1271,9 @@ export default function OfficePage() {
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[10px] uppercase font-bold">WhatsApp Phone</span>
-                    <a 
-                      href={`https://wa.me/${(viewingStaff.phone || '').replace(/[^0-9]/g, '')}`} 
-                      target="_blank" 
+                    <a
+                      href={`https://wa.me/${(viewingStaff.phone || '').replace(/[^0-9]/g, '')}`}
+                      target="_blank"
                       rel="noreferrer"
                       className="text-emerald-700 hover:text-emerald-800 font-bold block mt-0.5"
                     >
@@ -1566,7 +1311,7 @@ export default function OfficePage() {
                   <div>
                     <span className="text-slate-500 block text-[10px] uppercase font-bold">Daily Prorated</span>
                     <span className="text-sm font-bold text-slate-800 font-mono block mt-0.5">
-                      {formatINR(Math.round((viewingStaff.monthlySalary || 0) / 30))}
+                      {formatINR(Math.round((viewingStaff.monthlySalary || 0) / (viewingStaff.workingDaysPerMonth || 30)))}
                     </span>
                   </div>
                   <div>
@@ -1595,9 +1340,8 @@ export default function OfficePage() {
                     </span>
                   </div>
                 </div>
-                <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${
-                  viewingStaff.canManageUsers ? 'bg-orange-100 text-orange-800 border-orange-300' : 'bg-slate-100 text-slate-600 border-slate-300'
-                }`}>
+                <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${viewingStaff.canManageUsers ? 'bg-orange-100 text-orange-800 border-orange-300' : 'bg-slate-100 text-slate-600 border-slate-300'
+                  }`}>
                   {viewingStaff.canManageUsers ? 'Sub-Admin' : 'Standard'}
                 </span>
               </div>

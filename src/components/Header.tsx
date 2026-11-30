@@ -2,26 +2,31 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { 
-  Search, 
-  Plus, 
-  Sparkles, 
-  CheckCircle2, 
+import {
+  Search,
+  Plus,
+  Sparkles,
+  CheckCircle2,
   RefreshCw,
   MessageSquare,
   ShieldCheck,
   UserCheck,
   ChevronDown,
-  LogOut
+  LogOut,
+  Store,
+  Building,
+  Copy,
+  Check,
+  Clock
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { DEMO_PROFILES } from '@/lib/auth';
 
 export default function Header() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [recurringMessage, setRecurringMessage] = useState<string | null>(null);
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
-  const { currentStaff, setCurrentStaff, canViewFinancials, isFieldStaff, allProfiles, logout } = useAuth();
+  const [copiedWorkspaceCode, setCopiedWorkspaceCode] = useState(false);
+  const { currentStaff, setCurrentStaff, canViewFinancials, isFieldStaff, allProfiles, logout, activeOrganization } = useAuth();
 
   const handleRunRecurringTasks = async () => {
     setIsGenerating(true);
@@ -41,7 +46,7 @@ export default function Header() {
   };
 
   const getRoleBadgeColor = (role: string) => {
-    switch(role) {
+    switch (role) {
       case 'ADMIN':
       case 'OWNER':
         return 'bg-purple-100 text-purple-800 border-purple-200';
@@ -63,7 +68,7 @@ export default function Header() {
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search leads, retainers, credentials vault, tasks in ₹..."
+            placeholder="Search leads, packages, credentials vault, tasks in ₹..."
             className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
           />
         </div>
@@ -79,12 +84,77 @@ export default function Header() {
           </div>
         )}
 
+        {/* Company Workspace Code Badge */}
+        {activeOrganization?.companyCode && (
+          <div
+            onClick={() => {
+              navigator.clipboard.writeText(activeOrganization.companyCode || '');
+              setCopiedWorkspaceCode(true);
+              setTimeout(() => setCopiedWorkspaceCode(false), 2000);
+            }}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg text-xs font-mono font-bold text-amber-900 cursor-pointer transition"
+            title="Click to copy Company Workspace Code"
+          >
+            <Building className="w-3.5 h-3.5 text-amber-700" />
+            <span>{activeOrganization.companyCode}</span>
+            {copiedWorkspaceCode ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-amber-500" />}
+          </div>
+        )}
+
+        {/* Tenant Plan Validity Countdown Pill */}
+        {(() => {
+          if (!activeOrganization) return null;
+          const expiryDate = activeOrganization.access_end_date || activeOrganization.trialEndsAt;
+          if (!expiryDate) return null;
+          const now = Date.now();
+          const expiry = new Date(expiryDate).getTime();
+          const diffDays = Math.ceil((expiry - now) / (1000 * 60 * 60 * 24));
+          const isAnnual = activeOrganization.status === 'ACTIVE_ANNUAL' || activeOrganization.subscriptionPlan === 'ANNUAL';
+          const isExpired = diffDays <= 0;
+
+          if (isExpired) {
+            return (
+              <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-red-50 border border-red-200 rounded-lg text-xs font-bold text-red-700" title={`Plan expired on ${expiryDate}`}>
+                <Clock className="w-3.5 h-3.5 text-red-600" />
+                <span>Plan Expired</span>
+              </div>
+            );
+          }
+
+          if (isAnnual) {
+            return (
+              <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50 border border-indigo-200 rounded-lg text-xs font-bold text-indigo-700" title={`Annual plan expires on ${expiryDate} (${diffDays} days left)`}>
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Annual Plan: {diffDays}d left</span>
+              </div>
+            );
+          }
+
+          return (
+            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-300 rounded-lg text-xs font-bold text-amber-800" title={`Trial access expires on ${expiryDate} (${diffDays} days left)`}>
+              <Clock className="w-3.5 h-3.5 text-amber-600" />
+              <span>Free Trial: {diffDays}d left</span>
+            </div>
+          );
+        })()}
+
         {/* Currency indicator badge */}
-        <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 bg-orange-50 border border-orange-200 rounded-lg text-xs font-bold text-orange-700">
-          <span>₹ INR</span>
+        <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 bg-orange-50 border border-orange-200 rounded-lg text-xs font-bold text-orange-700" title={`Active Tenant: ${activeOrganization?.name || 'Nearlook Mart'}`}>
+          <span>{activeOrganization?.currencySymbol || '₹'} {activeOrganization?.currency || 'INR'}</span>
         </div>
 
-        {/* RBAC Role Switcher (Phase 1 Requirement) */}
+        {/* Two-Sided Marketplace Link */}
+        <Link
+          href="/marketplace"
+          target="_blank"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all"
+          title="Open Customer Services Marketplace"
+        >
+          <Store className="w-3.5 h-3.5" />
+          <span className="hidden md:inline">Marketplace</span>
+        </Link>
+
+        {/* RBAC Role Switcher (Scoped strictly to Active Tenant) */}
         <div className="relative">
           <button
             onClick={() => setShowRoleDropdown(!showRoleDropdown)}
@@ -116,37 +186,40 @@ export default function Header() {
               </div>
 
               <div className="space-y-1 max-h-72 overflow-y-auto">
-                {(allProfiles && allProfiles.length > 0 ? allProfiles : DEMO_PROFILES).map((profile) => {
-                  const isSelected = profile.id === currentStaff.id;
-                  const initials = profile.name ? profile.name.split(' ').map(n => n[0]).join('').slice(0, 2) : 'ST';
-                  return (
-                    <button
-                      key={profile.id}
-                      onClick={() => {
-                        setCurrentStaff(profile);
-                        setShowRoleDropdown(false);
-                      }}
-                      className={`w-full text-left p-2 rounded-xl transition-all flex items-center justify-between ${
-                        isSelected 
-                          ? 'bg-orange-50 border border-orange-300' 
+                {(() => {
+                  const tenantProfiles = (allProfiles || []).filter(p => !activeOrganization?.id || p.organizationId === activeOrganization.id);
+                  const displayProfiles = tenantProfiles.length > 0 ? tenantProfiles : [currentStaff];
+                  return displayProfiles.map((profile) => {
+                    const isSelected = profile.id === currentStaff.id;
+                    const initials = profile.name ? profile.name.split(' ').map(n => n[0]).join('').slice(0, 2) : 'ST';
+                    return (
+                      <button
+                        key={profile.id}
+                        onClick={() => {
+                          setCurrentStaff(profile);
+                          setShowRoleDropdown(false);
+                        }}
+                        className={`w-full text-left p-2 rounded-xl transition-all flex items-center justify-between ${isSelected
+                          ? 'bg-orange-50 border border-orange-300'
                           : 'hover:bg-slate-50 border border-transparent'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-700">
-                          {initials}
+                          }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-700">
+                            {initials}
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-slate-900 leading-tight">{profile.name}</div>
+                            <div className="text-[10px] text-slate-500">{profile.userId} • {profile.team ? profile.team.replace('_', ' ') : 'General'}</div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-xs font-bold text-slate-900 leading-tight">{profile.name}</div>
-                          <div className="text-[10px] text-slate-500">{profile.userId} • {profile.team ? profile.team.replace('_', ' ') : 'General'}</div>
-                        </div>
-                      </div>
-                      <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${getRoleBadgeColor(profile.role)}`}>
-                        {profile.role ? profile.role.replace('_', ' ') : 'STAFF'}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${getRoleBadgeColor(profile.role)}`}>
+                          {profile.role ? profile.role.replace('_', ' ') : 'STAFF'}
+                        </span>
+                      </button>
+                    );
+                  });
+                })()}
               </div>
 
               <div className="mt-2 pt-2 border-t border-slate-100 px-2 text-[10px] text-slate-400">
@@ -176,22 +249,28 @@ export default function Header() {
         <button
           onClick={handleRunRecurringTasks}
           disabled={isGenerating}
-          title="Auto-generate recurring tasks for all active retainers"
+          title="Auto-generate recurring tasks for all active subscriptions & packages"
           className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-all disabled:opacity-60 shadow-sm"
         >
           <RefreshCw className={`w-3.5 h-3.5 text-orange-600 ${isGenerating ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline">Sync Retainers</span>
+          <span className="hidden sm:inline">Sync Packages</span>
         </button>
 
-        {/* AI Copilot Quick Link */}
-        <Link
-          href="/ai-copilot"
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-orange-500/10 to-amber-500/10 hover:from-orange-500/20 hover:to-amber-500/20 text-orange-700 border border-orange-300 rounded-xl text-xs font-bold transition-all shadow-2xs"
-          title="Open Dedicated AI Copilot & Audit Trail"
+        {/* AI Copilot Quick Trigger */}
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('open-nearlook-ai-copilot'));
+            }
+          }}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-orange-500/10 to-amber-500/10 hover:from-orange-500/20 hover:to-amber-500/20 text-orange-700 border border-orange-300 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer"
+          title="Open Nearlook AI Copilot (⌘K / Ctrl+K)"
         >
           <Sparkles className="w-3.5 h-3.5 text-orange-600 animate-pulse" />
           <span className="hidden md:inline">AI Copilot</span>
-        </Link>
+          <span className="hidden lg:inline bg-orange-200/60 px-1 py-0.2 rounded text-[9px] font-mono font-bold text-orange-800">⌘K</span>
+        </button>
 
         {/* WhatsApp Command Center Link */}
         <Link

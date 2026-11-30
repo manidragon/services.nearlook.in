@@ -36,7 +36,7 @@ const formatINR = (val?: number) => {
 };
 
 export default function InfluencersPage() {
-  const { currentStaff, canViewFinancials } = useAuth();
+  const { currentStaff, canViewFinancials, activeOrganization } = useAuth();
 
   const [influencers, setInfluencers] = useState<Influencer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +66,12 @@ export default function InfluencersPage() {
 
   const loadData = async () => {
     try {
-      const res = await fetch('/api/influencers').then(r => r.json());
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
+      const res = await fetch(`/api/influencers${query}`, { headers: reqHeaders }).then(r => r.json());
       if (res.success) setInfluencers(res.data);
     } catch (err) {
       console.error(err);

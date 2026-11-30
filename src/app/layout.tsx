@@ -4,8 +4,8 @@ import AppShell from "@/components/AppShell";
 import { AuthProvider } from "@/lib/AuthContext";
 
 export const metadata: Metadata = {
-  title: "Nearlook Agency ERP & CRM | IT Services & Digital Marketing",
-  description: "Enterprise Agency ERP & CRM system for IT Services and Digital Marketing Agencies. Includes Lead Tracking, Client Retainers, Encrypted Credentials Vault, Kanban Task Management, Staff Workload, Invoicing, and automated WhatsApp Cloud API triggers.",
+  title: "Nearlook Enterprise | Service Operations & CRM",
+  description: "Enterprise Multi-Tenant Service Operations & CRM Platform. Includes Lead Tracking, Client Bookings & Subscriptions, Encrypted Credentials Vault, Kanban Task Management, Staff Workload, Invoicing, and automated WhatsApp Cloud API triggers.",
   icons: {
     icon: '/logo.png',
     shortcut: '/logo.png',

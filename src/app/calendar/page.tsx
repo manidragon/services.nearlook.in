@@ -40,7 +40,8 @@ import {
   ArrowRight,
   Flame,
   CalendarPlus,
-  RefreshCw
+  RefreshCw,
+  MessageSquare
 } from 'lucide-react';
 import {
   Appointment,
@@ -65,9 +66,9 @@ const APPOINTMENT_TYPES: { id: AppointmentType; label: string; color: string; bg
   { id: 'CLIENT_MEETING', label: 'Client Consultation', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-300', dot: 'bg-emerald-500' },
   { id: 'PROJECT_REVIEW', label: 'Project Review & Demo', color: 'text-sky-700', bg: 'bg-sky-50', border: 'border-sky-300', dot: 'bg-sky-500' },
   { id: 'DISCOVERY_CALL', label: 'Lead Discovery Call', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-300', dot: 'bg-amber-500' },
-  { id: 'INTERNAL_SPRINT', label: 'Internal Team Sprint', color: 'text-purple-700', bg: 'bg-purple-50', border: 'border-purple-300', dot: 'bg-purple-500' },
-  { id: 'INFLUENCER_BRIEFING', label: 'Influencer Campaign', color: 'text-pink-700', bg: 'bg-pink-50', border: 'border-pink-300', dot: 'bg-pink-500' },
-  { id: 'DEMO_CONSULTATION', label: 'Tech Demo & Strategy', color: 'text-indigo-700', bg: 'bg-indigo-50', border: 'border-indigo-300', dot: 'bg-indigo-500' }
+  { id: 'INTERNAL_SPRINT', label: 'Internal Team Review', color: 'text-purple-700', bg: 'bg-purple-50', border: 'border-purple-300', dot: 'bg-purple-500' },
+  { id: 'INFLUENCER_BRIEFING', label: 'Marketing Campaign', color: 'text-pink-700', bg: 'bg-pink-50', border: 'border-pink-300', dot: 'bg-pink-500' },
+  { id: 'DEMO_CONSULTATION', label: 'Service Consultation', color: 'text-indigo-700', bg: 'bg-indigo-50', border: 'border-indigo-300', dot: 'bg-indigo-500' }
 ];
 
 const LOCATION_OPTIONS: { id: AppointmentLocation; label: string; icon: React.ElementType }[] = [
@@ -124,7 +125,7 @@ const getStaleDays = (task: Task): number => {
 };
 
 export default function CalendarModule() {
-  const { currentStaff } = useAuth();
+  const { currentStaff, activeOrganization } = useAuth();
 
   // Navigation & View state
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -146,7 +147,7 @@ export default function CalendarModule() {
   const [showAppointments, setShowAppointments] = useState<boolean>(true);
   const [showTasks, setShowTasks] = useState<boolean>(true);
   const [filterStaffId, setFilterStaffId] = useState<string>('ALL');
-  const [typeFilters, setTypeFilters] = useState<Record<AppointmentType, boolean>>({
+  const [typeFilters, setTypeFilters] = useState<Record<string, boolean>>({
     CLIENT_MEETING: true,
     PROJECT_REVIEW: true,
     DISCOVERY_CALL: true,
@@ -154,6 +155,55 @@ export default function CalendarModule() {
     INFLUENCER_BRIEFING: true,
     DEMO_CONSULTATION: true
   });
+
+  // Tenant-Scoped Custom Appointment Types (Phase 14)
+  const [appointmentTypesList, setAppointmentTypesList] = useState(APPOINTMENT_TYPES);
+  const [newTypeName, setNewTypeName] = useState('');
+  const [showAddTypeModal, setShowAddTypeModal] = useState(false);
+
+  useEffect(() => {
+    try {
+      const orgKey = activeOrganization?.id || 'default';
+      const saved = localStorage.getItem(`nearlook_apt_types_${orgKey}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setAppointmentTypesList(parsed);
+        }
+      }
+    } catch {}
+  }, [activeOrganization?.id]);
+
+  const handleAddAppointmentType = (name: string) => {
+    if (!name.trim()) return;
+    const id = name.trim().toUpperCase().replace(/\s+/g, '_').replace(/[^A-Z0-9_]/g, '') as AppointmentType;
+    const colors = [
+      { color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-300', dot: 'bg-amber-500' },
+      { color: 'text-teal-700', bg: 'bg-teal-50', border: 'border-teal-300', dot: 'bg-teal-500' },
+      { color: 'text-rose-700', bg: 'bg-rose-50', border: 'border-rose-300', dot: 'bg-rose-500' },
+      { color: 'text-indigo-700', bg: 'bg-indigo-50', border: 'border-indigo-300', dot: 'bg-indigo-500' }
+    ];
+    const picked = colors[appointmentTypesList.length % colors.length];
+    const newEntry = { id, label: name.trim(), ...picked, isCustom: true };
+    const updated = [...appointmentTypesList, newEntry];
+    setAppointmentTypesList(updated);
+    setTypeFilters(prev => ({ ...prev, [id]: true }));
+    try {
+      const orgKey = activeOrganization?.id || 'default';
+      localStorage.setItem(`nearlook_apt_types_${orgKey}`, JSON.stringify(updated));
+    } catch {}
+    setNewTypeName('');
+    setShowAddTypeModal(false);
+  };
+
+  const handleDeleteAppointmentType = (id: string) => {
+    const updated = appointmentTypesList.filter(t => t.id !== id);
+    setAppointmentTypesList(updated);
+    try {
+      const orgKey = activeOrganization?.id || 'default';
+      localStorage.setItem(`nearlook_apt_types_${orgKey}`, JSON.stringify(updated));
+    } catch {}
+  };
 
   // Slide-over Drawer & Modals
   const [isDayDrawerOpen, setIsDayDrawerOpen] = useState<boolean>(false);
@@ -164,6 +214,8 @@ export default function CalendarModule() {
   const [newSubTaskInput, setNewSubTaskInput] = useState<{ [taskId: string]: string }>({});
   const [drawerTaskTab, setDrawerTaskTab] = useState<TaskTabFilter>('ALL');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [replyNoteText, setReplyNoteText] = useState<string>('');
+  const [isApprovingApt, setIsApprovingApt] = useState<boolean>(false);
 
   // Form states
   const [appointmentForm, setAppointmentForm] = useState({
@@ -645,7 +697,7 @@ export default function CalendarModule() {
   const handleDeleteAppointment = async (id: string) => {
     if (!confirm('Move this appointment to the Recycle Bin?')) return;
     try {
-      const res = await fetch(`/api/appointments?id=${id}&deletedBy=${encodeURIComponent(currentStaff.name)}`, {
+      const res = await fetch(`/api/appointments?id=${id}&deletedBy=${encodeURIComponent(currentStaff?.name || 'Staff')}`, {
         method: 'DELETE'
       });
       const d = await res.json();
@@ -654,6 +706,67 @@ export default function CalendarModule() {
         fetchData();
         window.dispatchEvent(new Event('crm-data-updated'));
         showToast('Appointment moved to Recycle Bin');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // Provider Appointment Approval Flow & Auto CRM Lead Generation
+  const handleApproveAppointment = async (aptId: string) => {
+    try {
+      setIsApprovingApt(true);
+      const res = await fetch('/api/appointments', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: aptId,
+          action: 'APPROVE',
+          confirmedByStaffName: currentStaff?.name || 'Owner/Admin',
+          confirmedByStaffId: currentStaff?.id || 'staff-admin'
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Appointment Confirmed! New Lead automatically generated in CRM pipeline.');
+        setInspectingAppointment(prev => prev && prev.id === aptId ? { ...prev, status: 'CONFIRMED' } : prev);
+        fetchData();
+        window.dispatchEvent(new Event('crm-data-updated'));
+      } else {
+        showToast(data.error || 'Failed to approve appointment');
+      }
+    } catch (e: any) {
+      showToast(e.message || 'Error approving appointment');
+    } finally {
+      setIsApprovingApt(false);
+    }
+  };
+
+  // Chat-Style Notes / Message Thread
+  const handleSendAppointmentNote = async (aptId: string) => {
+    if (!replyNoteText.trim()) return;
+    const noteToSend = replyNoteText.trim();
+    setReplyNoteText('');
+    try {
+      const res = await fetch('/api/appointments', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: aptId,
+          action: 'ADD_MESSAGE',
+          senderName: currentStaff?.name || 'Service Provider',
+          senderId: currentStaff?.id || 'staff-admin',
+          senderRole: 'PROVIDER',
+          message: noteToSend
+        })
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        setInspectingAppointment(prev => prev && prev.id === aptId ? {
+          ...prev,
+          messages: [...(prev.messages || []), data.data]
+        } : prev);
+        fetchData();
       }
     } catch (e) {
       console.error(e);
@@ -816,8 +929,8 @@ export default function CalendarModule() {
               <button
                 onClick={() => setViewMode('MONTH')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${viewMode === 'MONTH'
-                    ? 'bg-white text-orange-600 shadow-xs font-black'
-                    : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-orange-600 shadow-xs font-black'
+                  : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
                 Month
@@ -825,8 +938,8 @@ export default function CalendarModule() {
               <button
                 onClick={() => setViewMode('WEEK')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${viewMode === 'WEEK'
-                    ? 'bg-white text-orange-600 shadow-xs font-black'
-                    : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-orange-600 shadow-xs font-black'
+                  : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
                 Week
@@ -837,8 +950,8 @@ export default function CalendarModule() {
                   openDayDrawer(selectedDateStr);
                 }}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${viewMode === 'DAY' || isDayDrawerOpen
-                    ? 'bg-orange-600 text-white shadow-xs font-black'
-                    : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-orange-600 text-white shadow-xs font-black'
+                  : 'text-slate-600 hover:text-slate-900'
                   }`}
                 title="Open right slide-over Day Focus drawer"
               >
@@ -848,8 +961,8 @@ export default function CalendarModule() {
               <button
                 onClick={() => setViewMode('AGENDA')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${viewMode === 'AGENDA'
-                    ? 'bg-white text-orange-600 shadow-xs font-black'
-                    : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-orange-600 shadow-xs font-black'
+                  : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
                 Process List
@@ -961,12 +1074,12 @@ export default function CalendarModule() {
                       openDayDrawer(cell.dateStr);
                     }}
                     className={`h-7 w-7 mx-auto rounded-lg text-xs font-bold flex flex-col items-center justify-center transition-all relative ${isSelected
-                        ? 'bg-orange-600 text-white font-black shadow-xs'
-                        : cell.isToday
-                          ? 'bg-orange-100 text-orange-900 font-black'
-                          : cell.isCurrentMonth
-                            ? 'text-slate-700 hover:bg-slate-100'
-                            : 'text-slate-300'
+                      ? 'bg-orange-600 text-white font-black shadow-xs'
+                      : cell.isToday
+                        ? 'bg-orange-100 text-orange-900 font-black'
+                        : cell.isCurrentMonth
+                          ? 'text-slate-700 hover:bg-slate-100'
+                          : 'text-slate-300'
                       }`}
                   >
                     <span>{cell.dayNumber}</span>
@@ -1050,20 +1163,41 @@ export default function CalendarModule() {
 
             {/* Appointment Categories */}
             <div className="pt-3 border-t border-slate-100 space-y-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-2">
-                Appointment Categories
-              </span>
-              {APPOINTMENT_TYPES.map(type => (
-                <label key={type.id} className="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={typeFilters[type.id]}
-                    onChange={e => setTypeFilters(prev => ({ ...prev, [type.id]: e.target.checked }))}
-                    className="rounded text-orange-600 focus:ring-orange-500"
-                  />
-                  <span className={`w-2 h-2 rounded-full ${type.dot}`} />
-                  <span className="truncate">{type.label}</span>
-                </label>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                  Appointment Categories
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAddTypeModal(true)}
+                  className="text-[10px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-0.5 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Add Type
+                </button>
+              </div>
+              {appointmentTypesList.map(type => (
+                <div key={type.id} className="flex items-center justify-between group">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer flex-1 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={typeFilters[type.id] !== false}
+                      onChange={e => setTypeFilters(prev => ({ ...prev, [type.id]: e.target.checked }))}
+                      className="rounded text-orange-600 focus:ring-orange-500"
+                    />
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${type.dot}`} />
+                    <span className="truncate">{type.label}</span>
+                  </label>
+                  {(type as any).isCustom && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAppointmentType(type.id)}
+                      className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition p-0.5 cursor-pointer"
+                      title="Delete custom type"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           </div>
@@ -1099,20 +1233,20 @@ export default function CalendarModule() {
                       key={`cell-${idx}`}
                       onClick={() => openDayDrawer(cell.dateStr)}
                       className={`min-h-[110px] p-2 flex flex-col justify-between transition-all group relative cursor-pointer ${isSelected
-                          ? 'bg-orange-50/40 ring-2 ring-orange-500/30'
-                          : cell.isCurrentMonth
-                            ? 'bg-white hover:bg-slate-50/90 hover:shadow-inner'
-                            : 'bg-slate-50/40 text-slate-400'
+                        ? 'bg-orange-50/40 ring-2 ring-orange-500/30'
+                        : cell.isCurrentMonth
+                          ? 'bg-white hover:bg-slate-50/90 hover:shadow-inner'
+                          : 'bg-slate-50/40 text-slate-400'
                         }`}
                     >
                       {/* Cell Header: Date Number + Priority Dot + Quick Add Buttons */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <span className={`text-xs font-black inline-flex items-center justify-center rounded-full w-6 h-6 ${cell.isToday
-                              ? 'bg-orange-600 text-white shadow-xs'
-                              : cell.isCurrentMonth
-                                ? 'text-slate-800'
-                                : 'text-slate-400'
+                            ? 'bg-orange-600 text-white shadow-xs'
+                            : cell.isCurrentMonth
+                              ? 'text-slate-800'
+                              : 'text-slate-400'
                             }`}>
                             {cell.dayNumber}
                           </span>
@@ -1171,10 +1305,10 @@ export default function CalendarModule() {
                         {dayTsks.length > 0 && (
                           <div
                             className={`px-2 py-1 rounded-lg border text-[11px] font-bold flex items-center justify-between shadow-2xs transition ${hasOverdue
-                                ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-900'
-                                : completedCount === dayTsks.length
-                                  ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-900'
-                                  : 'bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-800'
+                              ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-900'
+                              : completedCount === dayTsks.length
+                                ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-900'
+                                : 'bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-800'
                               }`}
                             title={`${completedCount}/${dayTsks.length} tasks completed. Click to inspect in Day Focus.`}
                           >
@@ -1628,7 +1762,7 @@ export default function CalendarModule() {
                   ) : (
                     <div className="space-y-2.5">
                       {selectedDayAppointments.map(apt => {
-                        const typeConfig = APPOINTMENT_TYPES.find(t => t.id === apt.appointmentType);
+                        const typeConfig = appointmentTypesList.find(t => t.id === apt.appointmentType) || appointmentTypesList[0];
                         const staffStyle = getStaffStyle(apt.assignedStaffId, apt.assignedStaffName);
                         const initials = getStaffInitials(apt.assignedStaffName || 'Host');
 
@@ -1748,8 +1882,8 @@ export default function CalendarModule() {
                       <button
                         onClick={() => setDrawerTaskTab('ALL')}
                         className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition ${drawerTaskTab === 'ALL'
-                            ? 'bg-slate-900 text-white'
-                            : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:bg-slate-100'
                           }`}
                       >
                         All
@@ -1757,8 +1891,8 @@ export default function CalendarModule() {
                       <button
                         onClick={() => setDrawerTaskTab('OVERDUE')}
                         className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition ${drawerTaskTab === 'OVERDUE'
-                            ? 'bg-rose-600 text-white'
-                            : 'text-rose-700 bg-rose-50 hover:bg-rose-100'
+                          ? 'bg-rose-600 text-white'
+                          : 'text-rose-700 bg-rose-50 hover:bg-rose-100'
                           }`}
                       >
                         Overdue ({drawerTaskBreakdown.overdueOrStale.length})
@@ -1766,8 +1900,8 @@ export default function CalendarModule() {
                       <button
                         onClick={() => setDrawerTaskTab('DUE_TODAY')}
                         className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition ${drawerTaskTab === 'DUE_TODAY'
-                            ? 'bg-emerald-600 text-white'
-                            : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
                           }`}
                       >
                         Due ({drawerTaskBreakdown.dueOnSelected.length})
@@ -1775,8 +1909,8 @@ export default function CalendarModule() {
                       <button
                         onClick={() => setDrawerTaskTab('UPCOMING')}
                         className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition ${drawerTaskTab === 'UPCOMING'
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100'
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100'
                           }`}
                       >
                         Upcoming ({drawerTaskBreakdown.upcoming.length})
@@ -1843,8 +1977,8 @@ export default function CalendarModule() {
 
                                       {/* Priority */}
                                       <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase ${task.priority === 'CRITICAL' ? 'bg-rose-600 text-white' :
-                                          task.priority === 'HIGH' ? 'bg-orange-100 text-orange-800' :
-                                            'bg-slate-100 text-slate-700'
+                                        task.priority === 'HIGH' ? 'bg-orange-100 text-orange-800' :
+                                          'bg-slate-100 text-slate-700'
                                         }`}>
                                         {task.priority}
                                       </span>
@@ -1947,8 +2081,8 @@ export default function CalendarModule() {
                               <div
                                 key={task.id}
                                 className={`p-4 rounded-2xl border transition-all space-y-2.5 ${isDone
-                                    ? 'bg-emerald-50/40 border-emerald-200'
-                                    : 'bg-white border-slate-200 hover:border-orange-300 shadow-2xs'
+                                  ? 'bg-emerald-50/40 border-emerald-200'
+                                  : 'bg-white border-slate-200 hover:border-orange-300 shadow-2xs'
                                   }`}
                               >
                                 <div className="flex items-start gap-3">
@@ -1973,8 +2107,8 @@ export default function CalendarModule() {
 
                                       {/* Priority */}
                                       <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase ${task.priority === 'CRITICAL' ? 'bg-rose-100 text-rose-800' :
-                                          task.priority === 'HIGH' ? 'bg-orange-100 text-orange-800' :
-                                            'bg-slate-100 text-slate-600'
+                                        task.priority === 'HIGH' ? 'bg-orange-100 text-orange-800' :
+                                          'bg-slate-100 text-slate-600'
                                         }`}>
                                         {task.priority}
                                       </span>
@@ -2215,7 +2349,7 @@ export default function CalendarModule() {
                       onChange={e => setAppointmentForm({ ...appointmentForm, appointmentType: e.target.value as AppointmentType })}
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:ring-2 focus:ring-orange-500"
                     >
-                      {APPOINTMENT_TYPES.map(t => (
+                      {appointmentTypesList.map(t => (
                         <option key={t.id} value={t.id}>{t.label}</option>
                       ))}
                     </select>
@@ -2507,9 +2641,35 @@ export default function CalendarModule() {
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
             {/* Fixed Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
-                {inspectingAppointment.appointmentType.replace(/_/g, ' ')}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
+                  {inspectingAppointment.appointmentType.replace(/_/g, ' ')}
+                </span>
+                {inspectingAppointment.status === 'PENDING_CONFIRMATION' && (
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1 animate-pulse">
+                    <AlertCircle className="w-3 h-3 text-amber-600" />
+                    Pending Confirmation
+                  </span>
+                )}
+                {inspectingAppointment.status === 'CONFIRMED' && (
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    Confirmed
+                  </span>
+                )}
+                {inspectingAppointment.status === 'CANCELLED' && (
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1">
+                    <X className="w-3 h-3 text-rose-600" />
+                    Cancelled
+                  </span>
+                )}
+                {inspectingAppointment.status === 'RESCHEDULED' && (
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300 flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-sky-600" />
+                    Rescheduled
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setInspectingAppointment(null)}
@@ -2520,37 +2680,194 @@ export default function CalendarModule() {
             </div>
 
             {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-3.5">
-              <h2 className="text-xl font-black text-slate-900">{inspectingAppointment.title}</h2>
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                <Clock className="w-4 h-4 text-orange-600" />
-                <span>
-                  {new Date(inspectingAppointment.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}, {inspectingAppointment.startTime} - {inspectingAppointment.endTime}
-                </span>
+            <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div>
+                <h2 className="text-xl font-black text-slate-900">{inspectingAppointment.title}</h2>
+                {inspectingAppointment.bookingReference && (
+                  <p className="text-[11px] font-mono font-bold text-slate-400 mt-0.5">
+                    Ref: {inspectingAppointment.bookingReference}
+                  </p>
+                )}
               </div>
 
-              {inspectingAppointment.clientName && (
-                <div className="text-xs text-slate-600">
-                  <span className="text-slate-400 block text-[11px] font-semibold">Client</span>
-                  <strong className="text-slate-900">{inspectingAppointment.clientName}</strong>
+              {/* ACTION REQUIRED: Pending Marketplace Approval Banner */}
+              {inspectingAppointment.status === 'PENDING_CONFIRMATION' && (
+                <div className="p-4 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-2.5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-amber-950 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-600" />
+                      Action Required: Marketplace Booking
+                    </span>
+                    <span className="text-[10px] font-bold text-amber-800 bg-amber-200/80 px-2 py-0.5 rounded-full">
+                      Awaiting Provider Action
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-amber-800 leading-snug">
+                    Confirm this slot for the customer. Upon confirmation, the system will <strong>automatically create a New Lead</strong> in your CRM pipeline.
+                  </p>
+                  <div className="pt-1 flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isApprovingApt}
+                      onClick={() => handleApproveAppointment(inspectingAppointment.id)}
+                      className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer disabled:opacity-50"
+                    >
+                      {isApprovingApt ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Confirming & Syncing Lead...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Accept & Confirm Appointment</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               )}
 
+              {/* Cancellation Reason Banner */}
+              {inspectingAppointment.status === 'CANCELLED' && inspectingAppointment.cancellationReason && (
+                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5 text-rose-800">
+                    <AlertTriangle className="w-4 h-4 text-rose-600" />
+                    <span>Cancellation Reason ({inspectingAppointment.cancelledBy === 'CUSTOMER' ? 'by Customer' : 'by Provider'}):</span>
+                  </div>
+                  <p className="italic font-medium pl-5 text-[11px] text-rose-700">
+                    "{inspectingAppointment.cancellationReason}"
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <Clock className="w-4 h-4 text-orange-600 shrink-0" />
+                <span>
+                  {new Date(inspectingAppointment.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, {inspectingAppointment.startTime} - {inspectingAppointment.endTime}
+                </span>
+              </div>
+
+              {/* Customer Details Grid */}
+              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                {inspectingAppointment.clientName && (
+                  <div>
+                    <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Client Name</span>
+                    <strong className="text-slate-900">{inspectingAppointment.clientName}</strong>
+                  </div>
+                )}
+                {inspectingAppointment.clientPhone && (
+                  <div>
+                    <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Phone / WhatsApp</span>
+                    <a
+                      href={`https://wa.me/${inspectingAppointment.clientPhone.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-emerald-700 font-bold hover:underline"
+                    >
+                      {inspectingAppointment.clientPhone} ↗
+                    </a>
+                  </div>
+                )}
+                {inspectingAppointment.serviceName && (
+                  <div>
+                    <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Service Requested</span>
+                    <strong className="text-slate-900">{inspectingAppointment.serviceName}</strong>
+                  </div>
+                )}
+                {inspectingAppointment.bookingPrice !== undefined && inspectingAppointment.bookingPrice > 0 && (
+                  <div>
+                    <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Booking Amount</span>
+                    <strong className="text-orange-600 font-black">₹{inspectingAppointment.bookingPrice.toLocaleString()}</strong>
+                  </div>
+                )}
+              </div>
+
               {inspectingAppointment.assignedStaffName && (
                 <div className="text-xs text-slate-600">
-                  <span className="text-slate-400 block text-[11px] font-semibold">Host / Assignee</span>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Assigned Staff / Specialist</span>
                   <strong className="text-slate-900">{inspectingAppointment.assignedStaffName}</strong>
                 </div>
               )}
 
               {inspectingAppointment.description && (
-                <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
-                  {inspectingAppointment.description}
-                </p>
+                <div>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider mb-1">Appointment Notes</span>
+                  <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
+                    {inspectingAppointment.description}
+                  </p>
+                </div>
               )}
 
+              {/* Chat-Style Notes Thread */}
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-orange-600" />
+                    <span>Appointment Notes Thread</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+                    {(inspectingAppointment.messages || []).length} notes
+                  </span>
+                </div>
+
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {(!inspectingAppointment.messages || inspectingAppointment.messages.length === 0) ? (
+                    <p className="text-[11px] text-slate-400 italic py-2 text-center">No notes or updates posted yet.</p>
+                  ) : (
+                    inspectingAppointment.messages.map((m) => {
+                      const isProvider = m.senderRole === 'PROVIDER' || m.senderRole === 'STAFF';
+                      return (
+                        <div
+                          key={m.id}
+                          className={`p-2.5 rounded-xl text-xs space-y-1 ${isProvider
+                              ? 'bg-orange-50/80 border border-orange-200 ml-4 text-orange-950'
+                              : 'bg-white border border-slate-200 mr-4 text-slate-800'
+                            }`}
+                        >
+                          <div className="flex items-center justify-between text-[10px] font-bold opacity-80">
+                            <span className={isProvider ? 'text-orange-700' : 'text-slate-600'}>
+                              {m.senderName} ({m.senderRole})
+                            </span>
+                            <span className="text-slate-400">
+                              {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                          <p className="text-[11px] leading-relaxed">{m.message}</p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Reply Form */}
+                <div className="flex items-center gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    placeholder="Add a note or message to customer..."
+                    value={replyNoteText}
+                    onChange={(e) => setReplyNoteText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSendAppointmentNote(inspectingAppointment.id);
+                      }
+                    }}
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-orange-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSendAppointmentNote(inspectingAppointment.id)}
+                    disabled={!replyNoteText.trim()}
+                    className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+                  >
+                    Post
+                  </button>
+                </div>
+              </div>
+
               {inspectingAppointment.meetingLink && (
-                <div className="pt-2">
+                <div className="pt-1">
                   <a
                     href={inspectingAppointment.meetingLink}
                     target="_blank"
@@ -2558,7 +2875,7 @@ export default function CalendarModule() {
                     className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-emerald-500/20"
                   >
                     <Video className="w-4 h-4" />
-                    <span>Join Google Meet Room ↗</span>
+                    <span>Join Meeting Room ↗</span>
                   </a>
                 </div>
               )}
@@ -2610,6 +2927,60 @@ export default function CalendarModule() {
                   Edit Details
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* MODAL: ADD CUSTOM APPOINTMENT TYPE (PHASE 14) */}
+      {showAddTypeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full border border-slate-200 shadow-2xl p-5 space-y-4 text-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">
+                <Plus className="w-4 h-4 text-orange-600" />
+                Add Appointment Type
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAddTypeModal(false)}
+                className="text-slate-400 hover:text-slate-600 text-xs font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">Appointment Type Name *</label>
+              <input
+                type="text"
+                autoFocus
+                placeholder="e.g. Bridal Consultation, Spa Therapy..."
+                value={newTypeName}
+                onChange={e => setNewTypeName(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddAppointmentType(newTypeName);
+                  }
+                }}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowAddTypeModal(false)}
+                className="px-3 py-1.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAddAppointmentType(newTypeName)}
+                disabled={!newTypeName.trim()}
+                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-sm"
+              >
+                Add Type
+              </button>
             </div>
           </div>
         </div>

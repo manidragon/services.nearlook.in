@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const reports = DataService.getDailyReports();
+    const orgId = getRequestOrgId(req);
+    const reports = DataService.getDailyReports(orgId);
     return NextResponse.json({ success: true, data: reports });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -16,20 +17,20 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { 
-      reportDate, 
-      staffId, 
-      staffName, 
-      staffRole, 
-      projectId, 
-      projectName, 
-      domain, 
-      tasksCompleted, 
-      hoursWorked, 
-      blockers, 
-      nextDayPlan, 
-      repoOrAssetUrl, 
-      status 
+    const {
+      reportDate,
+      staffId,
+      staffName,
+      staffRole,
+      projectId,
+      projectName,
+      domain,
+      tasksCompleted,
+      hoursWorked,
+      blockers,
+      nextDayPlan,
+      repoOrAssetUrl,
+      status
     } = body;
 
     if (!reportDate || !staffId || !tasksCompleted) {
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
     }
 
     const report = DataService.addDailyReport({
+      organizationId: body.organizationId || getRequestOrgId(req),
       reportDate,
       staffId,
       staffName: staffName || 'Team Member',

@@ -39,7 +39,9 @@ import Link from 'next/link';
 import { StaffMember, Task, TimeLog, StaffRole, StaffTeam, AttendanceRecord, MonthlyWorkCalendar } from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
+import StaffOnboardingModal from '@/components/StaffOnboardingModal';
 import { ALL_MODULE_KEYS, ALL_MODULE_KEY_STRINGS } from '@/lib/auth';
+import { formatCurrency } from '@/lib/currency';
 
 const ROLE_COLORS: Record<string, string> = {
   ADMIN: 'bg-rose-50 text-rose-700 border-rose-200',
@@ -86,7 +88,7 @@ const DEFAULT_ROLES = [
 ];
 
 export default function StaffPage() {
-  const { currentUser, currentStaff, canViewFinancials, canManageStaff, isOwnerOrAdmin, canManageUsers, updateCurrentUser } = useAuth();
+  const { currentUser, currentStaff, canViewFinancials, canManageStaff, isOwnerOrAdmin, canManageUsers, updateCurrentUser, activeOrganization } = useAuth();
   const [activeTab, setActiveTab] = useState<'matrix' | 'payroll'>('matrix');
 
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -126,38 +128,7 @@ export default function StaffPage() {
   const [timeNotes, setTimeNotes] = useState('');
 
   // Local Time Logs
-  const [recentLogs, setRecentLogs] = useState<TimeLog[]>([
-    {
-      id: 'tl-1',
-      taskId: 'task-1',
-      staffId: 'staff-4',
-      staffName: 'Priya Sharma',
-      durationMinutes: 120,
-      isBillable: true,
-      notes: 'Compiled Google Ads and Shopify GMV attribution reports',
-      loggedAt: new Date(Date.now() - 3600000 * 5).toISOString()
-    },
-    {
-      id: 'tl-2',
-      taskId: 'task-2',
-      staffId: 'staff-3',
-      staffName: 'David Chen',
-      durationMinutes: 240,
-      isBillable: true,
-      notes: 'Stripe webhook signature check and sandbox testing',
-      loggedAt: new Date(Date.now() - 3600000 * 8).toISOString()
-    },
-    {
-      id: 'tl-3',
-      taskId: 'task-3',
-      staffId: 'staff-5',
-      staffName: 'Maya Lin',
-      durationMinutes: 180,
-      isBillable: true,
-      notes: 'High-fidelity Figma wireframes for personal injury funnel',
-      loggedAt: new Date(Date.now() - 3600000 * 20).toISOString()
-    }
-  ]);
+  const [recentLogs, setRecentLogs] = useState<TimeLog[]>([]);
 
   // Attendance & Payroll State (Phase 6)
   const [calendar, setCalendar] = useState<MonthlyWorkCalendar | null>(null);
@@ -339,10 +310,14 @@ export default function StaffPage() {
 
   const loadData = async () => {
     try {
+      const orgId = activeOrganization?.id || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
       const [staffRes, tasksRes, attendanceRes] = await Promise.all([
-        fetch('/api/staff').then(r => r.json()),
-        fetch('/api/tasks').then(r => r.json()),
-        fetch('/api/attendance').then(r => r.json())
+        fetch(`/api/staff${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/attendance${query}`, { headers: reqHeaders }).then(r => r.json())
       ]);
 
       if (staffRes.success) {
@@ -373,7 +348,7 @@ export default function StaffPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [activeOrganization?.id]);
 
   useEffect(() => {
     let interval: any = null;
@@ -428,8 +403,12 @@ export default function StaffPage() {
 
       const res = await fetch('/api/staff', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(activeOrganization?.id ? { 'x-organization-id': activeOrganization.id } : {})
+        },
         body: JSON.stringify({
+          organizationId: activeOrganization?.id,
           name: staffForm.name,
           email: staffForm.email,
           phone: staffForm.phone,
@@ -497,6 +476,43 @@ export default function StaffPage() {
     setShowSalarySlipModal(true);
   };
 
+  // Download clean single-page PDF salary slip
+  const handleDownloadSalarySlipPDF = () => {
+    if (!selectedSlipStaff) return;
+    const slipEl = document.getElementById('printable-salary-slip');
+    if (!slipEl) return;
+    const printWin = window.open('', '_blank', 'width=900,height=1100');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Payslip_${selectedSlipStaff.staff.name.replace(/\\s+/g, '_')}_${new Date().toISOString().split('T')[0]}</title>
+          <meta charset="utf-8" />
+          <script src="https://cdn.tailwindcss.com"></script>
+          <style>
+            @page { size: A4 portrait; margin: 10mm; }
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #0f172a; padding: 15px; }
+          </style>
+        </head>
+        <body>
+          ${slipEl.outerHTML}
+          <script>
+            setTimeout(() => {
+              window.focus();
+              window.print();
+              window.close();
+            }, 500);
+          </script>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
   const handleShareSlipWhatsApp = (
     member: StaffMember,
     netPayable: number,
@@ -506,7 +522,7 @@ export default function StaffPage() {
     const monthYear = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
     const text = encodeURIComponent(
       `*SALARY DISBURSEMENT SLIP - ${monthYear.toUpperCase()}*\n` +
-      `🏢 *Nearlook Mart Pvt Ltd (Nearlook Agency ERP)*\n\n` +
+      `🏢 *${activeOrganization?.name || 'Company Operations'}*\n\n` +
       `👤 Employee: *${member.name}* (${member.userId})\n` +
       `💼 Role: *${member.role.replace('_', ' ')}*\n` +
       `⏰ Shift: *${member.shiftTiming || '09:30 AM - 07:30 PM Standard'}*\n\n` +
@@ -516,7 +532,7 @@ export default function StaffPage() {
       `---------------------------------\n` +
       `✅ *NET PAYABLE SALARY:* *₹${netPayable.toLocaleString('en-IN')}*\n` +
       `---------------------------------\n` +
-      `Thank you for your valuable contribution to Nearlook Mart Pvt Ltd!`
+      `Thank you for your valuable contribution to ${activeOrganization?.name || 'our company'}!`
     );
     const phone = member.phone ? member.phone.replace(/[^0-9]/g, '') : '';
     const cleanPhone = phone.startsWith('91') && phone.length === 12 ? phone : phone.length === 10 ? `91${phone}` : phone;
@@ -1258,7 +1274,7 @@ export default function StaffPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {staff.map((member) => {
-                      const workingDays = calendar?.workingDaysCount || 26;
+                      const workingDays = member.workingDaysPerMonth || calendar?.workingDaysCount || 26;
                       const dailyRate = Math.round((member.monthlySalary ?? 0) / workingDays);
 
                       // Calculate staff specific attendance from records
@@ -1495,690 +1511,19 @@ export default function StaffPage() {
         </div>
       )}
 
-      {/* Add Staff Modal (Phase 1) */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <Users className="w-5 h-5 text-orange-600" />
-                  Onboard New Staff Member
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Collect onboarding details, team assignment, salary, and auto-generate login credentials.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateStaff} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-700">Full Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Arun Kumar"
-                    value={staffForm.name}
-                    onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Email Address *</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="arun@nearlook.com"
-                      value={staffForm.email}
-                      onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">WhatsApp Alert Phone *</label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="+91 98765 43210"
-                      value={staffForm.phone}
-                      onChange={(e) => setStaffForm({ ...staffForm, phone: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700">Residential Address</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 4th Cross, Indiranagar, Bangalore"
-                    value={staffForm.address}
-                    onChange={(e) => setStaffForm({ ...staffForm, address: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-700">Assigned Team / Dept</label>
-                      <button
-                        type="button"
-                        onClick={() => { setTargetFormType('create'); setShowAddTeamModal(true); }}
-                        className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 hover:underline cursor-pointer"
-                        title="Add a new custom team / department"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add Team</span>
-                      </button>
-                    </div>
-                    <select
-                      value={staffForm.team}
-                      onChange={(e) => {
-                        if (e.target.value === '__NEW_TEAM__') {
-                          setTargetFormType('create');
-                          setShowAddTeamModal(true);
-                        } else {
-                          setStaffForm({ ...staffForm, team: e.target.value as StaffTeam });
-                        }
-                      }}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                    >
-                      {allTeams.map((t) => (
-                        <option key={t.key} value={t.key}>{t.label}</option>
-                      ))}
-                      <option value="__NEW_TEAM__" className="text-orange-600 font-bold bg-orange-50">
-                        ➕ + Add New Custom Team...
-                      </option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-700">System Role (RBAC)</label>
-                      <button
-                        type="button"
-                        onClick={() => { setTargetFormType('create'); setShowAddRoleModal(true); }}
-                        className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 hover:underline cursor-pointer"
-                        title="Add a new custom system role"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add Role</span>
-                      </button>
-                    </div>
-                    <select
-                      value={staffForm.role}
-                      onChange={(e) => {
-                        if (e.target.value === '__NEW_ROLE__') {
-                          setTargetFormType('create');
-                          setShowAddRoleModal(true);
-                        } else {
-                          setStaffForm({ ...staffForm, role: e.target.value as StaffRole });
-                        }
-                      }}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                    >
-                      {allRoles.map((r) => (
-                        <option key={r.key} value={r.key}>{r.label}</option>
-                      ))}
-                      <option value="__NEW_ROLE__" className="text-orange-600 font-bold bg-orange-50">
-                        ➕ + Add New Custom Role...
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Monthly Salary (₹ INR) *</label>
-                    <input
-                      type="number"
-                      required
-                      placeholder="45000"
-                      value={staffForm.monthlySalary}
-                      onChange={(e) => setStaffForm({ ...staffForm, monthlySalary: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Hourly Rate (₹ INR)</label>
-                    <input
-                      type="number"
-                      placeholder="1500"
-                      value={staffForm.hourlyRate}
-                      onChange={(e) => setStaffForm({ ...staffForm, hourlyRate: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Office Shift Timing *</label>
-                  <select
-                    value={staffForm.shiftTiming}
-                    onChange={(e) => setStaffForm({ ...staffForm, shiftTiming: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                  >
-                    <option value="09:30 AM - 07:30 PM (Standard Slot)">09:30 AM - 07:30 PM (Standard Slot)</option>
-                    <option value="10:00 AM - 08:00 PM (Transit Adjusted Slot)">10:00 AM - 08:00 PM (Transit Adjusted Slot)</option>
-                    <option value="02:00 PM - 11:00 PM (Evening / US Support)">02:00 PM - 11:00 PM (Evening / US Support)</option>
-                  </select>
-                </div>
-
-                {/* Onboarding Documents Checkboxes */}
-                <div className="pt-2 border-t border-slate-100">
-                  <label className="text-xs font-bold text-slate-700 block mb-1.5">
-                    Required Documents Received:
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={staffForm.docResume}
-                        onChange={(e) => setStaffForm({ ...staffForm, docResume: e.target.checked })}
-                        className="rounded text-orange-600 focus:ring-orange-500"
-                      />
-                      <span>Resume</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={staffForm.docPayslip}
-                        onChange={(e) => setStaffForm({ ...staffForm, docPayslip: e.target.checked })}
-                        className="rounded text-orange-600 focus:ring-orange-500"
-                      />
-                      <span>Payslip</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={staffForm.docIdProof}
-                        onChange={(e) => setStaffForm({ ...staffForm, docIdProof: e.target.checked })}
-                        className="rounded text-orange-600 focus:ring-orange-500"
-                      />
-                      <span>ID Proof</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Sub-Admin Permission Toggle */}
-                <div className="pt-3 border-t border-slate-100">
-                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-orange-50/50 border border-orange-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={staffForm.canManageUsers}
-                      onChange={(e) => setStaffForm({ ...staffForm, canManageUsers: e.target.checked })}
-                      className="rounded text-orange-600 focus:ring-orange-500 mt-0.5"
-                    />
-                    <div>
-                      <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <Shield className="w-3.5 h-3.5 text-orange-600" />
-                        Grant Sub-Admin Permission (Manage Other Users)
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Allows this staff member to onboard, view, and edit other users/staff members.
-                      </p>
-                    </div>
-                  </label>
-                </div>
-
-                {/* Granular Module Access Provisioning */}
-                <div className="pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <label className="text-xs font-bold text-slate-800 block">
-                        Granular Module & Menu Permissions (RBAC)
-                      </label>
-                      <p className="text-[10px] text-slate-500">
-                        Control which application tabs and features this user is authorized to access.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setStaffForm({ ...staffForm, allowedModules: [...ALL_MODULE_KEY_STRINGS] })}
-                        className="text-[10px] text-orange-600 font-bold hover:underline cursor-pointer"
-                      >
-                        Select All
-                      </button>
-                      <span className="text-slate-300">|</span>
-                      <button
-                        type="button"
-                        onClick={() => setStaffForm({ ...staffForm, allowedModules: ['PORTAL', 'TASKS', 'CALENDAR', 'DPR'] })}
-                        className="text-[10px] text-slate-500 font-bold hover:underline cursor-pointer"
-                      >
-                        Standard Staff
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
-                    {ALL_MODULE_KEYS.map((mod) => {
-                      const isChecked = staffForm.allowedModules.includes(mod.key);
-                      return (
-                        <label
-                          key={mod.key}
-                          className={`flex items-start gap-2 p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${isChecked ? 'bg-white border-orange-200 text-slate-900 shadow-2xs' : 'bg-slate-100/60 border-transparent text-slate-400'
-                            }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setStaffForm({ ...staffForm, allowedModules: [...staffForm.allowedModules, mod.key] });
-                              } else {
-                                setStaffForm({ ...staffForm, allowedModules: staffForm.allowedModules.filter(k => k !== mod.key) });
-                              }
-                            }}
-                            className="rounded text-orange-600 focus:ring-orange-500 mt-0.5"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-[11px] font-bold truncate">{mod.label}</div>
-                            <div className="text-[9px] text-slate-400 truncate">{mod.description}</div>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20"
-                >
-                  Generate Credentials & Save
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Staff Member Modal */}
-      {isEditStaffModalOpen && editingStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <Pencil className="w-5 h-5 text-orange-600" />
-                  Edit Staff Member: {editingStaff.name} ({editingStaff.userId})
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Update staff contact information, department, role, and salary parameters in ₹ INR.
-                </p>
-              </div>
-              <button
-                onClick={() => { setIsEditStaffModalOpen(false); setEditingStaff(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleUpdateStaff} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
-                {/* Login ID and Password Credentials Setup */}
-                <div className="p-3.5 bg-gradient-to-br from-amber-50/90 to-orange-50/70 rounded-xl border border-amber-200/90 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-orange-600 text-white flex items-center justify-center shrink-0">
-                        <Key className="w-3.5 h-3.5" />
-                      </div>
-                      <div>
-                        <span className="font-black text-xs text-slate-900 block">Portal Login ID & Password Setup</span>
-                        <span className="text-[10px] text-slate-500">Credentials for staff member to sign in to Nearlook Agency ERP</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-amber-200/60">
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                        Login User ID *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={editStaffForm.userId}
-                        onChange={(e) => setEditStaffForm({ ...editStaffForm, userId: e.target.value })}
-                        placeholder="e.g. STF-101"
-                        className="w-full bg-white border border-amber-300 font-mono font-bold text-xs text-slate-900 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                      <span className="text-[9px] text-slate-400 mt-0.5 block">Unique identification ID for sign-in</span>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-slate-700">
-                          Login Password *
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const firstName = editStaffForm.name.trim().split(' ')[0] || 'Staff';
-                            const randomDigits = Math.floor(1000 + Math.random() * 9000);
-                            const newPass = `${firstName}#Nearlook${randomDigits}!`;
-                            setEditStaffForm({ ...editStaffForm, password: newPass });
-                            setShowEditPassword(true);
-                          }}
-                          className="text-[10px] text-orange-600 hover:text-orange-800 font-bold flex items-center gap-1"
-                          title="Generate a secure random password"
-                        >
-                          <RotateCcw className="w-2.5 h-2.5" /> Generate
-                        </button>
-                      </div>
-                      <div className="relative">
-                        <input
-                          type={showEditPassword ? 'text' : 'password'}
-                          required
-                          value={editStaffForm.password}
-                          onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })}
-                          placeholder="e.g. Nearlook#2026!"
-                          className="w-full bg-white border border-amber-300 font-mono text-xs text-slate-900 rounded-lg pl-3 pr-16 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setShowEditPassword(!showEditPassword)}
-                            className="p-1 text-slate-400 hover:text-slate-700 rounded"
-                            title={showEditPassword ? 'Hide password' : 'Show password'}
-                          >
-                            {showEditPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(editStaffForm.password);
-                              setCopiedEditPassword(true);
-                              setTimeout(() => setCopiedEditPassword(false), 2000);
-                            }}
-                            className="p-1 text-slate-400 hover:text-orange-600 rounded"
-                            title="Copy password"
-                          >
-                            {copiedEditPassword ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-                        </div>
-                      </div>
-                      <span className="text-[9px] text-slate-400 mt-0.5 block">Owner & staff auth key</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={editStaffForm.name}
-                      onChange={(e) => setEditStaffForm({ ...editStaffForm, name: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Phone Number *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={editStaffForm.phone}
-                      onChange={(e) => setEditStaffForm({ ...editStaffForm, phone: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Email Address</label>
-                    <input
-                      type="email"
-                      value={editStaffForm.email}
-                      onChange={(e) => setEditStaffForm({ ...editStaffForm, email: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">City / Address</label>
-                    <input
-                      type="text"
-                      value={editStaffForm.address}
-                      onChange={(e) => setEditStaffForm({ ...editStaffForm, address: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-700">Department Team</label>
-                      <button
-                        type="button"
-                        onClick={() => { setTargetFormType('edit'); setShowAddTeamModal(true); }}
-                        className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 hover:underline cursor-pointer"
-                        title="Add a new custom team"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add Team</span>
-                      </button>
-                    </div>
-                    <select
-                      value={editStaffForm.team}
-                      onChange={(e) => {
-                        if (e.target.value === '__NEW_TEAM__') {
-                          setTargetFormType('edit');
-                          setShowAddTeamModal(true);
-                        } else {
-                          setEditStaffForm({ ...editStaffForm, team: e.target.value as StaffTeam });
-                        }
-                      }}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    >
-                      {allTeams.map((t) => (
-                        <option key={t.key} value={t.key}>{t.label}</option>
-                      ))}
-                      <option value="__NEW_TEAM__" className="text-orange-600 font-bold bg-orange-50">
-                        ➕ + Add New Custom Team...
-                      </option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-700">Role Classification</label>
-                      <button
-                        type="button"
-                        onClick={() => { setTargetFormType('edit'); setShowAddRoleModal(true); }}
-                        className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 hover:underline cursor-pointer"
-                        title="Add a new custom role"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add Role</span>
-                      </button>
-                    </div>
-                    <select
-                      value={editStaffForm.role}
-                      onChange={(e) => {
-                        if (e.target.value === '__NEW_ROLE__') {
-                          setTargetFormType('edit');
-                          setShowAddRoleModal(true);
-                        } else {
-                          setEditStaffForm({ ...editStaffForm, role: e.target.value as StaffRole });
-                        }
-                      }}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    >
-                      {allRoles.map((r) => (
-                        <option key={r.key} value={r.key}>{r.label}</option>
-                      ))}
-                      <option value="__NEW_ROLE__" className="text-orange-600 font-bold bg-orange-50">
-                        ➕ + Add New Custom Role...
-                      </option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Monthly Base Salary (₹ INR)</label>
-                    <input
-                      type="number"
-                      value={editStaffForm.monthlySalary}
-                      onChange={(e) => setEditStaffForm({ ...editStaffForm, monthlySalary: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Hourly Rate (₹ INR)</label>
-                    <input
-                      type="number"
-                      value={editStaffForm.hourlyRate}
-                      onChange={(e) => setEditStaffForm({ ...editStaffForm, hourlyRate: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Office Shift Timing *</label>
-                  <select
-                    value={editStaffForm.shiftTiming}
-                    onChange={(e) => setEditStaffForm({ ...editStaffForm, shiftTiming: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                  >
-                    <option value="09:30 AM - 07:30 PM (Standard Slot)">09:30 AM - 07:30 PM (Standard Slot)</option>
-                    <option value="10:00 AM - 08:00 PM (Transit Adjusted Slot)">10:00 AM - 08:00 PM (Transit Adjusted Slot)</option>
-                    <option value="02:00 PM - 11:00 PM (Evening / US Support)">02:00 PM - 11:00 PM (Evening / US Support)</option>
-                  </select>
-                </div>
-
-                {/* Sub-Admin Permission Toggle */}
-                <div className="pt-3 border-t border-slate-100">
-                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-orange-50/50 border border-orange-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={editStaffForm.canManageUsers}
-                      onChange={(e) => setEditStaffForm({ ...editStaffForm, canManageUsers: e.target.checked })}
-                      className="rounded text-orange-600 focus:ring-orange-500 mt-0.5"
-                    />
-                    <div>
-                      <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <Shield className="w-3.5 h-3.5 text-orange-600" />
-                        Grant Sub-Admin Permission (Manage Other Users)
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Allows this staff member to onboard, view, and edit other users/staff members.
-                      </p>
-                    </div>
-                  </label>
-                </div>
-
-                {/* Granular Module Access Provisioning */}
-                <div className="pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <label className="text-xs font-bold text-slate-800 block">
-                        Granular Module & Menu Permissions (RBAC)
-                      </label>
-                      <p className="text-[10px] text-slate-500">
-                        Authorized application tabs and modules for this user profile.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditStaffForm({ ...editStaffForm, allowedModules: [...ALL_MODULE_KEY_STRINGS] })}
-                        className="text-[10px] text-orange-600 font-bold hover:underline cursor-pointer"
-                      >
-                        Select All
-                      </button>
-                      <span className="text-slate-300">|</span>
-                      <button
-                        type="button"
-                        onClick={() => setEditStaffForm({ ...editStaffForm, allowedModules: ['PORTAL', 'TASKS', 'CALENDAR', 'DPR'] })}
-                        className="text-[10px] text-slate-500 font-bold hover:underline cursor-pointer"
-                      >
-                        Standard Staff
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
-                    {ALL_MODULE_KEYS.map((mod) => {
-                      const isChecked = editStaffForm.allowedModules.includes(mod.key);
-                      return (
-                        <label
-                          key={mod.key}
-                          className={`flex items-start gap-2 p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${isChecked ? 'bg-white border-orange-200 text-slate-900 shadow-2xs' : 'bg-slate-100/60 border-transparent text-slate-400'
-                            }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setEditStaffForm({ ...editStaffForm, allowedModules: [...editStaffForm.allowedModules, mod.key] });
-                              } else {
-                                setEditStaffForm({ ...editStaffForm, allowedModules: editStaffForm.allowedModules.filter(k => k !== mod.key) });
-                              }
-                            }}
-                            className="rounded text-orange-600 focus:ring-orange-500 mt-0.5"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-[11px] font-bold truncate">{mod.label}</div>
-                            <div className="text-[9px] text-slate-400 truncate">{mod.description}</div>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => { setIsEditStaffModalOpen(false); setEditingStaff(null); }}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20"
-                >
-                  Save Staff Changes
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Unified Category-Adaptive Staff Onboarding & Edit Modal */}
+      <StaffOnboardingModal
+        isOpen={Boolean(isModalOpen || (isEditStaffModalOpen && editingStaff))}
+        initialStaff={isEditStaffModalOpen ? editingStaff : null}
+        onClose={() => {
+          setIsModalOpen(false);
+          setIsEditStaffModalOpen(false);
+          setEditingStaff(null);
+        }}
+        onSuccess={() => {
+          loadData();
+        }}
+      />
 
       {/* Edit My Profile Modal (Owner / Staff) */}
       {isProfileModalOpen && (
@@ -2396,26 +1741,33 @@ export default function StaffPage() {
               <div id="printable-salary-slip" className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
                 {/* Payslip Header */}
                 <div className="flex justify-between items-start border-b border-slate-200 pb-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center font-black text-xs">
-                        N
+                  <div className="flex items-center gap-3">
+                    {activeOrganization?.logoUrl ? (
+                      <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={activeOrganization.logoUrl} alt={activeOrganization.name} className="max-h-8 max-w-full object-contain" />
                       </div>
-                      <h2 className="text-base font-black text-slate-900">Nearlook Mart Pvt Ltd</h2>
+                    ) : (
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 to-indigo-900 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
+                        {(activeOrganization?.name || 'ORG').slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <h2 className="text-base font-black text-slate-900">
+                        {activeOrganization?.payslipSettings?.companyNameOverride || activeOrganization?.name || 'Enterprise Service Solutions'}
+                      </h2>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {activeOrganization?.payslipSettings?.companyAddressOverride || (activeOrganization?.address ? `${activeOrganization.address}, ${activeOrganization.city} • ` : '')}
+                        {activeOrganization?.taxId ? `${activeOrganization.taxLabel || 'GSTIN'}: ${activeOrganization.taxId}` : (activeOrganization?.tagline || 'Universal Business Provider')}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      Tech Hub Tower, Suite 402, Outer Ring Road, Bangalore, India
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      CIN: U72900KA2023PTC178491 • GSTIN: 29AAGCN4829K1ZX
-                    </p>
                   </div>
                   <div className="text-right">
                     <span className="bg-orange-100 text-orange-800 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border border-orange-200">
-                      Confidential Payslip
+                      {activeOrganization?.payslipSettings?.headerTitle || 'Confidential Payslip'}
                     </span>
                     <p className="text-xs font-bold text-slate-900 mt-2">
-                      Pay Period: {new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+                      Pay Period: {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                     </p>
                     <p className="text-[11px] font-mono text-slate-400">Generated: {new Date().toISOString().split('T')[0]}</p>
                   </div>
@@ -2447,24 +1799,24 @@ export default function StaffPage() {
                   <div className="border border-slate-200 rounded-xl overflow-hidden">
                     <div className="bg-emerald-50 px-4 py-2 border-b border-slate-200 font-bold text-emerald-900 text-xs flex justify-between">
                       <span>EARNINGS</span>
-                      <span>AMOUNT (₹)</span>
+                      <span>AMOUNT ({activeOrganization?.currencySymbol || '₹'})</span>
                     </div>
                     <div className="p-3 text-xs space-y-2">
                       <div className="flex justify-between text-slate-600">
-                        <span>Basic Salary (50%)</span>
-                        <span className="font-mono font-semibold">₹{Math.round((selectedSlipStaff.staff.monthlySalary ?? 0) * 0.5).toLocaleString('en-IN')}</span>
+                        <span>{activeOrganization?.payslipSettings?.earning1Label || 'Basic Salary (50%)'}</span>
+                        <span className="font-mono font-semibold">{formatCurrency(Math.round((selectedSlipStaff.staff.monthlySalary ?? 0) * 0.5), activeOrganization)}</span>
                       </div>
                       <div className="flex justify-between text-slate-600">
-                        <span>House Rent Allowance (HRA 30%)</span>
-                        <span className="font-mono font-semibold">₹{Math.round((selectedSlipStaff.staff.monthlySalary ?? 0) * 0.3).toLocaleString('en-IN')}</span>
+                        <span>{activeOrganization?.payslipSettings?.earning2Label || 'House Rent Allowance (HRA 30%)'}</span>
+                        <span className="font-mono font-semibold">{formatCurrency(Math.round((selectedSlipStaff.staff.monthlySalary ?? 0) * 0.3), activeOrganization)}</span>
                       </div>
                       <div className="flex justify-between text-slate-600">
-                        <span>Special Allowance & Tech Perks (20%)</span>
-                        <span className="font-mono font-semibold">₹{Math.round((selectedSlipStaff.staff.monthlySalary ?? 0) * 0.2).toLocaleString('en-IN')}</span>
+                        <span>{activeOrganization?.payslipSettings?.earning3Label || 'Special Allowance & Performance Perks (20%)'}</span>
+                        <span className="font-mono font-semibold">{formatCurrency(Math.round((selectedSlipStaff.staff.monthlySalary ?? 0) * 0.2), activeOrganization)}</span>
                       </div>
                       <div className="pt-2 border-t border-slate-100 flex justify-between font-bold text-slate-900">
                         <span>Total Gross Earnings</span>
-                        <span className="font-mono text-emerald-700">₹{(selectedSlipStaff.staff.monthlySalary ?? 0).toLocaleString('en-IN')}</span>
+                        <span className="font-mono text-emerald-700">{formatCurrency(selectedSlipStaff.staff.monthlySalary ?? 0, activeOrganization)}</span>
                       </div>
                     </div>
                   </div>
@@ -2473,28 +1825,28 @@ export default function StaffPage() {
                   <div className="border border-slate-200 rounded-xl overflow-hidden">
                     <div className="bg-rose-50 px-4 py-2 border-b border-slate-200 font-bold text-rose-900 text-xs flex justify-between">
                       <span>DEDUCTIONS</span>
-                      <span>AMOUNT (₹)</span>
+                      <span>AMOUNT ({activeOrganization?.currencySymbol || '₹'})</span>
                     </div>
                     <div className="p-3 text-xs space-y-2">
                       <div className="flex justify-between text-slate-600">
-                        <span>Unapproved Absences ({selectedSlipStaff.absentDays} days)</span>
+                        <span>{activeOrganization?.payslipSettings?.deduction1Label ? `${activeOrganization.payslipSettings.deduction1Label} (${selectedSlipStaff.absentDays} days)` : `Unapproved Absences (${selectedSlipStaff.absentDays} days)`}</span>
                         <span className="font-mono font-semibold text-rose-600">
-                          -₹{Math.round(selectedSlipStaff.absentDays * ((selectedSlipStaff.staff.monthlySalary ?? 0) / 30)).toLocaleString('en-IN')}
+                          -{formatCurrency(Math.round(selectedSlipStaff.absentDays * ((selectedSlipStaff.staff.monthlySalary ?? 0) / (selectedSlipStaff.staff.workingDaysPerMonth || calendar?.workingDaysCount || 30))), activeOrganization)}
                         </span>
                       </div>
                       <div className="flex justify-between text-slate-600">
-                        <span>Half-Days / Late Clock-ins ({selectedSlipStaff.halfDays})</span>
+                        <span>{activeOrganization?.payslipSettings?.deduction2Label ? `${activeOrganization.payslipSettings.deduction2Label} (${selectedSlipStaff.halfDays})` : `Half-Days / Late Clock-ins (${selectedSlipStaff.halfDays})`}</span>
                         <span className="font-mono font-semibold text-rose-600">
-                          -₹{Math.round(selectedSlipStaff.halfDays * ((selectedSlipStaff.staff.monthlySalary ?? 0) / 60)).toLocaleString('en-IN')}
+                          -{formatCurrency(Math.round(selectedSlipStaff.halfDays * ((selectedSlipStaff.staff.monthlySalary ?? 0) / ((selectedSlipStaff.staff.workingDaysPerMonth || calendar?.workingDaysCount || 30) * 2))), activeOrganization)}
                         </span>
                       </div>
                       <div className="flex justify-between text-slate-600">
-                        <span>Professional Tax (PT)</span>
-                        <span className="font-mono font-semibold">₹200</span>
+                        <span>{activeOrganization?.payslipSettings?.deduction3Label || 'Professional Tax (PT)'}</span>
+                        <span className="font-mono font-semibold">{formatCurrency(200, activeOrganization)}</span>
                       </div>
                       <div className="pt-2 border-t border-slate-100 flex justify-between font-bold text-slate-900">
                         <span>Total Deductions</span>
-                        <span className="font-mono text-rose-700">-₹{(selectedSlipStaff.totalDeduction + 200).toLocaleString('en-IN')}</span>
+                        <span className="font-mono text-rose-700">-{formatCurrency(selectedSlipStaff.totalDeduction + 200, activeOrganization)}</span>
                       </div>
                     </div>
                   </div>
@@ -2504,23 +1856,29 @@ export default function StaffPage() {
                 <div className="p-4 bg-slate-900 text-white rounded-xl flex items-center justify-between">
                   <div>
                     <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Net Take-Home Pay</span>
-                    <span className="text-[11px] text-emerald-400">Credited via Corporate Bank Direct Deposit</span>
+                    <span className="text-[11px] text-emerald-400">Credited via Corporate Direct Remittance</span>
                   </div>
                   <div className="text-right">
                     <div className="text-2xl font-black text-emerald-400 font-mono">
-                      ₹{Math.max(0, selectedSlipStaff.netPayable - 200).toLocaleString('en-IN')}
+                      {formatCurrency(Math.max(0, selectedSlipStaff.netPayable - 200), activeOrganization)}
                     </div>
                   </div>
                 </div>
 
+                <div className="text-center text-[11px] text-slate-500 italic py-1">
+                  {activeOrganization?.payslipSettings?.footerNotes || 'This is a computer-generated official monthly salary slip. Authorized and verified.'}
+                </div>
+
                 {/* Signatures */}
-                <div className="pt-8 flex justify-between text-xs text-slate-500 border-t border-slate-200">
+                <div className="pt-6 flex justify-between text-xs text-slate-500 border-t border-slate-200">
                   <div className="text-center">
-                    <div className="w-32 border-b border-slate-300 pb-1 mb-1 font-serif italic text-slate-700">Rajeshwar Sharma</div>
+                    <div className="w-36 border-b border-slate-300 pb-1 mb-1 font-serif italic text-slate-700">
+                      {activeOrganization?.payslipSettings?.companyNameOverride || activeOrganization?.name || 'Managing Director'}
+                    </div>
                     <span>Authorized Signatory</span>
                   </div>
                   <div className="text-center">
-                    <div className="w-32 border-b border-slate-300 pb-1 mb-1 font-serif italic text-slate-700">{selectedSlipStaff.staff.name}</div>
+                    <div className="w-36 border-b border-slate-300 pb-1 mb-1 font-serif italic text-slate-700">{selectedSlipStaff.staff.name}</div>
                     <span>Employee Signature</span>
                   </div>
                 </div>
@@ -2554,11 +1912,19 @@ export default function StaffPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20 cursor-pointer"
+                  onClick={handleDownloadSalarySlipPDF}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-blue-600/20 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  Print / Save PDF
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  <FileText className="w-4 h-4" />
+                  Print Salary Slip
                 </button>
               </div>
             </div>
@@ -2834,9 +2200,9 @@ export default function StaffPage() {
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[10px] uppercase font-bold">WhatsApp Phone</span>
-                    <a 
-                      href={`https://wa.me/${(viewingStaff.phone || '').replace(/[^0-9]/g, '')}`} 
-                      target="_blank" 
+                    <a
+                      href={`https://wa.me/${(viewingStaff.phone || '').replace(/[^0-9]/g, '')}`}
+                      target="_blank"
                       rel="noreferrer"
                       className="text-emerald-700 hover:text-emerald-800 font-bold block mt-0.5"
                     >
@@ -2874,7 +2240,7 @@ export default function StaffPage() {
                   <div>
                     <span className="text-slate-500 block text-[10px] uppercase font-bold">Daily Prorated</span>
                     <span className="text-sm font-bold text-slate-800 font-mono block mt-0.5">
-                      ₹{Math.round((viewingStaff.monthlySalary || 0) / 30).toLocaleString('en-IN')}
+                      ₹{Math.round((viewingStaff.monthlySalary || 0) / (viewingStaff.workingDaysPerMonth || calendar?.workingDaysCount || 30)).toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div>
@@ -2897,9 +2263,8 @@ export default function StaffPage() {
                     </span>
                   </div>
                 </div>
-                <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${
-                  viewingStaff.canManageUsers ? 'bg-orange-100 text-orange-800 border-orange-300' : 'bg-slate-100 text-slate-600 border-slate-300'
-                }`}>
+                <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${viewingStaff.canManageUsers ? 'bg-orange-100 text-orange-800 border-orange-300' : 'bg-slate-100 text-slate-600 border-slate-300'
+                  }`}>
                   {viewingStaff.canManageUsers ? 'Sub-Admin' : 'Standard'}
                 </span>
               </div>

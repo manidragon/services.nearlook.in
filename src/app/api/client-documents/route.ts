@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -8,7 +8,8 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const clientId = searchParams.get('clientId');
-    const docs = DataService.getClientDocuments(clientId || undefined);
+    const orgId = getRequestOrgId(req);
+    const docs = DataService.getClientDocuments(clientId || undefined, orgId);
     return NextResponse.json({ success: true, data: docs });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
     }
 
     const doc = DataService.addClientDocument({
+      organizationId: body.organizationId || getRequestOrgId(req),
       clientId,
       clientName: clientName || 'Client Document',
       title,

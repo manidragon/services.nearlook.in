@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const receipts = DataService.getReceipts();
-    const projects = DataService.getProjects();
-    const clients = DataService.getClients();
-    const invoices = DataService.getInvoices();
+    const orgId = getRequestOrgId(req);
+    const receipts = DataService.getReceipts(orgId);
+    const projects = DataService.getProjects(orgId);
+    const clients = DataService.getClients(orgId);
+    const invoices = DataService.getInvoices(orgId);
 
     // Compute late fees and outstanding summaries for all projects
     const duesSummary = projects.map(p => {
@@ -44,27 +45,27 @@ export async function POST(req: Request) {
     // Support toggling 2% late fee per week
     if (body.action === 'TOGGLE_LATE_FEE') {
       const updated = DataService.toggleLateFee(body.id, body.type || 'PROJECT', Boolean(body.assigned));
-      return NextResponse.json({ 
-        success: true, 
+      return NextResponse.json({
+        success: true,
         data: updated,
         message: body.assigned ? 'Assigned 2% per week late fee calculation.' : 'Removed late fee calculation.'
       });
     }
 
-    const { 
-      clientId, 
-      projectId, 
-      invoiceId, 
-      amount, 
-      milestoneLabel, 
-      paymentMethod, 
-      referenceId, 
-      notes, 
-      nextDueDate, 
-      paymentDate, 
-      staffId, 
-      staffName, 
-      staffPhone 
+    const {
+      clientId,
+      projectId,
+      invoiceId,
+      amount,
+      milestoneLabel,
+      paymentMethod,
+      referenceId,
+      notes,
+      nextDueDate,
+      paymentDate,
+      staffId,
+      staffName,
+      staffPhone
     } = body;
 
     if (!clientId || !amount || Number(amount) <= 0) {
@@ -99,6 +100,7 @@ export async function POST(req: Request) {
     } : undefined;
 
     const result = await DataService.recordClientPayment({
+      organizationId: body.organizationId || getRequestOrgId(req),
       clientId,
       projectId,
       invoiceId,

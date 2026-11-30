@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const staff = DataService.getStaff();
-    return NextResponse.json({ success: true, data: staff });
+    const { searchParams } = new URL(req.url);
+    const scope = searchParams.get('scope') || searchParams.get('all');
+    const orgId = (scope === 'all' || scope === 'true') ? 'ALL' : getRequestOrgId(req);
+    const staff = DataService.getStaff(orgId);
+    return NextResponse.json({ success: true, data: staff, organizationId: orgId });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
@@ -16,6 +19,25 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+
+    // Authenticate Provider Staff or Owner (Two-Tier Multi-Tenant Authentication)
+    if (body.action === 'authenticate') {
+      const { identifier, password, companyCode } = body;
+      if (!identifier || !password) {
+        return NextResponse.json({ success: false, error: 'User ID / Staff Email and Password are required.' }, { status: 400 });
+      }
+      const authResult = (DataService as any).authenticateStaff(identifier, password, companyCode);
+      if (!authResult.success) {
+        return NextResponse.json({ success: false, error: authResult.error }, { status: 401 });
+      }
+      return NextResponse.json({ 
+        success: true, 
+        staff: authResult.staff, 
+        organization: authResult.organization 
+      });
+    }
+
+    const targetOrgId = body.organizationId || getRequestOrgId(req);
     const { 
       name, 
       email, 
@@ -27,16 +49,27 @@ export async function POST(req: Request) {
       hourlyRate, 
       documents, 
       shiftTiming, 
+      shiftStartTime,
+      shiftEndTime,
+      workingDaysPerMonth,
       deductionsPerAbsence,
       allowedModules,
-      canManageUsers
+      canManageUsers,
+      userId,
+      password
     } = body;
 
     if (!name || !email || !phone) {
       return NextResponse.json({ success: false, error: 'Name, email, and phone are required' }, { status: 400 });
     }
 
+    const assignedDays = Number(workingDaysPerMonth) || 30;
+    const computedDeduction = Number(deductionsPerAbsence) || (Number(monthlySalary) > 0 ? Math.round(Number(monthlySalary) / assignedDays) : 0);
+
     const newStaff = DataService.addStaff({
+      organizationId: targetOrgId,
+      userId,
+      password,
       name,
       email,
       phone,
@@ -46,8 +79,11 @@ export async function POST(req: Request) {
       team: team || 'WEB_DEVELOPMENT',
       hourlyRate: Number(hourlyRate) || 0,
       documents: documents || [],
-      shiftTiming: shiftTiming || '09:30 AM - 07:30 PM (Standard Slot)',
-      deductionsPerAbsence: Number(deductionsPerAbsence) || (Number(monthlySalary) > 0 ? Math.round(Number(monthlySalary) / 30) : 0),
+      shiftTiming: shiftTiming || (shiftStartTime && shiftEndTime ? `${shiftStartTime} - ${shiftEndTime}` : '09:30 AM - 07:30 PM (Standard Slot)'),
+      shiftStartTime,
+      shiftEndTime,
+      workingDaysPerMonth: assignedDays,
+      deductionsPerAbsence: computedDeduction,
       allowedModules,
       canManageUsers: Boolean(canManageUsers)
     });

@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { Client, VaultCredential, CredentialCategory, ClientType } from '@/lib/types';
+import { useAuth } from '@/lib/AuthContext';
 
 const CATEGORY_ICONS: Record<CredentialCategory, any> = {
   WORDPRESS: Globe,
@@ -32,6 +33,7 @@ const CATEGORY_ICONS: Record<CredentialCategory, any> = {
 };
 
 export default function ClientsPage() {
+  const { activeOrganization, currentUser } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ALL' | 'RECURRING_RETAINER' | 'ONE_TIME_PROJECT'>('ALL');
@@ -80,7 +82,12 @@ export default function ClientsPage() {
 
   const fetchClients = async () => {
     try {
-      const res = await fetch('/api/clients');
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
+      const res = await fetch(`/api/clients${query}`, { headers: reqHeaders });
       const data = await res.json();
       if (data.success) {
         setClients(data.data);
@@ -136,10 +143,12 @@ export default function ClientsPage() {
   const handleCreateClient = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
       const res = await fetch('/api/clients', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(clientForm)
+        headers: { 'Content-Type': 'application/json', 'x-organization-id': orgId },
+        body: JSON.stringify({ ...clientForm, organizationId: orgId })
       });
       const data = await res.json();
       if (data.success) {

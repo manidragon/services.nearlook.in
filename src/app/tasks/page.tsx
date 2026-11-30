@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  KanbanSquare, 
-  List, 
-  Plus, 
-  RefreshCw, 
-  Clock, 
-  CheckCircle2, 
+import {
+  KanbanSquare,
+  List,
+  Plus,
+  RefreshCw,
+  Clock,
+  CheckCircle2,
   Search,
   CheckSquare,
   Square,
@@ -37,20 +37,22 @@ import {
   Paperclip,
   FileCheck,
   Upload,
-  MessageSquare
+  MessageSquare,
+  Building,
+  FolderKanban
 } from 'lucide-react';
-import { 
-  Task, 
-  StaffMember, 
-  Client, 
-  TaskStatus, 
-  TaskPriority, 
-  ServiceType, 
-  AgencyService, 
-  Project, 
-  PaymentReceipt, 
-  SocialMediaTask, 
-  SocialMediaPlatform 
+import {
+  Task,
+  StaffMember,
+  Client,
+  TaskStatus,
+  TaskPriority,
+  ServiceType,
+  AgencyService,
+  Project,
+  PaymentReceipt,
+  SocialMediaTask,
+  SocialMediaPlatform
 } from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
@@ -100,7 +102,7 @@ const PLATFORM_COLORS: Record<SocialMediaPlatform, string> = {
 };
 
 export default function TasksPage() {
-  const { currentUser, canViewFinancials, canManageAccounts, isFieldStaff } = useAuth();
+  const { currentUser, canViewFinancials, canManageAccounts, isFieldStaff, activeOrganization } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'deliverables' | 'social'>('deliverables');
 
@@ -142,6 +144,8 @@ export default function TasksPage() {
 
   // Form State
   const [formData, setFormData] = useState({
+    taskType: 'CLIENT_PROJECT' as 'CLIENT_PROJECT' | 'INTERNAL_OFFICE',
+    internalDepartment: 'OPERATIONS',
     clientId: '',
     projectId: '',
     title: '',
@@ -191,13 +195,18 @@ export default function TasksPage() {
 
   const loadData = async () => {
     try {
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
       const [tasksRes, staffRes, clientsRes, projectsRes, socialRes, servicesRes] = await Promise.all([
-        fetch('/api/tasks').then(r => r.json()),
-        fetch('/api/staff').then(r => r.json()),
-        fetch('/api/clients').then(r => r.json()),
-        fetch('/api/projects').then(r => r.json()),
-        fetch('/api/social-media').then(r => r.json()),
-        fetch('/api/services').then(r => r.json()).catch(() => ({ success: false }))
+        fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/staff${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/clients${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/social-media${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/services/catalog${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false }))
       ]);
 
       if (tasksRes.success) setTasks(tasksRes.data);
@@ -320,7 +329,7 @@ export default function TasksPage() {
       const res = await fetch(`/api/tasks/${taskId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           status: newStatus,
           updatedByStaffId: currentUser?.id,
           updatedByStaffName: currentUser?.name,
@@ -426,11 +435,15 @@ export default function TasksPage() {
         .map(s => s.trim())
         .filter(Boolean);
 
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
+
       const res = await fetch('/api/tasks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-organization-id': orgId },
         body: JSON.stringify({
           ...formData,
+          organizationId: orgId,
           projectId: selectedProjectId !== 'ALL' ? selectedProjectId : undefined,
           subTasks
         })
@@ -442,6 +455,8 @@ export default function TasksPage() {
         setNotification(`Task created! WhatsApp alert dispatched to staff.`);
         setTimeout(() => setNotification(null), 4000);
         setFormData({
+          taskType: 'CLIENT_PROJECT',
+          internalDepartment: 'OPERATIONS',
           clientId: clients[0]?.id || '',
           projectId: '',
           title: '',
@@ -570,7 +585,7 @@ export default function TasksPage() {
   // Filter Tasks by Project & Search & Field Staff Role
   const filteredTasks = tasks.filter(t => {
     const matchesProject = selectedProjectId === 'ALL' || t.projectId === selectedProjectId;
-    const matchesSearch = 
+    const matchesSearch =
       t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (t.clientName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.assignedStaffName?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -586,8 +601,8 @@ export default function TasksPage() {
   // Calculate project progress percentage
   const projectTasks = tasks.filter(t => t.projectId === selectedProjectId);
   const completedCount = projectTasks.filter(t => t.status === 'COMPLETED').length;
-  const projectProgress = projectTasks.length > 0 
-    ? Math.round((completedCount / projectTasks.length) * 100) 
+  const projectProgress = projectTasks.length > 0
+    ? Math.round((completedCount / projectTasks.length) * 100)
     : 0;
 
   // Overdue Check
@@ -632,11 +647,10 @@ export default function TasksPage() {
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('deliverables')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'deliverables'
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'deliverables'
               ? 'bg-orange-600 text-white shadow-md shadow-orange-500/20'
               : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
+            }`}
         >
           <KanbanSquare className="w-4 h-4" />
           <span>Project Deliverables Workspace</span>
@@ -644,11 +658,10 @@ export default function TasksPage() {
 
         <button
           onClick={() => setActiveTab('social')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'social'
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'social'
               ? 'bg-orange-600 text-white shadow-md shadow-orange-500/20'
               : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
+            }`}
         >
           <Share2 className="w-4 h-4" />
           <span>Social Media & Content Calendar</span>
@@ -698,9 +711,8 @@ export default function TasksPage() {
 
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
                     <span className="text-[10px] font-bold text-slate-500 uppercase block">Timeline Status</span>
-                    <div className={`text-xs font-bold px-2 py-0.5 rounded ${
-                      isProjectOverdue ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
-                    }`}>
+                    <div className={`text-xs font-bold px-2 py-0.5 rounded ${isProjectOverdue ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                      }`}>
                       {isProjectOverdue ? 'Overdue Due Date' : 'On Track'}
                     </div>
                   </div>
@@ -778,22 +790,20 @@ export default function TasksPage() {
             <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
               <button
                 onClick={() => setViewMode('KANBAN')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  viewMode === 'KANBAN'
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'KANBAN'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-900'
-                }`}
+                  }`}
               >
                 <KanbanSquare className="w-3.5 h-3.5" />
                 <span>Kanban</span>
               </button>
               <button
                 onClick={() => setViewMode('LIST')}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  viewMode === 'LIST'
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'LIST'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-900'
-                }`}
+                  }`}
               >
                 <List className="w-3.5 h-3.5" />
                 <span>List</span>
@@ -991,7 +1001,7 @@ export default function TasksPage() {
                         <td className="py-3.5 px-4">
                           <select
                             value={task.status}
-                            onChange={(e) => handleDrop({ preventDefault: () => {}, dataTransfer: { getData: () => task.id } } as any, e.target.value as TaskStatus)}
+                            onChange={(e) => handleDrop({ preventDefault: () => { }, dataTransfer: { getData: () => task.id } } as any, e.target.value as TaskStatus)}
                             className="bg-slate-50 text-slate-800 text-xs font-bold px-2 py-1 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-orange-500"
                           >
                             {COLUMNS.map(c => (
@@ -1206,93 +1216,137 @@ export default function TasksPage() {
 
               {/* Scrollable Body */}
               <div className="overflow-y-auto flex-1 p-6 space-y-4">
-              <div>
-                <label className="text-xs font-bold text-slate-700">Client / Brand *</label>
-                <select
-                  value={formData.clientId}
-                  onChange={(e) => setFormData({ ...formData, clientId: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                >
-                  {clients.map(c => (
-                    <option key={c.id} value={c.id}>{c.businessName}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700">Task Title *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Implement Stripe Webhook & Supabase Auth"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700">Assigned Specialist *</label>
-                  <select
-                    value={formData.assignedStaffId}
-                    onChange={(e) => setFormData({ ...formData, assignedStaffId: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                {/* Task Type Switcher (Phase 13) */}
+                <div className="flex p-1 bg-slate-100 rounded-xl gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, taskType: 'CLIENT_PROJECT' }))}
+                    className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${formData.taskType === 'CLIENT_PROJECT'
+                        ? 'bg-white text-orange-600 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-800'
+                      }`}
                   >
-                    <option value="">Select Team Member</option>
-                    {staff.map(s => (
-                      <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
-                    ))}
-                  </select>
+                    <FolderKanban className="w-3.5 h-3.5" />
+                    Client Project Task
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, taskType: 'INTERNAL_OFFICE' }))}
+                    className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${formData.taskType === 'INTERNAL_OFFICE'
+                        ? 'bg-white text-orange-600 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                  >
+                    <Building className="w-3.5 h-3.5" />
+                    Internal Office Task
+                  </button>
                 </div>
 
-                <div>
-                  <label className="text-xs font-bold text-slate-700">Priority</label>
-                  <select
-                    value={formData.priority}
-                    onChange={(e) => setFormData({ ...formData, priority: e.target.value as TaskPriority })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="LOW">Low</option>
-                    <option value="MEDIUM">Medium</option>
-                    <option value="HIGH">High</option>
-                    <option value="URGENT">Urgent (Immediate WhatsApp)</option>
-                  </select>
-                </div>
-              </div>
+                {formData.taskType === 'CLIENT_PROJECT' ? (
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Client / Brand *</label>
+                    <select
+                      value={formData.clientId}
+                      onChange={(e) => setFormData({ ...formData, clientId: e.target.value })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                    >
+                      {clients.map(c => (
+                        <option key={c.id} value={c.id}>{c.businessName}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Department / Operational Area *</label>
+                    <select
+                      value={formData.internalDepartment}
+                      onChange={(e) => setFormData({ ...formData, internalDepartment: e.target.value })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                    >
+                      <option value="OPERATIONS">Operations & Daily Workflow</option>
+                      <option value="ACCOUNTS">Finance, Billing & Accounts</option>
+                      <option value="MANAGEMENT">HR, Admin & Staff Management</option>
+                      <option value="FACILITY">Facility, Maintenance & Inventory</option>
+                      <option value="FRONT_DESK">Front Desk & Customer Reception</option>
+                      <option value="QUALITY">Quality Control & Service Audit</option>
+                    </select>
+                  </div>
+                )}
 
-              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Due Date</label>
+                  <label className="text-xs font-bold text-slate-700">Task Title *</label>
                   <input
-                    type="date"
-                    value={formData.dueDate}
-                    onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                    type="text"
+                    required
+                    placeholder={formData.taskType === 'CLIENT_PROJECT' ? "e.g. Prepare client deliverables & service execution" : "e.g. Weekly operational inventory audit & reconciliation"}
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                     className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
 
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Assigned Specialist *</label>
+                    <select
+                      value={formData.assignedStaffId}
+                      onChange={(e) => setFormData({ ...formData, assignedStaffId: e.target.value })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                    >
+                      <option value="">Select Team Member</option>
+                      {staff.map(s => (
+                        <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Priority</label>
+                    <select
+                      value={formData.priority}
+                      onChange={(e) => setFormData({ ...formData, priority: e.target.value as TaskPriority })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                      <option value="URGENT">Urgent (Immediate WhatsApp)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Due Date</label>
+                    <input
+                      type="date"
+                      value={formData.dueDate}
+                      onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Est. Hours</label>
+                    <input
+                      type="number"
+                      value={formData.estimatedHours}
+                      onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Est. Hours</label>
-                  <input
-                    type="number"
-                    value={formData.estimatedHours}
-                    onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
+                  <label className="text-xs font-bold text-slate-700">Sub-Tasks Checklist (one per line)</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Design Figma mockups&#10;Implement responsive navbar&#10;Write unit tests"
+                    value={formData.subTasksText}
+                    onChange={(e) => setFormData({ ...formData, subTasksText: e.target.value })}
                     className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700">Sub-Tasks Checklist (one per line)</label>
-                <textarea
-                  rows={3}
-                  placeholder="Design Figma mockups&#10;Implement responsive navbar&#10;Write unit tests"
-                  value={formData.subTasksText}
-                  onChange={(e) => setFormData({ ...formData, subTasksText: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
               </div>
 
               {/* Fixed Footer */}
@@ -1345,94 +1399,94 @@ export default function TasksPage() {
 
               {/* Scrollable Body */}
               <div className="overflow-y-auto flex-1 p-6 space-y-4">
-              <div>
-                <label className="text-xs font-bold text-slate-700">Client Brand *</label>
-                <select
-                  value={socialForm.clientId}
-                  onChange={(e) => setSocialForm({ ...socialForm, clientId: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                >
-                  {clients.map(c => (
-                    <option key={c.id} value={c.id}>{c.businessName}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700">Content Deliverable Title *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. 30s Brand Founder Story Reel"
-                  value={socialForm.title}
-                  onChange={(e) => setSocialForm({ ...socialForm, title: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Platform *</label>
+                  <label className="text-xs font-bold text-slate-700">Client Brand *</label>
                   <select
-                    value={socialForm.platform}
-                    onChange={(e) => setSocialForm({ ...socialForm, platform: e.target.value as SocialMediaPlatform })}
+                    value={socialForm.clientId}
+                    onChange={(e) => setSocialForm({ ...socialForm, clientId: e.target.value })}
                     className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
                   >
-                    <option value="INSTAGRAM">Instagram</option>
-                    <option value="LINKEDIN">LinkedIn</option>
-                    <option value="YOUTUBE">YouTube</option>
-                    <option value="FACEBOOK">Facebook</option>
-                    <option value="TWITTER">Twitter / X</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700">Assigned Creator</label>
-                  <select
-                    value={socialForm.assignedStaffId}
-                    onChange={(e) => setSocialForm({ ...socialForm, assignedStaffId: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="">Select Creator</option>
-                    {staff.map(s => (
-                      <option key={s.id} value={s.id}>{s.name} ({s.role})</option>
+                    {clients.map(c => (
+                      <option key={c.id} value={c.id}>{c.businessName}</option>
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Shoot Date</label>
-                  <input
-                    type="date"
-                    value={socialForm.shootDate}
-                    onChange={(e) => setSocialForm({ ...socialForm, shootDate: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Editing Date</label>
+                  <label className="text-xs font-bold text-slate-700">Content Deliverable Title *</label>
                   <input
-                    type="date"
-                    value={socialForm.editingDate}
-                    onChange={(e) => setSocialForm({ ...socialForm, editingDate: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Posting Date *</label>
-                  <input
-                    type="date"
+                    type="text"
                     required
-                    value={socialForm.postingDate}
-                    onChange={(e) => setSocialForm({ ...socialForm, postingDate: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                    placeholder="e.g. 30s Brand Founder Story Reel"
+                    value={socialForm.title}
+                    onChange={(e) => setSocialForm({ ...socialForm, title: e.target.value })}
+                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
-              </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Platform *</label>
+                    <select
+                      value={socialForm.platform}
+                      onChange={(e) => setSocialForm({ ...socialForm, platform: e.target.value as SocialMediaPlatform })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                    >
+                      <option value="INSTAGRAM">Instagram</option>
+                      <option value="LINKEDIN">LinkedIn</option>
+                      <option value="YOUTUBE">YouTube</option>
+                      <option value="FACEBOOK">Facebook</option>
+                      <option value="TWITTER">Twitter / X</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Assigned Creator</label>
+                    <select
+                      value={socialForm.assignedStaffId}
+                      onChange={(e) => setSocialForm({ ...socialForm, assignedStaffId: e.target.value })}
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      <option value="">Select Creator</option>
+                      {staff.map(s => (
+                        <option key={s.id} value={s.id}>{s.name} ({s.role})</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">Shoot Date</label>
+                    <input
+                      type="date"
+                      value={socialForm.shootDate}
+                      onChange={(e) => setSocialForm({ ...socialForm, shootDate: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">Editing Date</label>
+                    <input
+                      type="date"
+                      value={socialForm.editingDate}
+                      onChange={(e) => setSocialForm({ ...socialForm, editingDate: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">Posting Date *</label>
+                    <input
+                      type="date"
+                      required
+                      value={socialForm.postingDate}
+                      onChange={(e) => setSocialForm({ ...socialForm, postingDate: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Fixed Footer */}
@@ -1485,93 +1539,93 @@ export default function TasksPage() {
 
               {/* Scrollable Body */}
               <div className="overflow-y-auto flex-1 p-6 space-y-4">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Task Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={editTaskForm.title}
-                  onChange={(e) => setEditTaskForm({ ...editTaskForm, title: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Task Description</label>
-                <textarea
-                  rows={3}
-                  value={editTaskForm.description}
-                  onChange={(e) => setEditTaskForm({ ...editTaskForm, description: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Status Column</label>
-                  <select
-                    value={editTaskForm.status}
-                    onChange={(e) => setEditTaskForm({ ...editTaskForm, status: e.target.value as TaskStatus })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    {COLUMNS.map(c => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Priority</label>
-                  <select
-                    value={editTaskForm.priority}
-                    onChange={(e) => setEditTaskForm({ ...editTaskForm, priority: e.target.value as TaskPriority })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="LOW">Low</option>
-                    <option value="MEDIUM">Medium</option>
-                    <option value="HIGH">High</option>
-                    <option value="URGENT">Urgent (Red Alert)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Assigned Specialist</label>
-                  <select
-                    value={editTaskForm.assignedStaffId}
-                    onChange={(e) => setEditTaskForm({ ...editTaskForm, assignedStaffId: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="">-- Unassigned --</option>
-                    {staff.map(s => (
-                      <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Due Date</label>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Task Title *</label>
                   <input
-                    type="date"
-                    value={editTaskForm.dueDate}
-                    onChange={(e) => setEditTaskForm({ ...editTaskForm, dueDate: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    type="text"
+                    required
+                    value={editTaskForm.title}
+                    onChange={(e) => setEditTaskForm({ ...editTaskForm, title: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Estimated Hours</label>
-                <input
-                  type="number"
-                  min="0.5"
-                  step="0.5"
-                  value={editTaskForm.estimatedHours}
-                  onChange={(e) => setEditTaskForm({ ...editTaskForm, estimatedHours: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Task Description</label>
+                  <textarea
+                    rows={3}
+                    value={editTaskForm.description}
+                    onChange={(e) => setEditTaskForm({ ...editTaskForm, description: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Status Column</label>
+                    <select
+                      value={editTaskForm.status}
+                      onChange={(e) => setEditTaskForm({ ...editTaskForm, status: e.target.value as TaskStatus })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      {COLUMNS.map(c => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Priority</label>
+                    <select
+                      value={editTaskForm.priority}
+                      onChange={(e) => setEditTaskForm({ ...editTaskForm, priority: e.target.value as TaskPriority })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                      <option value="URGENT">Urgent (Red Alert)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Assigned Specialist</label>
+                    <select
+                      value={editTaskForm.assignedStaffId}
+                      onChange={(e) => setEditTaskForm({ ...editTaskForm, assignedStaffId: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      <option value="">-- Unassigned --</option>
+                      {staff.map(s => (
+                        <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Due Date</label>
+                    <input
+                      type="date"
+                      value={editTaskForm.dueDate}
+                      onChange={(e) => setEditTaskForm({ ...editTaskForm, dueDate: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Estimated Hours</label>
+                  <input
+                    type="number"
+                    min="0.5"
+                    step="0.5"
+                    value={editTaskForm.estimatedHours}
+                    onChange={(e) => setEditTaskForm({ ...editTaskForm, estimatedHours: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
               </div>
 
               {/* Fixed Footer */}
@@ -1624,8 +1678,8 @@ export default function TasksPage() {
                 <span className="text-white text-sm font-black">{completionShareData.projectProgress}%</span>
               </div>
               <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden">
-                <div 
-                  className="bg-white h-full rounded-full transition-all duration-500" 
+                <div
+                  className="bg-white h-full rounded-full transition-all duration-500"
                   style={{ width: `${completionShareData.projectProgress}%` }}
                 />
               </div>

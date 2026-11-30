@@ -24,7 +24,9 @@ dev.db
 backend/.env
 
 # Temporary and log files
+backups/
 data/*.tmp*
+data/*.bak
 *.tmp
 *.log
 npm-debug.log*

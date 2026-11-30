@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const projects = DataService.getProjects();
-    return NextResponse.json({ success: true, data: projects });
+    const orgId = getRequestOrgId(req);
+    const projects = DataService.getProjects(orgId);
+    return NextResponse.json({ success: true, data: projects, organizationId: orgId });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
@@ -16,6 +17,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const targetOrgId = body.organizationId || getRequestOrgId(req);
     const { title, clientId, domain, techStack, totalValue, advanceRequired, dueDate, startDate, description, assignedLeadName, status, milestones, contractType, location, category, budget, gstAmount } = body;
 
     if (!title || !clientId || !totalValue) {
@@ -23,6 +25,7 @@ export async function POST(req: Request) {
     }
 
     const newProject = DataService.addProject({
+      organizationId: targetOrgId,
       title,
       clientId,
       domain: domain || 'SOFTWARE',

@@ -20,6 +20,7 @@ import {
   Building,
   Layers,
   ChevronRight,
+  ArrowRight,
   Filter,
   Truck,
   IndianRupee,
@@ -43,9 +44,10 @@ import {
   PauseCircle,
   Search,
   Download,
-  FileSpreadsheet
+  FileSpreadsheet,
+  User
 } from 'lucide-react';
-import { DashboardMetrics, Client, Task, Project, Invoice, Vendor, Expense, PaymentReceipt, StaffMember } from '@/lib/types';
+import { DashboardMetrics, Client, Task, Project, Invoice, Vendor, Expense, PaymentReceipt, StaffMember, Appointment } from '@/lib/types';
 import { useAuth } from '@/lib/AuthContext';
 
 const formatINR = (val?: number) => {
@@ -57,7 +59,7 @@ const formatINR = (val?: number) => {
 };
 
 export default function Dashboard() {
-  const { currentStaff, canViewFinancials } = useAuth();
+  const { currentStaff, canViewFinancials, activeOrganization } = useAuth();
 
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -67,6 +69,9 @@ export default function Dashboard() {
   const [receipts, setReceipts] = useState<PaymentReceipt[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [operationalTasks, setOperationalTasks] = useState<Task[]>([]);
+  const [operationalAppointments, setOperationalAppointments] = useState<Appointment[]>([]);
+  const [catalogServices, setCatalogServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Drill-Down Modal State
@@ -116,7 +121,7 @@ export default function Dashboard() {
     const cleanPhone = phone.replace(/\D/g, '');
     const amountVal = item.amount || item.balanceDue || 0;
     const text =
-      `🔔 *UPCOMING PAYMENT REMINDER (DUE IN 2 DAYS)*\n----------------------------------------\nDear *${item.clientName}*,\nThis is a gentle reminder that your scheduled milestone installment of *₹${amountVal.toLocaleString('en-IN')}* for *${item.projectTitle || item.invoiceNumber}* is due in *2 days* on *${item.dueDate || '2026-11-22'}*.\n\nTotal Contract Value: ₹${(item.totalAmount || amountVal).toLocaleString('en-IN')}\nOutstanding Balance: ₹${(item.balanceDue || amountVal).toLocaleString('en-IN')}\n\nKindly process the transfer via NEFT/UPI at your earliest convenience to maintain uninterrupted project sprint velocity.\n\nThank you!\nAccounts Team: +91 98765 43208 • Nearlook Agency`;
+      `🔔 *UPCOMING PAYMENT REMINDER (DUE IN 2 DAYS)*\n----------------------------------------\nDear *${item.clientName}*,\nThis is a gentle reminder that your scheduled milestone installment of *₹${amountVal.toLocaleString('en-IN')}* for *${item.projectTitle || item.invoiceNumber}* is due in *2 days* on *${item.dueDate || '2026-11-22'}*.\n\nTotal Contract Value: ₹${(item.totalAmount || amountVal).toLocaleString('en-IN')}\nOutstanding Balance: ₹${(item.balanceDue || amountVal).toLocaleString('en-IN')}\n\nKindly process the transfer via NEFT/UPI at your earliest convenience to maintain uninterrupted scheduled service delivery.\n\nThank you!\nAccounts Team: +91 98765 43208 • ${activeOrganization?.name || 'Customer Operations'}`;
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
   };
 
@@ -125,7 +130,7 @@ export default function Dashboard() {
     const cleanPhone = phone.replace(/\D/g, '');
     const bal = item.balanceDue !== undefined ? item.balanceDue : item.totalAmount;
     const text =
-      `🛑 *NOTICE: PROJECT WORK ON HOLD DUE TO OVERDUE PAYMENT*\n----------------------------------------\nDear *${item.clientName}*,\nRegarding project *${item.projectTitle || item.invoiceNumber}*, the pending milestone payment of *₹${(bal || 0).toLocaleString('en-IN')}* was scheduled for *${item.dueDate}* and is currently overdue.\n\n⚠️ As per our enterprise policy, *all development sprints and deployments are temporarily paused* until the outstanding balance is credited.\n\nAccounts Desk: +91 98765 43208 • Nearlook Agency`;
+      `🛑 *NOTICE: PROJECT WORK ON HOLD DUE TO OVERDUE PAYMENT*\n----------------------------------------\nDear *${item.clientName}*,\nRegarding project *${item.projectTitle || item.invoiceNumber}*, the pending milestone payment of *₹${(bal || 0).toLocaleString('en-IN')}* was scheduled for *${item.dueDate}* and is currently overdue.\n\n⚠️ As per our enterprise policy, *all scheduled services and active bookings are temporarily held* until the outstanding balance is credited.\n\nAccounts Desk: +91 98765 43208 • ${activeOrganization?.name || 'Customer Operations'}`;
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
   };
 
@@ -143,15 +148,22 @@ export default function Dashboard() {
 
   const loadData = async () => {
     try {
-      const [metricsRes, projectsRes, invoicesRes, vendorsRes, expensesRes, payRes, staffRes, clientsRes] = await Promise.all([
-        fetch('/api/metrics').then(r => r.json()),
-        fetch('/api/projects').then(r => r.json()),
-        fetch('/api/invoices').then(r => r.json()),
-        fetch('/api/vendors').then(r => r.json()),
-        fetch('/api/expenses').then(r => r.json()),
-        fetch('/api/payments').then(r => r.json()),
-        fetch('/api/staff').then(r => r.json()),
-        fetch('/api/clients').then(r => r.json())
+      const orgId = activeOrganization?.id || '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+
+      const [metricsRes, projectsRes, invoicesRes, vendorsRes, expensesRes, payRes, staffRes, clientsRes, tasksRes, aptsRes, catalogRes] = await Promise.all([
+        fetch(`/api/metrics${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/invoices${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/vendors${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/expenses${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/payments${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/staff${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/clients${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/appointments${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
+        fetch(`/api/services/catalog${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false }))
       ]);
 
       if (metricsRes.success) setMetrics(metricsRes.data);
@@ -162,6 +174,9 @@ export default function Dashboard() {
       if (payRes.success) setReceipts(payRes.receipts || []);
       if (staffRes.success) setStaff(staffRes.data || []);
       if (clientsRes.success) setClients(clientsRes.data || []);
+      if (tasksRes.success) setOperationalTasks(tasksRes.data || []);
+      if (aptsRes.success) setOperationalAppointments(aptsRes.data || []);
+      if (catalogRes?.success && Array.isArray(catalogRes.data)) setCatalogServices(catalogRes.data);
     } catch (err) {
       console.error('Error loading dashboard data:', err);
     } finally {
@@ -177,7 +192,7 @@ export default function Dashboard() {
     };
     window.addEventListener('crm-data-updated', handleDataUpdate);
     return () => window.removeEventListener('crm-data-updated', handleDataUpdate);
-  }, []);
+  }, [activeOrganization?.id]);
 
   const handleMarkInvoicePaid = async (invId: string) => {
     try {
@@ -272,19 +287,21 @@ export default function Dashboard() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
         <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-sm text-slate-500 font-medium">Calculating live IT Agency Executive metrics...</p>
+        <p className="text-sm text-slate-500 font-medium">Calculating live executive metrics...</p>
       </div>
     );
   }
 
-  // Filter projects by domain if selected
+  // Filter projects by domain / service if selected
   const filteredProjects = projects.filter(p => {
     if (selectedDomain === 'ALL') return true;
+    if (p.category && (p.category === selectedDomain || p.category.toLowerCase().includes(selectedDomain.toLowerCase()))) return true;
+    if (p.title && p.title.toLowerCase().includes(selectedDomain.toLowerCase())) return true;
     if (selectedDomain === 'SOFTWARE') return p.title.toLowerCase().includes('saas') || p.title.toLowerCase().includes('software') || p.title.toLowerCase().includes('platform');
     if (selectedDomain === 'WEB') return p.title.toLowerCase().includes('web') || p.title.toLowerCase().includes('next.js') || p.title.toLowerCase().includes('portal') || p.title.toLowerCase().includes('shopify');
     if (selectedDomain === 'AI') return p.title.toLowerCase().includes('ai') || p.title.toLowerCase().includes('automation') || p.title.toLowerCase().includes('bot');
     if (selectedDomain === 'MARKETING') return p.title.toLowerCase().includes('social') || p.title.toLowerCase().includes('marketing') || p.title.toLowerCase().includes('influencer');
-    return true;
+    return false;
   });
 
   // Module 5: Fixed Commitments, Burn Rate & Cash Runway
@@ -316,39 +333,310 @@ export default function Dashboard() {
   const isSurplus = salesTallyDiff >= 0;
   const salesProgressPercent = Math.min(100, Math.round((currentSales / (breakEvenSales || 1)) * 100));
 
+  // RBAC GUARD: Non-financial staff (Developers, Field Staff, Customer Handling staff)
+  // receive the dedicated Staff Operational Dashboard with zero company financial disclosures.
+  if (!canViewFinancials) {
+    const myTasks = operationalTasks.filter(t =>
+      t.assignedStaffId === currentStaff.id ||
+      (t.assignedStaffName && t.assignedStaffName.toLowerCase() === currentStaff.name.toLowerCase())
+    );
+    const myAppointments = operationalAppointments.filter(a =>
+      a.assignedStaffId === currentStaff.id ||
+      (a.assignedStaffName && a.assignedStaffName.toLowerCase() === currentStaff.name.toLowerCase())
+    );
+
+    return (
+      <div className="space-y-6 pb-12 animate-fadeIn">
+        {/* Operational Staff Header */}
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-black text-sm shadow-md shadow-blue-500/20">
+                {currentStaff.name.slice(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                    Operational Desk: {currentStaff.name}
+                  </h1>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">
+                    {currentStaff.role.replace('_', ' ')}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Assigned customer tasks, scheduled appointments, and daily standup check-in.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <Link
+              href="/portal"
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition"
+            >
+              <User className="w-4 h-4 text-emerald-400" />
+              <span>My Desk & Payslips</span>
+            </Link>
+            <Link
+              href="/daily-reports"
+              className="px-4 py-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md shadow-orange-500/20 transition"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Submit Daily DPR</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* 4 Operational KPI Cards (Employee-Relevant, 0 financials) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">My Active Tasks</span>
+              <CheckSquare className="w-4 h-4 text-blue-600" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 mt-2">
+              {myTasks.filter(t => t.status !== 'COMPLETED').length}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-0.5">Pending deliverables</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Client Meetings</span>
+              <Calendar className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 mt-2">
+              {myAppointments.length}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-0.5">Scheduled consultations</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">On-Time Performance</span>
+              <Zap className="w-4 h-4 text-amber-500" />
+            </div>
+            <div className="text-2xl font-black text-slate-900 mt-2">
+              {currentStaff.onTimeCompletionRate || 100}%
+            </div>
+            <p className="text-[11px] text-emerald-600 font-bold mt-0.5">High velocity score</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Assigned Department</span>
+              <Building2 className="w-4 h-4 text-indigo-600" />
+            </div>
+            <div className="text-base font-black text-slate-900 mt-2 truncate">
+              {currentStaff.team?.replace('_', ' ') || 'OPERATIONS'}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-0.5">Assigned workstream</p>
+          </div>
+        </div>
+
+        {/* Operational Action Center (Task Checklist & Customer Schedule) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column (7 cols): My Task Checklist */}
+          <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <CheckSquare className="w-5 h-5 text-blue-600" />
+                <h3 className="font-black text-sm text-slate-900">My Task Checklist & Deadlines</h3>
+              </div>
+              <Link href="/tasks" className="text-xs font-bold text-blue-600 hover:underline">
+                View All Tasks →
+              </Link>
+            </div>
+
+            {myTasks.length === 0 ? (
+              <div className="py-12 text-center text-slate-400">
+                <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-400 mb-2" />
+                <p className="text-xs font-bold text-slate-700">All caught up!</p>
+                <p className="text-[11px] text-slate-400">No pending tasks currently assigned to your desk.</p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {myTasks.slice(0, 6).map(task => {
+                  const isDone = task.status === 'COMPLETED';
+                  return (
+                    <div
+                      key={task.id}
+                      className={`p-3.5 rounded-xl border flex items-center justify-between transition ${isDone ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50/60 border-slate-200'
+                        }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-2.5 h-2.5 rounded-full ${isDone ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                        <div>
+                          <span className={`text-xs font-bold ${isDone ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                            {task.title}
+                          </span>
+                          <div className="text-[11px] text-slate-400 mt-0.5">
+                            Due: {task.dueDate || 'Today'} • Priority: <span className="font-bold text-slate-700 uppercase">{task.priority}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        }`}>
+                        {task.status}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Right Column (5 cols): Scheduled Customer Meetings & Shortcuts */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-emerald-600" />
+                  <h3 className="font-black text-sm text-slate-900">Client Consultations</h3>
+                </div>
+                <Link href="/calendar" className="text-xs font-bold text-emerald-600 hover:underline">
+                  Open Calendar →
+                </Link>
+              </div>
+
+              {myAppointments.length === 0 ? (
+                <div className="py-8 text-center text-slate-400">
+                  <p className="text-xs font-bold">No meetings scheduled today.</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">New bookings will appear here automatically.</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {myAppointments.slice(0, 4).map(apt => (
+                    <div key={apt.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                      <div className="font-bold text-slate-900">{apt.title || apt.serviceName}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {apt.startTime} - {apt.endTime} • {apt.clientName || 'Client'}
+                      </div>
+                      {apt.meetingLink && (
+                        <a
+                          href={apt.meetingLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold hover:underline"
+                        >
+                          <span>Join Video Meeting</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Quick Operational Shortcuts */}
+            <div className="bg-gradient-to-br from-slate-900 to-slate-950 text-white p-5 rounded-2xl border border-slate-800 shadow-sm space-y-3">
+              <div className="flex items-center gap-2 text-xs font-black text-amber-400">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Authorized Staff Shortcuts</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                <Link href="/workflow-calendar" className="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl flex items-center gap-1.5 transition">
+                  <Calendar className="w-3.5 h-3.5 text-orange-400" />
+                  <span>Work Calendar</span>
+                </Link>
+                <Link href="/leads" className="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl flex items-center gap-1.5 transition">
+                  <Users className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Client Contacts</span>
+                </Link>
+                <Link href="/portal" className="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl flex items-center gap-1.5 transition">
+                  <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>My Attendance</span>
+                </Link>
+                <Link href="/daily-reports" className="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl flex items-center gap-1.5 transition">
+                  <Clock className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Daily DPR</span>
+                </Link>
+              </div>
+              <p className="text-[10px] text-slate-400 pt-1 border-t border-slate-800">
+                🔒 Company Financial Ledgers, Revenue KPIs, and Bank Balances are reserved for Owner/Admin view.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pb-12 animate-fadeIn">
+      {/* 0. TWO-SIDED E-COMMERCE SERVICES MARKETPLACE BANNER */}
+      <div className="bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 text-white p-4 sm:p-5 rounded-2xl border border-emerald-500/30 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 shadow-sm font-black text-xl">
+            🛍️
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                End-User E-Commerce Marketplace Live
+              </span>
+              <span className="text-[11px] text-slate-400 font-bold hidden sm:inline">• Multi-Salon Comparison</span>
+            </div>
+            <h2 className="text-base sm:text-lg font-black text-white tracking-tight mt-0.5">
+              Consumer Portal: Search Services, Compare Salons & Book Instant Slots
+            </h2>
+            <p className="text-xs text-slate-300 mt-0.5 max-w-2xl">
+              Explore multi-tenant catalogues across Theni, Periyakulam, Bodi, Cumbum & more with real-time slot availability.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+          <Link
+            href="/marketplace"
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md shadow-emerald-600/30 transition cursor-pointer"
+          >
+            <span>Open Customer Marketplace</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+
       {/* Top Banner / Executive Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              IT & Digital Services Executive Dashboard
+              {activeOrganization?.name ? `${activeOrganization.name} Dashboard` : 'Business Executive Dashboard'}
             </h1>
             <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300">
-              Agency Operations
+              {activeOrganization?.category ? activeOrganization.category.replace(/_/g, ' ') : activeOrganization?.businessType ? activeOrganization.businessType.replace(/_/g, ' ') : 'Enterprise'}
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Real-time commercial metrics for Software, Web Development, AI Automation, and Social Media Marketing.
+            {activeOrganization?.tagline || 'Real-time commercial metrics, operational workflows, and verified multi-tenant business data.'}
           </p>
         </div>
 
         {/* Dropdowns & Filters */}
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Domain Dropdown */}
+          {/* Domain / Service Dropdown */}
           <div className="relative">
             <select
               value={selectedDomain}
               onChange={(e) => setSelectedDomain(e.target.value)}
-              aria-label="Filter by Service Domain"
+              aria-label="Filter by Service Offering"
               className="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl px-3 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-sm"
             >
-              <option value="ALL">All IT Services</option>
-              <option value="SOFTWARE">Software Development</option>
-              <option value="WEB">Web Development</option>
-              <option value="AI">AI Automation</option>
-              <option value="MARKETING">Social Media Marketing</option>
+              <option value="ALL">All Services {catalogServices.length > 0 ? `(${catalogServices.length})` : ''}</option>
+              {catalogServices.map(svc => (
+                <option key={svc.id} value={svc.name}>{svc.name}</option>
+              ))}
+              {catalogServices.length === 0 && activeOrganization?.id === 'org-nearlook-01' && (
+                <>
+                  <option value="SOFTWARE">Software Development</option>
+                  <option value="WEB">Web Development</option>
+                  <option value="AI">AI Automation</option>
+                  <option value="MARKETING">Social Media Marketing</option>
+                </>
+              )}
             </select>
           </div>
 
@@ -377,6 +665,49 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Fresh Multi-Tenant Workspace Zero-Leakage Alert Banner */}
+      {projects.length === 0 && invoices.length === 0 && (
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-5 text-slate-800 shadow-sm animate-fadeIn">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xl shadow-md shrink-0">
+                ✨
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full border border-blue-200">
+                    Fresh Multi-Tenant Workspace
+                  </span>
+                  <span className="text-[11px] text-slate-500 font-mono">
+                    Tenant ID: {activeOrganization?.id || 'New Provider'}
+                  </span>
+                </div>
+                <h3 className="text-sm font-black text-slate-900 mt-1">
+                  Welcome to {activeOrganization?.name || 'Your Service Workspace'}!
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5 max-w-2xl">
+                  Your workspace is 100% data-isolated with zero pre-existing records. All dashboard metrics start at ₹0. Add your services, onboard staff, and log client leads to build your private pipeline.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <Link
+                href="/services"
+                className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition"
+              >
+                + Setup Services
+              </Link>
+              <Link
+                href="/staff"
+                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm transition"
+              >
+                + Add Staff
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {actionNotice && (
         <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center justify-between shadow-sm animate-fadeIn">
           <span>{actionNotice}</span>
@@ -389,7 +720,7 @@ export default function Dashboard() {
          ========================================================================= */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* KPI 1: Total Contract Value */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('CONTRACT_VALUE'); setDrillDownSearch(''); }}
           className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-blue-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -407,7 +738,7 @@ export default function Dashboard() {
         </div>
 
         {/* KPI 2: This Month Sales / Project Value */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('THIS_MONTH_SALES'); setDrillDownSearch(''); }}
           className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-emerald-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -419,13 +750,13 @@ export default function Dashboard() {
           </div>
           <p className="text-xl font-black text-emerald-600 mt-2">{formatINR(metrics?.thisMonthSales)}</p>
           <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1">
-            <span>Recognized IT revenue</span>
+            <span>Recognized business revenue</span>
             <span className="text-[10px] text-emerald-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity flex items-center">Invoices ↗</span>
           </div>
         </div>
 
         {/* KPI 3: Total Expenses (Office + Purchases: Domain, Hosting, Freelancers) */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('TOTAL_EXPENSES'); setExpenseFilter('ALL'); setDrillDownSearch(''); }}
           className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-amber-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -443,7 +774,7 @@ export default function Dashboard() {
         </div>
 
         {/* KPI 4: Vendor & Influencer Payables (Replaces Supplier & Vendor Payables) */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('VENDOR_PAYABLES'); setDrillDownSearch(''); }}
           className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-rose-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -461,7 +792,7 @@ export default function Dashboard() {
         </div>
 
         {/* KPI 5: Client Invoices & Balance to be Paid */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('RECEIVABLES'); setDrillDownSearch(''); }}
           className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-purple-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -540,7 +871,7 @@ export default function Dashboard() {
         </div>
 
         {/* Monthly Statutory GST Payables */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('GST_PAYABLE'); setDrillDownSearch(''); }}
           className="bg-gradient-to-br from-indigo-500/10 via-white to-indigo-500/5 p-4 rounded-xl border border-indigo-200 shadow-sm hover:shadow-lg hover:border-indigo-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -577,7 +908,7 @@ export default function Dashboard() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Automated one-click client WhatsApp reminders for dues in 2 days and formal sprint pause notices for overdue balances.
+                Automated one-click client WhatsApp reminders for dues in 2 days and formal service hold notices for overdue balances.
               </p>
             </div>
           </div>
@@ -636,13 +967,13 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Card B: Overdue Accounts & Sprint Pause (On Hold) Queue */}
+          {/* Card B: Overdue Accounts & Service Hold (On Hold) Queue */}
           <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/30 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between pb-2 border-b border-rose-200/60">
                 <span className="font-bold text-rose-900 text-xs flex items-center gap-1.5">
                   <PauseCircle className="w-4 h-4 text-rose-600" />
-                  Overdue Accounts & Project On Hold Notice Queue
+                  Overdue Accounts & Service On-Hold Notice Queue
                 </span>
                 <span className="font-mono font-black text-rose-700 text-sm">
                   {invoices.filter(i => {
@@ -660,7 +991,7 @@ export default function Dashboard() {
                   return bal > 0 && i.dueDate && i.dueDate < '2026-11-20';
                 }).length === 0 ? (
                   <div className="p-3 bg-white rounded-lg border border-slate-200 text-center text-xs text-slate-500">
-                    No overdue client accounts. All development velocity active.
+                    No overdue client accounts. All scheduled client services active.
                   </div>
                 ) : (
                   invoices.filter(i => {
@@ -731,7 +1062,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Card 1: Monthly Fixed Commitments */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('FIXED_LIABILITIES'); setDrillDownSearch(''); }}
           className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-amber-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -755,7 +1086,7 @@ export default function Dashboard() {
               <span className="font-bold text-slate-900 font-mono">{formatINR(rentMonthly)}</span>
             </div>
             <div className="flex justify-between">
-              <span>Cloud/Server Hosting & SaaS:</span>
+              <span>Software, Tools & Subscriptions:</span>
               <span className="font-bold text-slate-900 font-mono">{formatINR(cloudHostingMonthly)}</span>
             </div>
             <div className="flex justify-between">
@@ -770,7 +1101,7 @@ export default function Dashboard() {
         </div>
 
         {/* Card 2: Cash Runway & Operating Liquidity */}
-        <div 
+        <div
           onClick={() => { setActiveDrillDown('CASH_RUNWAY'); setDrillDownSearch(''); }}
           className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-emerald-400 cursor-pointer transition-all duration-200 group relative"
         >
@@ -879,7 +1210,7 @@ export default function Dashboard() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Real-time statutory GST tax liability collected across software milestone invoices & digital retainer contracts.
+                Real-time statutory GST tax liability collected across client service invoices & recurring packages.
               </p>
             </div>
           </div>
@@ -908,72 +1239,189 @@ export default function Dashboard() {
       </div>
 
       {/* =========================================================================
-          IT SERVICES CORE CAPABILITIES (Software, Web, AI Automation, Social Media)
+          DYNAMIC INDUSTRY SERVICE OFFERINGS & CAPABILITIES
          ========================================================================= */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Software Development */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-400 transition">
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Laptop className="w-5 h-5" />
-            </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">Enterprise</span>
-          </div>
-          <h4 className="font-bold text-sm text-slate-900">Software Development</h4>
-          <p className="text-[11px] text-slate-500 mt-1">Custom SaaS, Microservices, API Integrations & Backend Engines</p>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-500">Active Contracts</span>
-            <span className="text-slate-900 font-bold">{projects.filter(p => p.title.toLowerCase().includes('saas') || p.title.toLowerCase().includes('platform')).length || 2} Projects</span>
-          </div>
-        </div>
+        {catalogServices.length > 0 ? (
+          catalogServices.slice(0, 4).map((svc, idx) => {
+            const colors = [
+              { bg: 'bg-blue-50', text: 'text-blue-600', badge: 'bg-blue-100 text-blue-800', hover: 'hover:border-blue-400' },
+              { bg: 'bg-emerald-50', text: 'text-emerald-600', badge: 'bg-emerald-100 text-emerald-800', hover: 'hover:border-emerald-400' },
+              { bg: 'bg-purple-50', text: 'text-purple-600', badge: 'bg-purple-100 text-purple-800', hover: 'hover:border-purple-400' },
+              { bg: 'bg-orange-50', text: 'text-orange-600', badge: 'bg-orange-100 text-orange-800', hover: 'hover:border-orange-400' }
+            ];
+            const theme = colors[idx % colors.length];
+            const matchingProjects = projects.filter(p =>
+              p.title.toLowerCase().includes(svc.name.toLowerCase()) ||
+              (p as any).serviceType === svc.id ||
+              (p.category && p.category.toLowerCase().includes(svc.name.toLowerCase()))
+            );
+            const startingPrice = svc.startingPriceAt || svc.basePrice || 0;
 
-        {/* Web Development */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-emerald-400 transition">
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Globe className="w-5 h-5" />
+            return (
+              <div key={svc.id} className={`bg-white p-4 rounded-xl border border-slate-200 shadow-sm ${theme.hover} transition`}>
+                <div className="flex items-center justify-between mb-3">
+                  <div className={`w-9 h-9 rounded-lg ${theme.bg} ${theme.text} flex items-center justify-center`}>
+                    <Layers className="w-5 h-5" />
+                  </div>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${theme.badge}`}>
+                    {svc.category || 'Service'}
+                  </span>
+                </div>
+                <h4 className="font-bold text-sm text-slate-900 truncate" title={svc.name}>{svc.name}</h4>
+                <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                  {svc.description || (startingPrice > 0 ? `Starting from ₹${startingPrice.toLocaleString('en-IN')}` : 'Verified business catalogue service offering.')}
+                </p>
+                <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                  <span className="text-slate-500">Active Bookings</span>
+                  <span className="text-slate-900 font-bold">{matchingProjects.length} Active</span>
+                </div>
+              </div>
+            );
+          })
+        ) : activeOrganization?.category === 'SALONSPA' ? (
+          <>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-pink-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-pink-100 text-pink-800 rounded">Hair & Styling</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">Hair Care & Styling</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Hair cut, hair spa, coloring, keratin treatment & styling</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-500">Active Bookings</span>
+                <span className="text-slate-900 font-bold">{projects.filter(p => p.title.toLowerCase().includes('hair')).length} Active</span>
+              </div>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">Full Stack</span>
-          </div>
-          <h4 className="font-bold text-sm text-slate-900">Web Development</h4>
-          <p className="text-[11px] text-slate-500 mt-1">Next.js 14, React, Headless Shopify, Tailwind & Web Portals</p>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-500">Active Portals</span>
-            <span className="text-slate-900 font-bold">{projects.filter(p => p.title.toLowerCase().includes('web') || p.title.toLowerCase().includes('portal') || p.title.toLowerCase().includes('alpha')).length || 2} Live</span>
-          </div>
-        </div>
 
-        {/* AI Automation */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-purple-400 transition">
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Bot className="w-5 h-5" />
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-emerald-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">Facial & Skin</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">Skin & Facial Therapy</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Organic glow facials, anti-aging therapies & skin rejuvenation</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-500">Active Bookings</span>
+                <span className="text-slate-900 font-bold">{projects.filter(p => p.title.toLowerCase().includes('facial') || p.title.toLowerCase().includes('skin')).length} Active</span>
+              </div>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">AI Workflows</span>
-          </div>
-          <h4 className="font-bold text-sm text-slate-900">AI Automation</h4>
-          <p className="text-[11px] text-slate-500 mt-1">Autonomous Agents, LLM RAG Pipelines, Voice & Chatbot Integrations</p>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-500">Pipeline Value</span>
-            <span className="text-purple-700 font-bold">₹18,50,000</span>
-          </div>
-        </div>
 
-        {/* Social Media Marketing */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-orange-400 transition">
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
-              <Share2 className="w-5 h-5" />
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-purple-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">Spa & Wellness</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">Ayurvedic & Body Spa</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Deep tissue massage, aroma relaxation & herbal detoxification</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-500">Active Bookings</span>
+                <span className="text-slate-900 font-bold">{projects.filter(p => p.title.toLowerCase().includes('spa') || p.title.toLowerCase().includes('massage')).length} Active</span>
+              </div>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-orange-100 text-orange-800 rounded">Growth & Reach</span>
+
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-amber-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <Plus className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-amber-100 text-amber-800 rounded">Custom Service</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">Add Service Offering</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Add custom salon & wellness services to your active catalog</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <Link href="/services" className="text-amber-700 hover:text-amber-800 font-bold text-xs flex items-center gap-1">
+                  <span>Manage Catalogues</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </>
+        ) : activeOrganization?.id === 'org-nearlook-01' ? (
+          <>
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <Laptop className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">Enterprise</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">Software Development</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Custom SaaS, Microservices, API Integrations & Backend Engines</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-500">Active Contracts</span>
+                <span className="text-slate-900 font-bold">{projects.filter(p => p.title.toLowerCase().includes('saas') || p.title.toLowerCase().includes('platform')).length} Projects</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-emerald-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">Full Stack</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">Web Development</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Next.js 14, React, Headless Shopify, Tailwind & Web Portals</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-500">Active Portals</span>
+                <span className="text-slate-900 font-bold">{projects.filter(p => p.title.toLowerCase().includes('web') || p.title.toLowerCase().includes('portal') || p.title.toLowerCase().includes('alpha')).length} Live</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-purple-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                  <Bot className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">AI Workflows</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">AI Automation</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Autonomous Agents, LLM RAG Pipelines, Voice & Chatbot Integrations</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-500">Active Workflows</span>
+                <span className="text-purple-700 font-bold">{projects.filter(p => p.title.toLowerCase().includes('ai') || p.title.toLowerCase().includes('automation')).length} Active</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-orange-400 transition">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
+                  <Share2 className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-orange-100 text-orange-800 rounded">Growth & Reach</span>
+              </div>
+              <h4 className="font-bold text-sm text-slate-900">Social Media Marketing</h4>
+              <p className="text-[11px] text-slate-500 mt-1">Viral Video Production, Meta Ads, LinkedIn Personal Branding & Influencers</p>
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+                <span className="text-slate-500">Active Campaigns</span>
+                <span className="text-orange-700 font-bold">{projects.filter(p => p.title.toLowerCase().includes('social') || p.title.toLowerCase().includes('marketing')).length} Active</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="col-span-full bg-white p-6 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
+            <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+              <Layers className="w-5 h-5" />
+            </div>
+            <h4 className="font-bold text-sm text-slate-800">Fresh Workspace Initialized</h4>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Configure your service offerings and starting prices in the Service Catalog to monitor real-time bookings and performance.
+            </p>
+            <div className="pt-2">
+              <Link href="/services" className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-sm transition">
+                <Plus className="w-4 h-4" />
+                <span>+ Add Services to Catalogue</span>
+              </Link>
+            </div>
           </div>
-          <h4 className="font-bold text-sm text-slate-900">Social Media Marketing</h4>
-          <p className="text-[11px] text-slate-500 mt-1">Viral Video Production, Meta Ads, LinkedIn Personal Branding & Influencers</p>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-500">Influencer Dues</span>
-            <span className="text-orange-700 font-bold">₹45,000</span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* =========================================================================
@@ -1110,7 +1558,7 @@ export default function Dashboard() {
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Live consolidated queue of all IT vendor balances, cloud/server dues, influencer marketing retainers, and staff payroll liabilities.
+              Live consolidated queue of all vendor balances, supplier dues, operational bills, and staff payroll liabilities.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1255,12 +1703,14 @@ export default function Dashboard() {
           <div>
             <div className="flex items-center space-x-2">
               <FolderKanban className="w-5 h-5 text-amber-500" />
-              <h2 className="text-base font-bold text-slate-900">Active IT Client Projects</h2>
+              <h2 className="text-base font-bold text-slate-900">
+                {activeOrganization?.category && activeOrganization.id !== 'org-nearlook-01' ? `${activeOrganization.category.replace(/_/g, ' ')} Client Orders` : 'Active Client Bookings & Projects'}
+              </h2>
               <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                {filteredProjects.length} Projects
+                {filteredProjects.length} {activeOrganization?.category && activeOrganization.id !== 'org-nearlook-01' ? 'Orders' : 'Projects'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">Software platforms, web portals, and AI automation milestones in flight</p>
+            <p className="text-xs text-slate-500 mt-0.5">Active client appointments, service packages, and ongoing work in progress</p>
           </div>
           <Link
             href="/projects"
@@ -1680,9 +2130,8 @@ export default function Dashboard() {
                           <td className="py-2.5 text-right font-mono text-amber-600">{formatINR(item.gst)}</td>
                           <td className="py-2.5 text-right font-mono font-bold text-slate-900">{formatINR(item.total)}</td>
                           <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                              item.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+                              }`}>
                               {item.status}
                             </span>
                           </td>
@@ -1807,9 +2256,8 @@ export default function Dashboard() {
                           <td className="py-2.5 text-right font-mono text-amber-600">{formatINR(item.gst)}</td>
                           <td className="py-2.5 text-right font-mono font-bold text-slate-900">{formatINR(item.total)}</td>
                           <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                              item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                              }`}>
                               {item.status}
                             </span>
                           </td>
@@ -1954,9 +2402,8 @@ export default function Dashboard() {
                           <td className="py-2.5 text-right font-mono text-indigo-600">{formatINR(item.sgst)}</td>
                           <td className="py-2.5 text-right font-mono font-black text-indigo-900">{formatINR(item.totalGst)}</td>
                           <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                              item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                              }`}>
                               {item.status}
                             </span>
                           </td>
@@ -2038,25 +2485,22 @@ export default function Dashboard() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setExpenseFilter('ALL')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                        expenseFilter === 'ALL' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${expenseFilter === 'ALL' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
                     >
                       All ({rawItems.length})
                     </button>
                     <button
                       onClick={() => setExpenseFilter('OFFICE')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                        expenseFilter === 'OFFICE' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-amber-800 hover:bg-amber-50'
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${expenseFilter === 'OFFICE' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-amber-800 hover:bg-amber-50'
+                        }`}
                     >
                       🏢 Office ({rawItems.filter(e => e.bucket === 'OFFICE').length})
                     </button>
                     <button
                       onClick={() => setExpenseFilter('TECH')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                        expenseFilter === 'TECH' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-indigo-800 hover:bg-indigo-50'
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${expenseFilter === 'TECH' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-indigo-800 hover:bg-indigo-50'
+                        }`}
                     >
                       💻 Tech & Cloud ({rawItems.filter(e => e.bucket === 'TECH').length})
                     </button>
@@ -2110,9 +2554,8 @@ export default function Dashboard() {
                             </span>
                           </td>
                           <td className="py-2.5">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              item.bucket === 'OFFICE' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.bucket === 'OFFICE' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'
+                              }`}>
                               {item.bucket === 'OFFICE' ? '🏢 Office' : '💻 Tech & Cloud'}
                             </span>
                           </td>
@@ -2238,9 +2681,8 @@ export default function Dashboard() {
                           <td className="py-2.5 text-right font-mono font-black text-rose-600">{formatINR(item.balanceDue)}</td>
                           <td className="py-2.5 font-mono text-[11px] text-slate-700">{item.dueDate}</td>
                           <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              item.lateFee.includes('Active') ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.lateFee.includes('Active') ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+                              }`}>
                               {item.lateFee}
                             </span>
                           </td>

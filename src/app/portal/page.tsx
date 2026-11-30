@@ -1,36 +1,46 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  UserCheck, 
-  CheckSquare, 
-  Calendar, 
-  DollarSign, 
-  Clock, 
-  FileText, 
-  Send, 
-  Upload, 
-  CheckCircle2, 
-  AlertCircle, 
-  Printer, 
-  X, 
-  Plus, 
+import Link from 'next/link';
+import {
+  UserCheck,
+  CheckSquare,
+  Calendar,
+  DollarSign,
+  Clock,
+  Square,
+  FileText,
+  Video,
+  Send,
+  Upload,
+  CheckCircle2,
+  AlertCircle,
+  Printer,
+  Download,
+  X,
+  Plus,
   ShieldCheck,
   Building,
   Sparkles,
   ExternalLink,
   ChevronRight,
   TrendingUp,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Edit3,
+  Trash2,
+  Check,
+  RotateCcw
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { Task, AttendanceRecord, LeaveApplication, StaffMember, TaskProofFile } from '@/lib/types';
+import { Task, AttendanceRecord, LeaveApplication, StaffMember, TaskProofFile, Appointment } from '@/lib/types';
+import { formatCurrency } from '@/lib/currency';
 
 export default function StaffPortalPage() {
-  const { currentStaff, allProfiles, setCurrentStaff } = useAuth();
+  const { currentStaff, allProfiles, setCurrentStaff, activeOrganization, isOwnerOrAdmin } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'tasks' | 'attendance' | 'salary' | 'leave'>('tasks');
+  const [activeTab, setActiveTab] = useState<'tasks' | 'meetings' | 'attendance' | 'salary' | 'leave'>('tasks');
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [leaves, setLeaves] = useState<LeaveApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,26 +77,32 @@ export default function StaffPortalPage() {
     };
   } | null>(null);
 
-  // Salary Slip Modal
-  const [showSlipModal, setShowSlipModal] = useState(false);
-
   // Fetch Portal Data
   const loadPortalData = async () => {
     try {
       setLoading(true);
-      const [tasksRes, attRes, leavesRes] = await Promise.all([
+      const [tasksRes, attRes, leavesRes, aptsRes] = await Promise.all([
         fetch('/api/tasks').then(r => r.json()),
         fetch('/api/attendance').then(r => r.json()),
-        fetch(`/api/leaves?staffId=${currentStaff.id}`).then(r => r.json())
+        fetch(`/api/leaves?staffId=${currentStaff.id}`).then(r => r.json()),
+        fetch('/api/calendar').then(r => r.json())
       ]);
 
       if (tasksRes.success) {
         // Filter tasks assigned to this staff member
-        const myTasks = (tasksRes.data || []).filter((t: Task) => 
-          t.assignedStaffId === currentStaff.id || 
+        const myTasks = (tasksRes.data || []).filter((t: Task) =>
+          t.assignedStaffId === currentStaff.id ||
           (t.assignedStaffName && t.assignedStaffName.toLowerCase().includes(currentStaff.name.toLowerCase()))
         );
         setTasks(myTasks);
+      }
+
+      if (aptsRes.success) {
+        const myApts = (aptsRes.data || []).filter((a: Appointment) =>
+          a.assignedStaffId === currentStaff.id ||
+          (a.assignedStaffName && a.assignedStaffName.toLowerCase().includes(currentStaff.name.toLowerCase()))
+        );
+        setAppointments(myApts);
       }
 
       if (attRes.success) {
@@ -113,6 +129,40 @@ export default function StaffPortalPage() {
     setTimeout(() => setNotification(null), 4000);
   };
 
+  const todayDate = new Date().toISOString().split('T')[0];
+  const todayAttendance = attendance.find(a => a.date === todayDate);
+
+  const [liveShiftSeconds, setLiveShiftSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!todayAttendance || !todayAttendance.clockInTime || todayAttendance.clockOutTime) {
+      setLiveShiftSeconds(0);
+      return;
+    }
+
+    const computeSeconds = () => {
+      const created = new Date(todayAttendance.createdAt).getTime();
+      if (!isNaN(created) && created > 0) {
+        return Math.max(0, Math.floor((Date.now() - created) / 1000));
+      }
+      return 0;
+    };
+
+    setLiveShiftSeconds(computeSeconds());
+    const interval = setInterval(() => {
+      setLiveShiftSeconds(computeSeconds());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [todayAttendance?.clockInTime, todayAttendance?.clockOutTime, todayAttendance?.createdAt]);
+
+  const formatElapsed = (sec: number) => {
+    const hrs = Math.floor(sec / 3600);
+    const mins = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
   // Clock In / Clock Out Action
   const handleClockIn = async () => {
     const today = new Date().toISOString().split('T')[0];
@@ -122,6 +172,37 @@ export default function StaffPortalPage() {
       return;
     }
 
+    const now = new Date();
+    const clockInTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    // Compare with scheduled shiftStartTime
+    let status: 'PRESENT' | 'HALF_DAY' = 'PRESENT';
+    let punctualityNote = `Check-in at ${clockInTime}`;
+
+    if (currentStaff.shiftStartTime) {
+      const m = currentStaff.shiftStartTime.match(/(\d+):(\d+)(?:\s*(AM|PM))?/i);
+      if (m) {
+        let h = parseInt(m[1], 10);
+        const min = parseInt(m[2], 10);
+        const ampm = m[3]?.toUpperCase();
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        const shiftMins = h * 60 + min;
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const diffMins = nowMins - shiftMins;
+
+        if (diffMins > 120) {
+          status = 'HALF_DAY';
+          punctualityNote = `Late Check-in (${Math.round(diffMins / 60)} hrs late vs shift ${currentStaff.shiftStartTime}) - Half-Day`;
+        } else if (diffMins > 15) {
+          status = 'PRESENT';
+          punctualityNote = `Late Check-in (${diffMins} min late vs shift ${currentStaff.shiftStartTime})`;
+        } else {
+          punctualityNote = `On-time Check-in (Scheduled: ${currentStaff.shiftStartTime})`;
+        }
+      }
+    }
+
     try {
       const res = await fetch('/api/attendance', {
         method: 'POST',
@@ -129,13 +210,48 @@ export default function StaffPortalPage() {
         body: JSON.stringify({
           staffId: currentStaff.id,
           date: today,
-          status: 'PRESENT',
-          reason: 'Daily Check-in via Staff Portal'
+          status,
+          reason: `Daily Check-in via Staff Portal • ${punctualityNote}`,
+          clockInTime
         })
       });
       const data = await res.json();
       if (data.success) {
-        showToast('✓ Clocked in successfully! Have a productive sprint.');
+        showToast(`✓ Clocked in at ${clockInTime}! (${punctualityNote})`);
+        loadPortalData();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleClockOut = async () => {
+    if (!todayAttendance) return;
+    const now = new Date();
+    const clockOutTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    let durationMinutes = 0;
+    const createdTime = new Date(todayAttendance.createdAt).getTime();
+    if (!isNaN(createdTime) && createdTime > 0) {
+      durationMinutes = Math.max(1, Math.round((now.getTime() - createdTime) / 60000));
+    } else {
+      durationMinutes = Math.max(1, Math.round(liveShiftSeconds / 60));
+    }
+
+    try {
+      const res = await fetch('/api/attendance', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: todayAttendance.id,
+          clockOutTime,
+          durationMinutes,
+          reason: `${todayAttendance.reason || 'Normal workday shift'} • Clocked out at ${clockOutTime} (${Math.floor(durationMinutes / 60)}h ${durationMinutes % 60}m)`
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(`✓ Shift concluded! Clocked out at ${clockOutTime}. Total time: ${Math.floor(durationMinutes / 60)}h ${durationMinutes % 60}m`);
         loadPortalData();
       }
     } catch (e) {
@@ -249,6 +365,128 @@ export default function StaffPortalPage() {
   const totalDeductions = (absentDays * dailyRate) + (halfDays * Math.round(dailyRate / 2));
   const netSalary = Math.max(0, monthlySalary - totalDeductions);
 
+  // Interactive Salary Slip State & Custom Editor
+  const [showSlipModal, setShowSlipModal] = useState(false);
+  const [isEditingSlip, setIsEditingSlip] = useState(false);
+  const [slipData, setSlipData] = useState<{
+    companyName: string;
+    companyAddress: string;
+    companyTagline: string;
+    monthYear: string;
+    employeeName: string;
+    employeeId: string;
+    designation: string;
+    department: string;
+    paymentMode: string;
+    bankRef: string;
+    basicSalary: number;
+    earnings: { id: string; label: string; amount: number }[];
+    deductions: { id: string; label: string; amount: number }[];
+    signatoryLabel: string;
+    remarks: string;
+  }>({
+    companyName: '',
+    companyAddress: '',
+    companyTagline: '',
+    monthYear: '',
+    employeeName: '',
+    employeeId: '',
+    designation: '',
+    department: '',
+    paymentMode: 'Direct Bank Transfer / NEFT',
+    bankRef: '',
+    basicSalary: 65000,
+    earnings: [],
+    deductions: [],
+    signatoryLabel: 'Authorized Executive / HR Director',
+    remarks: 'Confidential document generated automatically by Service Operations HR & Payroll System.'
+  });
+
+  const [newEarningLabel, setNewEarningLabel] = useState('');
+  const [newEarningAmount, setNewEarningAmount] = useState('');
+  const [newDeductionLabel, setNewDeductionLabel] = useState('');
+  const [newDeductionAmount, setNewDeductionAmount] = useState('');
+
+  const handleOpenSlip = () => {
+    const currentMonthYear = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    setSlipData({
+      companyName: activeOrganization?.name || 'Nearlook Operations',
+      companyAddress: activeOrganization?.address ? `${activeOrganization.address}, ${activeOrganization.city || ''}` : 'Official Operations Center',
+      companyTagline: activeOrganization?.tagline || (activeOrganization?.taxId ? `${activeOrganization.taxLabel || 'GSTIN'}: ${activeOrganization.taxId}` : 'Professional Service Operations'),
+      monthYear: currentMonthYear,
+      employeeName: currentStaff.name,
+      employeeId: currentStaff.userId,
+      designation: currentStaff.role.replace(/_/g, ' '),
+      department: currentStaff.team || 'Operations',
+      paymentMode: 'Direct Bank Transfer / NEFT',
+      bankRef: `CMS-SAL-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-0921`,
+      basicSalary: monthlySalary,
+      earnings: [
+        { id: 'e1', label: 'House Rent Allowance (HRA)', amount: Math.round(monthlySalary * 0.2) },
+        { id: 'e2', label: 'Conveyance & Travel Allowance', amount: 3000 },
+        { id: 'e3', label: 'Performance / Special Allowance', amount: 2500 }
+      ],
+      deductions: [
+        { id: 'd1', label: `Absence Deductions (${absentDays} Day(s) + ${halfDays} Half-day)`, amount: totalDeductions },
+        { id: 'd2', label: 'Provident Fund (PF)', amount: 1800 },
+        { id: 'd3', label: 'Professional Tax (PT)', amount: 200 }
+      ],
+      signatoryLabel: `Authorized Executive (${activeOrganization?.name || 'Director'})`,
+      remarks: 'Confidential document generated automatically by Nearlook Enterprise HR & Payroll System.'
+    });
+    setIsEditingSlip(false);
+    setShowSlipModal(true);
+  };
+
+  const handleAddEarning = () => {
+    if (!newEarningLabel.trim()) return;
+    const amt = parseFloat(newEarningAmount) || 0;
+    setSlipData(prev => ({
+      ...prev,
+      earnings: [...prev.earnings, { id: `e_${Date.now()}`, label: newEarningLabel.trim(), amount: amt }]
+    }));
+    setNewEarningLabel('');
+    setNewEarningAmount('');
+  };
+
+  const handleRemoveEarning = (id: string) => {
+    setSlipData(prev => ({
+      ...prev,
+      earnings: prev.earnings.filter(e => e.id !== id)
+    }));
+  };
+
+  const handleAddDeduction = () => {
+    if (!newDeductionLabel.trim()) return;
+    const amt = parseFloat(newDeductionAmount) || 0;
+    setSlipData(prev => ({
+      ...prev,
+      deductions: [...prev.deductions, { id: `d_${Date.now()}`, label: newDeductionLabel.trim(), amount: amt }]
+    }));
+    setNewDeductionLabel('');
+    setNewDeductionAmount('');
+  };
+
+  const handleRemoveDeduction = (id: string) => {
+    setSlipData(prev => ({
+      ...prev,
+      deductions: prev.deductions.filter(d => d.id !== id)
+    }));
+  };
+
+  const liveGrossEarnings = (Number(slipData.basicSalary) || 0) + slipData.earnings.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const liveTotalDeductions = slipData.deductions.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+  const liveNetSalary = Math.max(0, liveGrossEarnings - liveTotalDeductions);
+
+  const handlePrintSlip = () => {
+    const prevTitle = document.title;
+    document.title = `${slipData.companyName} | Official Payslip - ${slipData.employeeName} - ${slipData.monthYear}`;
+    window.print();
+    setTimeout(() => {
+      document.title = prevTitle;
+    }, 1000);
+  };
+
   return (
     <div className="space-y-6 pb-16 animate-fadeIn">
       {/* Toast Notification */}
@@ -284,7 +522,7 @@ export default function StaffPortalPage() {
 
         {/* Quick Actions */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Switch Profile Dropdown for quick testing */}
+          {/* Switch Profile Dropdown for quick testing (Tenant-Isolated) */}
           <div className="flex items-center space-x-1.5 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
             <span className="text-slate-400 text-[10px] uppercase font-bold">Switch User:</span>
             <select
@@ -295,21 +533,51 @@ export default function StaffPortalPage() {
               }}
               className="bg-transparent text-amber-300 font-bold focus:outline-none cursor-pointer"
             >
-              {allProfiles.map(p => (
-                <option key={p.id} value={p.id} className="bg-slate-900 text-white">
-                  {p.name} ({p.role.replace(/_/g, ' ')})
-                </option>
-              ))}
+              {allProfiles
+                .filter(p => !activeOrganization || (p.organizationId || 'org-nearlook-01') === activeOrganization.id)
+                .map(p => (
+                  <option key={p.id} value={p.id} className="bg-slate-900 text-white">
+                    {p.name} ({p.role.replace(/_/g, ' ')})
+                  </option>
+                ))}
             </select>
           </div>
 
-          <button
-            onClick={handleClockIn}
-            className="flex items-center space-x-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-md transition"
-          >
-            <Clock className="w-4 h-4" />
-            <span>Clock In Today</span>
-          </button>
+          {/* Dynamic Clock-In / Clock-Out Widget */}
+          {!todayAttendance ? (
+            <button
+              onClick={handleClockIn}
+              className="flex items-center space-x-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-md transition"
+            >
+              <Clock className="w-4 h-4" />
+              <span>Clock In Today</span>
+            </button>
+          ) : todayAttendance.clockInTime && !todayAttendance.clockOutTime ? (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-950/80 border border-emerald-500/50 rounded-xl text-emerald-400 text-xs font-mono font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span>ON SHIFT: {formatElapsed(liveShiftSeconds)}</span>
+                <span className="text-[10px] text-emerald-500/80 font-normal">({todayAttendance.clockInTime})</span>
+              </div>
+              <button
+                onClick={handleClockOut}
+                className="flex items-center space-x-1.5 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs rounded-xl shadow-md transition cursor-pointer"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+                <span>Clock Out</span>
+              </button>
+            </div>
+          ) : todayAttendance.clockOutTime ? (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-950/80 border border-blue-500/50 rounded-xl text-blue-400 text-xs font-mono font-bold">
+              <CheckCircle2 className="w-4 h-4 text-blue-400" />
+              <span>Shift Ended ({todayAttendance.clockInTime || '—'} - {todayAttendance.clockOutTime})</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-300 text-xs font-bold">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span>{todayAttendance.status.replace(/_/g, ' ')}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -317,23 +585,32 @@ export default function StaffPortalPage() {
       <div className="flex items-center space-x-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('tasks')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${
-            activeTab === 'tasks'
-              ? 'bg-amber-500 text-slate-950 shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${activeTab === 'tasks'
+            ? 'bg-amber-500 text-slate-950 shadow-sm'
+            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
         >
           <CheckSquare className="w-4 h-4" />
           <span>My Assigned Tasks ({tasks.length})</span>
         </button>
 
         <button
+          onClick={() => setActiveTab('meetings')}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${activeTab === 'meetings'
+            ? 'bg-amber-500 text-slate-950 shadow-sm'
+            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+        >
+          <Video className="w-4 h-4" />
+          <span>My Meetings ({appointments.length})</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('attendance')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${
-            activeTab === 'attendance'
-              ? 'bg-amber-500 text-slate-950 shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${activeTab === 'attendance'
+            ? 'bg-amber-500 text-slate-950 shadow-sm'
+            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
         >
           <Clock className="w-4 h-4" />
           <span>Attendance & Logs ({attendance.length})</span>
@@ -341,11 +618,10 @@ export default function StaffPortalPage() {
 
         <button
           onClick={() => setActiveTab('salary')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${
-            activeTab === 'salary'
-              ? 'bg-amber-500 text-slate-950 shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${activeTab === 'salary'
+            ? 'bg-amber-500 text-slate-950 shadow-sm'
+            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
         >
           <DollarSign className="w-4 h-4" />
           <span>Salary & Payslip</span>
@@ -353,11 +629,10 @@ export default function StaffPortalPage() {
 
         <button
           onClick={() => setActiveTab('leave')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${
-            activeTab === 'leave'
-              ? 'bg-amber-500 text-slate-950 shadow-sm'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${activeTab === 'leave'
+            ? 'bg-amber-500 text-slate-950 shadow-sm'
+            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
         >
           <Calendar className="w-4 h-4" />
           <span>Apply for Leave ({leaves.length})</span>
@@ -371,8 +646,8 @@ export default function StaffPortalPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
             <div>
-              <h2 className="text-base font-black text-slate-900">Sprint Tasks & Deliverables</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Tasks assigned directly to you across active client projects.</p>
+              <h2 className="text-base font-black text-slate-900">Assigned Tasks & Deliverables</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Tasks assigned directly to you across active client orders.</p>
             </div>
             <span className="text-xs font-bold px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full">
               {tasks.filter(t => t.status !== 'COMPLETED').length} Pending Tasks
@@ -383,29 +658,27 @@ export default function StaffPortalPage() {
             <div className="p-12 bg-white rounded-2xl border border-slate-200 text-center text-slate-400">
               <CheckSquare className="w-12 h-12 mx-auto mb-2 text-slate-300" />
               <p className="font-semibold text-sm">No tasks currently assigned to you.</p>
-              <p className="text-xs mt-1">Check back once your Project Manager schedules new sprint items.</p>
+              <p className="text-xs mt-1">Check back once your Manager schedules new service tasks.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {tasks.map((task) => (
                 <div
                   key={task.id}
-                  className={`bg-white rounded-2xl border p-5 shadow-sm transition hover:shadow-md flex flex-col justify-between ${
-                    task.status === 'COMPLETED' ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'
-                  }`}
+                  className={`bg-white rounded-2xl border p-5 shadow-sm transition hover:shadow-md flex flex-col justify-between ${task.status === 'COMPLETED' ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'
+                    }`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                         {task.clientName || 'Agency Project'}
                       </span>
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                        task.status === 'COMPLETED' 
-                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                          : task.status === 'IN_PROGRESS'
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${task.status === 'COMPLETED'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : task.status === 'IN_PROGRESS'
                           ? 'bg-blue-100 text-blue-800 border-blue-300'
                           : 'bg-amber-100 text-amber-800 border-amber-300'
-                      }`}>
+                        }`}>
                         {task.status.replace(/_/g, ' ')}
                       </span>
                     </div>
@@ -418,7 +691,7 @@ export default function StaffPortalPage() {
                     )}
 
                     <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-2 border-t border-slate-100">
-                      <span>Target: <strong className="text-slate-700">{task.dueDate || 'Sprint Window'}</strong></span>
+                      <span>Target: <strong className="text-slate-700">{task.dueDate || 'Scheduled Window'}</strong></span>
                       <span>•</span>
                       <span>Est: <strong className="text-slate-700">{task.estimatedHours} hrs</strong></span>
                       <span>•</span>
@@ -483,6 +756,75 @@ export default function StaffPortalPage() {
       )}
 
       {/* ===================================================================== */}
+      {/* TAB: MY ASSIGNED MEETINGS & APPOINTMENTS (PHASE 15) */}
+      {/* ===================================================================== */}
+      {activeTab === 'meetings' && (
+        <div className="space-y-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">
+                  <Video className="w-4 h-4 text-orange-600" />
+                  My Scheduled Client Meetings & Consultations
+                </h3>
+                <p className="text-xs text-slate-500">Live calendar sync for sessions assigned to your profile.</p>
+              </div>
+              <Link
+                href="/calendar"
+                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+              >
+                <span>Full Calendar</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {appointments.length === 0 ? (
+              <div className="p-12 text-center text-slate-400 space-y-2">
+                <Video className="w-8 h-8 mx-auto text-slate-300" />
+                <p className="font-bold text-xs">No client meetings or consultations scheduled for you.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {appointments.map(apt => (
+                  <div key={apt.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-slate-900">{apt.title}</span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 font-bold">
+                          {apt.appointmentType.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Client: <span className="font-semibold text-slate-700">{apt.clientName || 'General Client'}</span> • Host: <span className="font-semibold text-slate-700">{apt.assignedStaffName || 'Team'}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="text-right text-xs">
+                        <span className="font-mono font-bold text-slate-800 block">{apt.date}</span>
+                        <span className="text-slate-500 font-mono text-[11px]">{apt.startTime} - {apt.endTime}</span>
+                      </div>
+                      {apt.meetingLink && (
+                        <a
+                          href={apt.meetingLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3.5 py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1.5"
+                        >
+                          <Video className="w-3.5 h-3.5" />
+                          <span>Join</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
       {/* TAB 2: ATTENDANCE & DAILY CLOCK-IN */}
       {/* ===================================================================== */}
       {activeTab === 'attendance' && (
@@ -517,12 +859,22 @@ export default function StaffPortalPage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 className="font-black text-sm text-slate-900">Attendance Log History</h3>
-              <button
-                onClick={handleClockIn}
-                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-sm transition"
-              >
-                + Check In for Today
-              </button>
+              {!todayAttendance ? (
+                <button
+                  onClick={handleClockIn}
+                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-sm transition"
+                >
+                  + Check In for Today
+                </button>
+              ) : todayAttendance.clockInTime && !todayAttendance.clockOutTime ? (
+                <button
+                  onClick={handleClockOut}
+                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1 cursor-pointer"
+                >
+                  <Square className="w-3 h-3 fill-current" />
+                  Clock Out (End Shift)
+                </button>
+              ) : null}
             </div>
 
             {attendance.length === 0 ? (
@@ -532,19 +884,26 @@ export default function StaffPortalPage() {
                 {attendance.map((rec) => (
                   <div key={rec.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition">
                     <div>
-                      <span className="font-mono font-bold text-slate-900">{rec.date}</span>
-                      <p className="text-slate-500 text-[11px] mt-0.5">{rec.reason || 'Normal workday sprint'}</p>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-slate-900">{rec.date}</span>
+                        {(rec.clockInTime || rec.clockOutTime) && (
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                            ⏱ {rec.clockInTime || '—'} → {rec.clockOutTime || 'Active'}
+                            {rec.durationMinutes ? ` (${Math.floor(rec.durationMinutes / 60)}h ${rec.durationMinutes % 60}m)` : ''}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-slate-500 text-[11px] mt-0.5">{rec.reason || 'Normal workday shift'}</p>
                     </div>
                     <div className="flex items-center space-x-3">
-                      <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] border ${
-                        rec.status === 'PRESENT'
-                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                          : rec.status === 'PRE_APPLIED_LEAVE'
+                      <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] border ${rec.status === 'PRESENT'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : rec.status === 'PRE_APPLIED_LEAVE'
                           ? 'bg-blue-100 text-blue-800 border-blue-300'
                           : rec.status === 'HALF_DAY'
-                          ? 'bg-amber-100 text-amber-800 border-amber-300'
-                          : 'bg-rose-100 text-rose-800 border-rose-300'
-                      }`}>
+                            ? 'bg-amber-100 text-amber-800 border-amber-300'
+                            : 'bg-rose-100 text-rose-800 border-rose-300'
+                        }`}>
                         {rec.status.replace(/_/g, ' ')}
                       </span>
                     </div>
@@ -563,15 +922,15 @@ export default function StaffPortalPage() {
         <div className="space-y-6">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">CURRENT SPRINT PAYROLL</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">CURRENT MONTHLY PAYROLL</span>
               <h2 className="text-3xl font-black mt-1">₹{netSalary.toLocaleString('en-IN')}</h2>
               <p className="text-xs text-slate-400 mt-1">
                 Net Salary Payable after attendance & absence reconciliations.
               </p>
             </div>
             <button
-              onClick={() => setShowSlipModal(true)}
-              className="flex items-center space-x-2 px-5 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-2xl shadow-lg transition self-start md:self-auto"
+              onClick={handleOpenSlip}
+              className="flex items-center space-x-2 px-5 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-2xl shadow-lg transition self-start md:self-auto cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>View & Print Official Payslip</span>
@@ -708,13 +1067,12 @@ export default function StaffPortalPage() {
                         <span className="font-mono text-slate-400">•</span>
                         <span className="font-mono text-slate-600 font-bold">{l.daysCount} day(s)</span>
                       </div>
-                      <span className={`px-2.5 py-0.5 rounded-full font-black text-[10px] border ${
-                        l.status === 'APPROVED'
-                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                          : l.status === 'REJECTED'
+                      <span className={`px-2.5 py-0.5 rounded-full font-black text-[10px] border ${l.status === 'APPROVED'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : l.status === 'REJECTED'
                           ? 'bg-rose-100 text-rose-800 border-rose-300'
                           : 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse'
-                      }`}>
+                        }`}>
                         {l.status}
                       </span>
                     </div>
@@ -875,110 +1233,578 @@ export default function StaffPortalPage() {
       )}
 
       {/* ===================================================================== */}
-      {/* MODAL 3: OFFICIAL PRINTABLE SALARY SLIP */}
+      {/* MODAL 3: OFFICIAL PRINTABLE SALARY SLIP & LIVE EDITOR */}
       {/* ===================================================================== */}
       {showSlipModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white shrink-0">
-              <div className="flex items-center space-x-2">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 slip-modal-backdrop">
+          <div className={`bg-white rounded-3xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[95vh] overflow-hidden animate-fadeIn transition-all slip-modal-container ${isEditingSlip ? 'max-w-6xl' : 'max-w-2xl'}`}>
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-100 bg-white shrink-0">
+              <div className="flex items-center space-x-2.5">
                 <FileText className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-sm text-slate-900">Official Monthly Salary Slip</h3>
-              </div>
-              <button onClick={() => setShowSlipModal(false)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Printable Payslip Body */}
-            <div className="p-8 text-slate-900 space-y-6 overflow-y-auto flex-1 print:p-0">
-              {/* Header */}
-              <div className="flex items-start justify-between border-b pb-4">
-                <div className="flex items-center gap-4">
-                  <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/logo.png" alt="Nearlook Mart Pvt Ltd" className="h-10 w-auto object-contain" />
-                  </div>
-                  <div>
-                    <h1 className="text-xl font-black text-slate-900 tracking-tight">NEARLOOK IT & DIGITAL AGENCY</h1>
-                    <p className="text-[11px] text-slate-500">Bangalore Technology Park, Indiranagar, KA • GSTIN: 29AABCN8891P1Z4</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs font-mono font-bold bg-slate-100 px-2 py-1 rounded">PAYSLIP - NOV 2026</span>
+                <div>
+                  <h3 className="font-black text-sm text-slate-900">Official Monthly Salary Slip</h3>
+                  <p className="text-[10px] text-slate-500">{slipData.companyName} • {slipData.monthYear}</p>
                 </div>
               </div>
 
-              {/* Staff Details Grid */}
-              <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Employee Name</span>
-                  <p className="font-black text-slate-900">{currentStaff.name}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Employee ID</span>
-                  <p className="font-mono font-bold text-slate-900">{currentStaff.userId}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Designation & Role</span>
-                  <p className="font-bold text-slate-900">{currentStaff.role.replace(/_/g, ' ')}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Department</span>
-                  <p className="font-bold text-slate-900">{currentStaff.team}</p>
-                </div>
-              </div>
-
-              {/* Earnings & Deductions Table */}
-              <div className="border rounded-xl overflow-hidden text-xs">
-                <div className="grid grid-cols-2 bg-slate-100 font-bold p-2.5 border-b text-slate-700">
-                  <span>Earnings Breakdown</span>
-                  <span className="text-right">Amount (₹)</span>
-                </div>
-                <div className="divide-y divide-slate-100">
-                  <div className="grid grid-cols-2 p-2.5">
-                    <span>Basic Salary + Professional Allowances</span>
-                    <span className="text-right font-mono font-bold">₹{monthlySalary.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="grid grid-cols-2 p-2.5 text-rose-600">
-                    <span>Absence Deductions ({absentDays} Day(s) + {halfDays} Half-day)</span>
-                    <span className="text-right font-mono font-bold">-₹{totalDeductions.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="grid grid-cols-2 p-3 bg-amber-50 font-black text-sm text-slate-900">
-                    <span>NET SALARY PAYABLE</span>
-                    <span className="text-right font-mono text-emerald-700">₹{netSalary.toLocaleString('en-IN')}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Signatures */}
-              <div className="pt-6 flex items-center justify-between text-center text-xs text-slate-400">
-                <div>
-                  <div className="w-32 border-b border-slate-300 mb-1 mx-auto"></div>
-                  <span>Employee Signature</span>
-                </div>
-                <div>
-                  <div className="w-32 border-b border-slate-300 mb-1 mx-auto"></div>
-                  <span>Authorized Signature (Director)</span>
-                </div>
+              <div className="flex items-center gap-2">
+                {isOwnerOrAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingSlip(!isEditingSlip)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${isEditingSlip
+                        ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-inner'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                      }`}
+                  >
+                    <Edit3 className="w-3.5 h-3.5 text-amber-600" />
+                    <span>{isEditingSlip ? 'Close Editor' : 'Edit Slip'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowSlipModal(false)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+            {/* Modal Body: Split or Single View */}
+            <div className={`overflow-y-auto flex-1 ${isEditingSlip ? 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200' : 'p-4 sm:p-6'}`}>
+
+              {/* Left Column: Live Form Editor (visible when isEditingSlip is true) */}
+              {isEditingSlip && (
+                <div className="lg:col-span-5 p-5 bg-slate-50 space-y-4 overflow-y-auto max-h-[78vh] slip-edit-panel">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                    <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <Edit3 className="w-3.5 h-3.5 text-amber-600" />
+                      Live Payslip Editor
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleOpenSlip}
+                      className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
+                      title="Reset to default calculated values"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Reset
+                    </button>
+                  </div>
+
+                  {/* Company & Period Details */}
+                  <div className="space-y-2 bg-white p-3.5 rounded-2xl border border-slate-200">
+                    <span className="text-[11px] font-bold text-slate-700 block">Organization & Period</span>
+                    <div className="grid grid-cols-1 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Company Name"
+                        value={slipData.companyName}
+                        onChange={(e) => setSlipData({ ...slipData, companyName: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-bold focus:ring-2 focus:ring-amber-500"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Company Address & Location"
+                        value={slipData.companyAddress}
+                        onChange={(e) => setSlipData({ ...slipData, companyAddress: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-amber-500"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          placeholder="Subtitle / GSTIN"
+                          value={slipData.companyTagline}
+                          onChange={(e) => setSlipData({ ...slipData, companyTagline: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-amber-500"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Pay Period (e.g. October 2026)"
+                          value={slipData.monthYear}
+                          onChange={(e) => setSlipData({ ...slipData, monthYear: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-bold focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Employee Metadata */}
+                  <div className="space-y-2 bg-white p-3.5 rounded-2xl border border-slate-200">
+                    <span className="text-[11px] font-bold text-slate-700 block">Employee Information</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Employee Name"
+                        value={slipData.employeeName}
+                        onChange={(e) => setSlipData({ ...slipData, employeeName: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-bold"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Employee ID"
+                        value={slipData.employeeId}
+                        onChange={(e) => setSlipData({ ...slipData, employeeId: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Designation / Role"
+                        value={slipData.designation}
+                        onChange={(e) => setSlipData({ ...slipData, designation: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Department"
+                        value={slipData.department}
+                        onChange={(e) => setSlipData({ ...slipData, department: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Payment Mode"
+                        value={slipData.paymentMode}
+                        onChange={(e) => setSlipData({ ...slipData, paymentMode: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Bank Reference / Txn ID"
+                        value={slipData.bankRef}
+                        onChange={(e) => setSlipData({ ...slipData, bankRef: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Basic Salary */}
+                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
+                    <label className="text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                      <span>Basic Monthly Salary (₹)</span>
+                      <span className="font-mono text-xs text-amber-700 font-extrabold">₹{Number(slipData.basicSalary).toLocaleString('en-IN')}</span>
+                    </label>
+                    <input
+                      type="number"
+                      value={slipData.basicSalary}
+                      onChange={(e) => setSlipData({ ...slipData, basicSalary: parseFloat(e.target.value) || 0 })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+
+                  {/* Earnings & Allowances */}
+                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-700">Earnings & Allowances</span>
+                      <span className="text-[10px] font-mono text-emerald-700 font-bold">
+                        Total: ₹{slipData.earnings.reduce((s, e) => s + (Number(e.amount) || 0), 0).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                      {slipData.earnings.map(item => (
+                        <div key={item.id} className="flex items-center gap-1.5 text-xs bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                          <input
+                            type="text"
+                            value={item.label}
+                            onChange={(e) => setSlipData({
+                              ...slipData,
+                              earnings: slipData.earnings.map(it => it.id === item.id ? { ...it, label: e.target.value } : it)
+                            })}
+                            className="flex-1 bg-white border border-slate-200 rounded px-2 py-1 text-xs"
+                          />
+                          <input
+                            type="number"
+                            value={item.amount}
+                            onChange={(e) => setSlipData({
+                              ...slipData,
+                              earnings: slipData.earnings.map(it => it.id === item.id ? { ...it, amount: parseFloat(e.target.value) || 0 } : it)
+                            })}
+                            className="w-20 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-mono font-bold text-right"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveEarning(item.id)}
+                            className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Add Earning Form */}
+                    <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                      <input
+                        type="text"
+                        placeholder="e.g. Performance Bonus"
+                        value={newEarningLabel}
+                        onChange={(e) => setNewEarningLabel(e.target.value)}
+                        className="flex-1 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs"
+                      />
+                      <input
+                        type="number"
+                        placeholder="₹ Amount"
+                        value={newEarningAmount}
+                        onChange={(e) => setNewEarningAmount(e.target.value)}
+                        className="w-20 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-mono font-bold text-right"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddEarning}
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Deductions */}
+                  <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-700">Deductions</span>
+                      <span className="text-[10px] font-mono text-rose-700 font-bold">
+                        Total: ₹{slipData.deductions.reduce((s, d) => s + (Number(d.amount) || 0), 0).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                      {slipData.deductions.map(item => (
+                        <div key={item.id} className="flex items-center gap-1.5 text-xs bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                          <input
+                            type="text"
+                            value={item.label}
+                            onChange={(e) => setSlipData({
+                              ...slipData,
+                              deductions: slipData.deductions.map(it => it.id === item.id ? { ...it, label: e.target.value } : it)
+                            })}
+                            className="flex-1 bg-white border border-slate-200 rounded px-2 py-1 text-xs"
+                          />
+                          <input
+                            type="number"
+                            value={item.amount}
+                            onChange={(e) => setSlipData({
+                              ...slipData,
+                              deductions: slipData.deductions.map(it => it.id === item.id ? { ...it, amount: parseFloat(e.target.value) || 0 } : it)
+                            })}
+                            className="w-20 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-mono font-bold text-right text-rose-600"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveDeduction(item.id)}
+                            className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Add Deduction Form */}
+                    <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                      <input
+                        type="text"
+                        placeholder="e.g. Advance Recovery / TDS"
+                        value={newDeductionLabel}
+                        onChange={(e) => setNewDeductionLabel(e.target.value)}
+                        className="flex-1 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs"
+                      />
+                      <input
+                        type="number"
+                        placeholder="₹ Amount"
+                        value={newDeductionAmount}
+                        onChange={(e) => setNewDeductionAmount(e.target.value)}
+                        className="w-20 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-mono font-bold text-right"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddDeduction}
+                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-bold"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Signatory & Remarks */}
+                  <div className="space-y-2 bg-white p-3.5 rounded-2xl border border-slate-200">
+                    <span className="text-[11px] font-bold text-slate-700 block">Signatory & Remarks</span>
+                    <input
+                      type="text"
+                      placeholder="Authorized Signatory Title"
+                      value={slipData.signatoryLabel}
+                      onChange={(e) => setSlipData({ ...slipData, signatoryLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder="Remarks / Note"
+                      value={slipData.remarks}
+                      onChange={(e) => setSlipData({ ...slipData, remarks: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+
+                  {/* Live Calculation Preview Summary Card */}
+                  <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 space-y-1 text-xs font-bold">
+                    <div className="flex justify-between text-slate-700">
+                      <span>Gross Earnings:</span>
+                      <span className="font-mono">₹{liveGrossEarnings.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex justify-between text-rose-700">
+                      <span>Total Deductions:</span>
+                      <span className="font-mono">-₹{liveTotalDeductions.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-900 pt-1 border-t border-amber-200 text-sm font-black">
+                      <span>Net Payable:</span>
+                      <span className="font-mono text-emerald-700">₹{liveNetSalary.toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Right Column (or Full Modal): Printable A4 Payslip Sheet */}
+              <div className={`${isEditingSlip ? 'lg:col-span-7 p-4 sm:p-6' : ''} bg-white overflow-y-auto flex items-center justify-center`}>
+                <div
+                  id="printable-salary-slip"
+                  className="w-full max-w-xl mx-auto bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 text-slate-900 space-y-5 shadow-xs"
+                  style={{
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                  }}
+                >
+                  {/* Payslip Header */}
+                  <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+                    <div className="flex items-center gap-3.5">
+                      {activeOrganization?.logoUrl ? (
+                        <div className="bg-white p-1 rounded-xl border border-slate-200 shadow-xs shrink-0 w-12 h-12 flex items-center justify-center overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={activeOrganization.logoUrl}
+                            alt={slipData.companyName}
+                            width={44}
+                            height={44}
+                            style={{ maxHeight: '44px', width: 'auto', objectFit: 'contain' }}
+                            className="max-h-11 max-w-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-sm shrink-0 border border-slate-800">
+                          {(slipData.companyName || 'CO').slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div>
+                        <h1 className="text-lg font-black text-slate-900 tracking-tight leading-tight">
+                          {slipData.companyName || 'Service Operations Enterprise'}
+                        </h1>
+                        <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                          {slipData.companyAddress}
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-mono">
+                          {slipData.companyTagline}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="text-[11px] font-mono font-bold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-md border border-slate-200 block uppercase">
+                        PAYSLIP • {slipData.monthYear}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono mt-1 block">
+                        Confidential
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Staff Metadata Grid */}
+                  <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50/80 p-3.5 rounded-xl border border-slate-200">
+                    <div>
+                      <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Employee Name</span>
+                      <p className="font-black text-slate-900 text-xs">{slipData.employeeName}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Employee ID</span>
+                      <p className="font-mono font-bold text-slate-900 text-xs">{slipData.employeeId}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Designation / Role</span>
+                      <p className="font-bold text-slate-800 text-xs">{slipData.designation}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Department</span>
+                      <p className="font-bold text-slate-800 text-xs">{slipData.department}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Payment Mode</span>
+                      <p className="font-medium text-slate-700 text-[11px]">{slipData.paymentMode}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Bank Reference</span>
+                      <p className="font-mono text-slate-700 text-[11px] font-semibold truncate" title={slipData.bankRef}>
+                        {slipData.bankRef}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Earnings & Deductions Table */}
+                  <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
+                    <div className="grid grid-cols-2 bg-slate-100/90 font-bold p-2.5 border-b border-slate-200 text-slate-700">
+                      <span>Salary Component</span>
+                      <span className="text-right">Amount ({activeOrganization?.currencySymbol || '₹'})</span>
+                    </div>
+
+                    <div className="divide-y divide-slate-100">
+                      {/* Basic Salary */}
+                      <div className="grid grid-cols-2 p-2.5 bg-white">
+                        <span className="font-medium text-slate-800">Basic Monthly Base Salary</span>
+                        <span className="text-right font-mono font-bold text-slate-900">
+                          ₹{Number(slipData.basicSalary).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+
+                      {/* Custom Earnings / Allowances */}
+                      {slipData.earnings.map(earn => (
+                        <div key={earn.id} className="grid grid-cols-2 p-2 bg-white text-[11px]">
+                          <span className="text-slate-700 pl-2">↳ {earn.label}</span>
+                          <span className="text-right font-mono text-slate-800 font-semibold">
+                            +₹{Number(earn.amount).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      ))}
+
+                      {/* Gross Earnings Subtotal */}
+                      <div className="grid grid-cols-2 p-2.5 bg-slate-50 font-bold text-slate-800 text-[11px] border-t border-slate-200">
+                        <span>Total Gross Earnings</span>
+                        <span className="text-right font-mono text-emerald-800 font-bold">
+                          ₹{liveGrossEarnings.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+
+                      {/* Deductions Items */}
+                      {slipData.deductions.map(ded => (
+                        <div key={ded.id} className="grid grid-cols-2 p-2 bg-white text-rose-600 text-[11px]">
+                          <span className="pl-2">↳ {ded.label}</span>
+                          <span className="text-right font-mono font-bold">
+                            -₹{Number(ded.amount).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      ))}
+
+                      {/* Total Deductions Subtotal */}
+                      <div className="grid grid-cols-2 p-2 bg-rose-50/50 font-bold text-rose-700 text-[11px] border-t border-rose-100">
+                        <span>Total Deductions</span>
+                        <span className="text-right font-mono font-bold">
+                          -₹{liveTotalDeductions.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+
+                      {/* Net Salary Payable */}
+                      <div className="grid grid-cols-2 p-3 bg-amber-50 font-black text-sm text-slate-900 border-t-2 border-amber-300">
+                        <span>NET SALARY PAYABLE</span>
+                        <span className="text-right font-mono text-emerald-700 text-base font-black">
+                          ₹{liveNetSalary.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Remarks / Confidentiality */}
+                  {slipData.remarks && (
+                    <div className="p-2.5 bg-slate-50 rounded-lg text-[10px] text-slate-500 border border-slate-200">
+                      <strong>Note:</strong> {slipData.remarks}
+                    </div>
+                  )}
+
+                  {/* Signatures */}
+                  <div className="pt-6 flex items-center justify-between text-center text-xs text-slate-400">
+                    <div>
+                      <div className="w-32 border-b border-slate-300 mb-1 mx-auto"></div>
+                      <span className="text-[10px]">Employee Signature</span>
+                    </div>
+                    <div>
+                      <div className="w-40 border-b border-slate-300 mb-1 mx-auto"></div>
+                      <span className="text-[10px] font-medium text-slate-600">{slipData.signatoryLabel}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer Controls */}
+            <div className="flex items-center justify-between px-6 py-3.5 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
+                type="button"
                 onClick={() => setShowSlipModal(false)}
-                className="px-4 py-2 bg-slate-200 text-slate-700 font-bold rounded-xl text-xs"
+                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
               >
                 Close
               </button>
 
-              <button
-                onClick={() => window.print()}
-                className="flex items-center space-x-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs shadow-md"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Print Salary Slip</span>
-              </button>
+              <div className="flex items-center gap-2">
+                {isEditingSlip && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingSlip(false)}
+                    className="flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-sm transition cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Done Editing</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const slipEl = document.getElementById('printable-salary-slip');
+                    if (!slipEl) return;
+                    const printWin = window.open('', '_blank', 'width=900,height=1100');
+                    if (!printWin) {
+                      handlePrintSlip();
+                      return;
+                    }
+                    printWin.document.write(`
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <title>${slipData.companyName} - Payslip - ${slipData.employeeName} - ${slipData.monthYear}</title>
+                          <meta charset="utf-8" />
+                          <script src="https://cdn.tailwindcss.com"></script>
+                          <style>
+                            @page { size: A4 portrait; margin: 8mm; }
+                            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #0f172a; padding: 12px; }
+                            #printable-salary-slip { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+                          </style>
+                        </head>
+                        <body>
+                          ${slipEl.outerHTML}
+                          <script>
+                            setTimeout(() => {
+                              window.focus();
+                              window.print();
+                              window.close();
+                            }, 500);
+                          </script>
+                        </body>
+                      </html>
+                    `);
+                    printWin.document.close();
+                  }}
+                  className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-md transition cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download PDF</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePrintSlip}
+                  className="flex items-center space-x-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs shadow-md transition cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print Salary Slip</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

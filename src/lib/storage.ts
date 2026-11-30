@@ -28,6 +28,13 @@ export interface PersistentCRMStore {
   financialApprovalsList?: any[];
   clientDocumentsList?: any[];
   influencersList?: any[];
+  organizationsList?: any[];
+  activeOrganizationId?: string;
+  customerUsersList?: any[];
+  superAdminList?: any[];
+  serviceCatalogueList?: any[];
+  masterCategoriesList?: any[];
+  masterSubcategoriesList?: any[];
 }
 
 const DEFAULT_DATA_DIR = path.join(process.cwd(), 'data');

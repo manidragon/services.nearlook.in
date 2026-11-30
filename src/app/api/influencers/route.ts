@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const influencers = DataService.getInfluencers();
+    const orgId = getRequestOrgId(req);
+    const influencers = DataService.getInfluencers(orgId);
     return NextResponse.json({ success: true, data: influencers });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
     }
 
     const influencer = DataService.addInfluencer({
+      organizationId: body.organizationId || getRequestOrgId(req),
       name,
       handle: handle.startsWith('@') ? handle : `@${handle}`,
       platform: platform || 'Instagram',

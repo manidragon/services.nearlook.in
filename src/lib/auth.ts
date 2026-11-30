@@ -1,4 +1,4 @@
-import { StaffMember, StaffRole } from './types';
+import { StaffMember, StaffRole, CustomerUser } from './types';
 
 export interface ModulePermission {
   key: string;
@@ -9,7 +9,7 @@ export interface ModulePermission {
 
 export const ALL_MODULE_KEYS: ModulePermission[] = [
   { key: 'DASHBOARD', label: 'Executive Dashboard', description: 'Overview, KPI stats & revenue', path: '/' },
-  { key: 'PROJECTS', label: 'Client Projects & IT Ops', description: 'Projects, milestones, SOW & financials', path: '/projects' },
+  { key: 'PROJECTS', label: 'Client Projects & Bookings', description: 'Projects, milestones, scope & financials', path: '/projects' },
   { key: 'TASKS', label: 'Tasks & Milestones', description: 'Task board, issue tracking & status sync', path: '/tasks' },
   { key: 'WORKFLOW_CALENDAR', label: 'Task & Milestone Workflow Calendar', description: 'Task deadlines, per-user sync & proof uploads', path: '/workflow-calendar' },
   { key: 'CALENDAR', label: 'Appointments & Meetings', description: 'Client meetings & video consultations', path: '/calendar' },
@@ -17,7 +17,7 @@ export const ALL_MODULE_KEYS: ModulePermission[] = [
   { key: 'LEADS', label: 'Leads & Dynamic Pipeline', description: 'Lead tracking, deal value & stages', path: '/leads' },
   { key: 'QUOTATIONS', label: 'Client Quotations', description: 'Proposals, scope & negotiations', path: '/quotations' },
   { key: 'BILLING', label: 'Client Billing & Master Invoices', description: 'Invoices, milestones & payment receipts', path: '/billing' },
-  { key: 'INVENTORY', label: 'Materials & IT Assets Inventory', description: 'Hardware assets, licenses & stock', path: '/inventory' },
+  { key: 'INVENTORY', label: 'Materials & Assets Inventory', description: 'Equipment assets, supplies & stock', path: '/inventory' },
   { key: 'VENDORS', label: 'Vendor & Influencer Payables', description: 'Vendor invoices & disbursements', path: '/vendors' },
   { key: 'OFFICE', label: 'Office Expenses & Staff Payouts', description: 'Operational expenses & payroll', path: '/office' },
   { key: 'ACCOUNTS', label: 'Double-Entry Accounting Tally', description: 'Ledgers, Daybook & balance sheet', path: '/accounts' },
@@ -34,6 +34,7 @@ export const ALL_MODULE_KEY_STRINGS = ALL_MODULE_KEYS.map(m => m.key);
 export const DEMO_PROFILES: StaffMember[] = [
   {
     id: 'staff-1',
+    organizationId: 'org-nearlook-01',
     userId: 'STF-101',
     password: 'Arun#Owner2026!',
     name: 'Arun',
@@ -58,6 +59,7 @@ export const DEMO_PROFILES: StaffMember[] = [
   },
   {
     id: 'staff-acc',
+    organizationId: 'org-nearlook-01',
     userId: 'STF-102',
     password: 'Michael#Acc2026!',
     name: 'Michael Patel',
@@ -82,6 +84,7 @@ export const DEMO_PROFILES: StaffMember[] = [
   },
   {
     id: 'staff-3',
+    organizationId: 'org-nearlook-01',
     userId: 'STF-103',
     password: 'David#Dev2026!',
     name: 'David Chen',
@@ -106,6 +109,7 @@ export const DEMO_PROFILES: StaffMember[] = [
   },
   {
     id: 'staff-4',
+    organizationId: 'org-nearlook-01',
     userId: 'STF-104',
     password: 'Priya#Mkt2026!',
     name: 'Priya Sharma',
@@ -130,6 +134,7 @@ export const DEMO_PROFILES: StaffMember[] = [
   },
   {
     id: 'staff-rahul',
+    organizationId: 'org-nearlook-01',
     userId: 'STF-108',
     password: 'Rahul#Dev2026!',
     name: 'Rahul Sen',
@@ -154,6 +159,7 @@ export const DEMO_PROFILES: StaffMember[] = [
   },
   {
     id: 'staff-vikram',
+    organizationId: 'org-nearlook-01',
     userId: 'STF-109',
     password: 'Vikram#Ops2026!',
     name: 'Vikram Malhotra',
@@ -231,3 +237,38 @@ export const RBAC = {
     return role === 'DEVELOPER' || role === 'FIELD_STAFF' || role === 'DESIGNER' || role === 'CONTENT_WRITER';
   }
 };
+
+export const DEMO_CUSTOMERS: CustomerUser[] = [
+  {
+    id: 'cust-101',
+    name: 'Priya Sharma',
+    email: 'priya.sharma@example.com',
+    phone: '+919087654321',
+    password: 'Customer#2026!',
+    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+    status: 'ACTIVE',
+    walletBalance: 2500,
+    bookingsCount: 3,
+    addresses: [
+      { id: 'addr-1', label: 'Home', street: 'Flat 402, Green Palms, Indiranagar', city: 'Bengaluru', pincode: '560038', isDefault: true }
+    ],
+    createdAt: '2026-02-10T00:00:00Z',
+    updatedAt: '2026-11-26T00:00:00Z'
+  },
+  {
+    id: 'cust-102',
+    name: 'Karthik Raja',
+    email: 'karthik.raja@example.com',
+    phone: '+918056694739',
+    password: 'Customer#2026!',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+    status: 'ACTIVE',
+    walletBalance: 1200,
+    bookingsCount: 2,
+    addresses: [
+      { id: 'addr-2', label: 'Office', street: 'Suite 201, Alpha Towers, Guindy', city: 'Chennai', pincode: '600032', isDefault: true }
+    ],
+    createdAt: '2026-03-01T00:00:00Z',
+    updatedAt: '2026-11-26T00:00:00Z'
+  }
+];

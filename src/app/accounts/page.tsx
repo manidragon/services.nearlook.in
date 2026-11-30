@@ -31,6 +31,7 @@ import {
   Percent
 } from 'lucide-react';
 import { AccountHead, JournalVoucher, JournalLine } from '@/lib/types';
+import { useAuth } from '@/lib/AuthContext';
 
 interface CorporateLoanRecord {
   id: string;
@@ -45,6 +46,7 @@ interface CorporateLoanRecord {
 }
 
 export default function AccountsPage() {
+  const { activeOrganization, currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'daybook' | 'coa' | 'ledger' | 'trialBalance' | 'loans'>('daybook');
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -113,7 +115,12 @@ export default function AccountsPage() {
     else setLoading(true);
 
     try {
-      const res = await fetch('/api/accounts');
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
+      const res = await fetch(`/api/accounts${query}`, { headers: reqHeaders });
       const data = await res.json();
       if (data.success) {
         setCOA(data.coa || []);

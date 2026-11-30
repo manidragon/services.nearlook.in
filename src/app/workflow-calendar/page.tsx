@@ -2,19 +2,19 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Calendar as CalendarIcon, 
-  CalendarDays, 
-  ChevronLeft, 
-  ChevronRight, 
-  CheckSquare, 
-  Upload, 
-  Send, 
-  CheckCircle2, 
-  Clock, 
-  Filter, 
-  Users, 
-  FolderKanban, 
+import {
+  Calendar as CalendarIcon,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CheckSquare,
+  Upload,
+  Send,
+  CheckCircle2,
+  Clock,
+  Filter,
+  Users,
+  FolderKanban,
   ExternalLink,
   Plus,
   X,
@@ -23,16 +23,18 @@ import {
   MessageSquare,
   FastForward,
   ArrowRight,
-  FileText
+  FileText,
+  Video
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { Task, Project, StaffMember, TaskProofFile, TaskNote } from '@/lib/types';
+import { Task, Project, StaffMember, TaskProofFile, TaskNote, Appointment } from '@/lib/types';
 
 export default function WorkflowCalendarPage() {
-  const { currentStaff, allProfiles, isOwnerOrAdmin } = useAuth();
+  const { currentStaff, allProfiles, isOwnerOrAdmin, activeOrganization } = useAuth();
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState<string | null>(null);
 
@@ -79,9 +81,15 @@ export default function WorkflowCalendarPage() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [tasksRes, projectsRes] = await Promise.all([
-        fetch('/api/tasks').then(r => r.json()),
-        fetch('/api/projects').then(r => r.json())
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
+      const [tasksRes, projectsRes, aptsRes] = await Promise.all([
+        fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/calendar${query}`, { headers: reqHeaders }).then(r => r.json())
       ]);
 
       if (tasksRes.success) {
@@ -89,6 +97,9 @@ export default function WorkflowCalendarPage() {
       }
       if (projectsRes.success) {
         setProjects(projectsRes.data || []);
+      }
+      if (aptsRes.success) {
+        setAppointments(aptsRes.data || []);
       }
     } catch (e) {
       console.error(e);
@@ -250,7 +261,7 @@ export default function WorkflowCalendarPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           staff: currentStaff,
-          completionNotes: 'Campaign & sprint milestone deliverable verified and closed.'
+          completionNotes: 'Service milestone deliverable verified and closed.'
         })
       });
       const data = await res.json();
@@ -395,21 +406,20 @@ export default function WorkflowCalendarPage() {
             const dayNum = i + 1;
             const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
             const dayTasks = filteredTasks.filter(t => t.dueDate === dateStr);
+            const dayApts = appointments.filter(a => a.date === dateStr);
             const isToday = dayNum === 18 && month === 10; // 18 Nov 2026
 
             return (
               <div
                 key={`day-${dayNum}`}
                 onClick={() => setSelectedDateStr(dateStr)}
-                className={`min-h-[120px] p-2.5 transition flex flex-col justify-between cursor-pointer group hover:bg-amber-50/30 ${
-                  isToday ? 'bg-amber-50/40' : 'bg-white'
-                }`}
+                className={`min-h-[120px] p-2.5 transition flex flex-col justify-between cursor-pointer group hover:bg-amber-50/30 ${isToday ? 'bg-amber-50/40' : 'bg-white'
+                  }`}
               >
                 {/* Date Header */}
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-black font-mono px-2 py-0.5 rounded-lg ${
-                    isToday ? 'bg-amber-500 text-slate-950 font-black shadow-sm' : 'text-slate-700'
-                  }`}>
+                  <span className={`text-xs font-black font-mono px-2 py-0.5 rounded-lg ${isToday ? 'bg-amber-500 text-slate-950 font-black shadow-sm' : 'text-slate-700'
+                    }`}>
                     {dayNum}
                   </span>
 
@@ -420,16 +430,24 @@ export default function WorkflowCalendarPage() {
                   )}
                 </div>
 
-                {/* Day Tasks Badges */}
+                {/* Day Tasks & Appointments Badges */}
                 <div className="space-y-1 my-1 overflow-hidden">
-                  {dayTasks.slice(0, 2).map((t) => (
+                  {dayApts.slice(0, 1).map((a) => (
+                    <div
+                      key={a.id}
+                      className="text-[10px] px-2 py-0.5 rounded-lg font-bold truncate border bg-orange-50 text-orange-800 border-orange-200 flex items-center gap-1"
+                    >
+                      <Video className="w-2.5 h-2.5 text-orange-600 shrink-0" />
+                      <span className="truncate">{a.title} ({a.startTime})</span>
+                    </div>
+                  ))}
+                  {dayTasks.slice(0, dayApts.length > 0 ? 1 : 2).map((t) => (
                     <div
                       key={t.id}
-                      className={`text-[10px] px-2 py-1 rounded-lg font-bold truncate border flex items-center justify-between ${
-                        t.status === 'COMPLETED'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 line-through'
-                          : 'bg-slate-50 text-slate-800 border-slate-200'
-                      }`}
+                      className={`text-[10px] px-2 py-1 rounded-lg font-bold truncate border flex items-center justify-between ${t.status === 'COMPLETED'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 line-through'
+                        : 'bg-slate-50 text-slate-800 border-slate-200'
+                        }`}
                     >
                       <span className="truncate">{t.title}</span>
                       {t.proofFiles && t.proofFiles.length > 0 && (
@@ -471,6 +489,32 @@ export default function WorkflowCalendarPage() {
             </div>
 
             <div className="p-6 overflow-y-auto flex-1 space-y-3 text-xs">
+              {/* Scheduled Meetings on selected date (Phase 15) */}
+              {appointments.filter(a => a.date === selectedDateStr).length > 0 && (
+                <div className="space-y-2 mb-4">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Scheduled Appointments & Meetings:</span>
+                  {appointments.filter(a => a.date === selectedDateStr).map(a => (
+                    <div key={a.id} className="p-3 bg-orange-50/80 border border-orange-200 rounded-xl space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-xs text-orange-950 flex items-center gap-1.5">
+                          <Video className="w-3.5 h-3.5 text-orange-600" />
+                          {a.title}
+                        </span>
+                        <span className="text-[10px] font-mono font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded">
+                          {a.startTime} - {a.endTime}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-orange-800">Host: {a.assignedStaffName || 'Team'} • {a.clientName || 'Client'}</p>
+                      {a.meetingLink && (
+                        <a href={a.meetingLink} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 underline font-semibold block mt-1">
+                          Join Meeting →
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {filteredTasks.filter(t => t.dueDate === selectedDateStr).length === 0 ? (
                 <div className="p-8 text-center text-slate-400 border border-dashed rounded-xl">
                   No project tasks scheduled for this date.
@@ -485,9 +529,8 @@ export default function WorkflowCalendarPage() {
                       <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-700 border">
                         {t.clientName || 'General Project'}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                        t.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${t.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'
+                        }`}>
                         {t.status.replace(/_/g, ' ')}
                       </span>
                     </div>
@@ -620,10 +663,10 @@ export default function WorkflowCalendarPage() {
                 {proofForm.dataUrl && (
                   <div className="mt-2.5 p-2 bg-white rounded-xl border border-amber-300 flex items-center justify-between shadow-sm">
                     <div className="flex items-center space-x-2.5">
-                      <img 
-                        src={proofForm.dataUrl} 
-                        alt="Screenshot Preview" 
-                        className="w-12 h-12 object-cover rounded-lg border border-slate-200" 
+                      <img
+                        src={proofForm.dataUrl}
+                        alt="Screenshot Preview"
+                        className="w-12 h-12 object-cover rounded-lg border border-slate-200"
                       />
                       <div>
                         <p className="font-bold text-slate-800 text-[11px] truncate max-w-[180px]">{proofForm.name || 'Screenshot'}</p>
@@ -696,9 +739,8 @@ export default function WorkflowCalendarPage() {
                   <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-700 border">
                     {detailTask.clientName || 'General Project'}
                   </span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                    detailTask.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'
-                  }`}>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${detailTask.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'
+                    }`}>
                     {detailTask.status.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -711,7 +753,7 @@ export default function WorkflowCalendarPage() {
 
             {/* Scrollable Content */}
             <div className="overflow-y-auto flex-1 p-6 space-y-5 text-xs">
-              
+
               {/* Task Metadata */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 bg-slate-50 rounded-2xl border border-slate-200 font-medium">
                 <div>
@@ -813,7 +855,7 @@ export default function WorkflowCalendarPage() {
                 <div className="space-y-2.5 max-h-48 overflow-y-auto p-1">
                   {(!detailTask.notesTrail || detailTask.notesTrail.length === 0) ? (
                     <p className="text-slate-400 italic text-center py-3 bg-slate-50 rounded-xl">
-                      No notes or doubts shared yet. Use the box below to ask questions or post sprint updates.
+                      No notes or doubts shared yet. Use the box below to ask questions or post task updates.
                     </p>
                   ) : (
                     detailTask.notesTrail.map(n => (

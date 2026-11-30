@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  Receipt, 
-  Plus, 
-  Send, 
-  AlertCircle, 
-  CheckCircle2, 
-  TrendingUp, 
-  DollarSign, 
-  FileText, 
+import {
+  Receipt,
+  Plus,
+  Send,
+  AlertCircle,
+  CheckCircle2,
+  TrendingUp,
+  DollarSign,
+  FileText,
   Printer,
   Building,
   CreditCard,
@@ -33,20 +33,23 @@ import {
   Percent,
   X
 } from 'lucide-react';
-import { 
-  Invoice, 
-  Expense, 
-  Client, 
-  InvoiceType, 
-  ExpenseCategory, 
-  Vendor, 
-  GSTType, 
+import {
+  Invoice,
+  Expense,
+  Client,
+  InvoiceType,
+  ExpenseCategory,
+  Vendor,
+  GSTType,
   Project,
   PaymentReceipt
 } from '@/lib/types';
 import { ClientPL } from '@/lib/dataService';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
+import UniversalDocumentHeader from '@/components/documents/UniversalDocumentHeader';
+import UniversalDocumentFooter from '@/components/documents/UniversalDocumentFooter';
+import { formatCurrency } from '@/lib/currency';
 
 const EXPENSE_CATEGORIES: { id: ExpenseCategory; label: string; icon: any; color: string }[] = [
   { id: 'SALARY', label: 'Staff Salaries', icon: DollarSign, color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
@@ -63,7 +66,7 @@ const EXPENSE_CATEGORIES: { id: ExpenseCategory; label: string; icon: any; color
 ];
 
 export default function FinancePage() {
-  const { currentUser, canViewFinancials } = useAuth();
+  const { currentUser, canViewFinancials, activeOrganization } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'INVOICES' | 'PAYMENTS' | 'EXPENSES' | 'VENDORS' | 'PL'>('INVOICES');
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -94,7 +97,7 @@ export default function FinancePage() {
   // Filter States
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<'ALL' | 'PAID' | 'SENT' | 'OVERDUE' | 'DRAFT'>('ALL');
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
-  
+
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<string>('ALL');
   const [expenseSearchQuery, setExpenseSearchQuery] = useState('');
 
@@ -151,14 +154,19 @@ export default function FinancePage() {
 
   const loadData = async () => {
     try {
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
       const [invRes, expRes, vendRes, projRes, plRes, cliRes, payRes] = await Promise.all([
-        fetch('/api/invoices').then(r => r.json()),
-        fetch('/api/expenses').then(r => r.json()),
-        fetch('/api/vendors').then(r => r.json()),
-        fetch('/api/projects').then(r => r.json()),
-        fetch('/api/reports/pl').then(r => r.json()),
-        fetch('/api/clients').then(r => r.json()),
-        fetch('/api/payments').then(r => r.json()),
+        fetch(`/api/invoices${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/expenses${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/vendors${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/reports/pl${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/clients${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/payments${query}`, { headers: reqHeaders }).then(r => r.json()),
       ]);
 
       if (invRes.success) setInvoices(invRes.data);
@@ -677,11 +685,10 @@ export default function FinancePage() {
       <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto">
         <button
           onClick={() => setActiveTab('INVOICES')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'INVOICES'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
-              : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
-          }`}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'INVOICES'
+            ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
+            : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
+            }`}
         >
           <FileText className="w-3.5 h-3.5" />
           <span>Sequential Invoicing ({invoices.length})</span>
@@ -689,11 +696,10 @@ export default function FinancePage() {
 
         <button
           onClick={() => setActiveTab('PAYMENTS')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'PAYMENTS'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
-              : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
-          }`}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'PAYMENTS'
+            ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
+            : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
+            }`}
         >
           <CreditCard className="w-3.5 h-3.5" />
           <span>Client Dues & Split Receipts ({receipts.length})</span>
@@ -701,11 +707,10 @@ export default function FinancePage() {
 
         <button
           onClick={() => setActiveTab('EXPENSES')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'EXPENSES'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
-              : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
-          }`}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'EXPENSES'
+            ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
+            : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
+            }`}
         >
           <Receipt className="w-3.5 h-3.5" />
           <span>Office Expenses & Bills ({expenses.length})</span>
@@ -713,11 +718,10 @@ export default function FinancePage() {
 
         <button
           onClick={() => setActiveTab('VENDORS')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'VENDORS'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
-              : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
-          }`}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'VENDORS'
+            ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
+            : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
+            }`}
         >
           <Building className="w-3.5 h-3.5" />
           <span>Vendor Management ({vendors.length})</span>
@@ -725,11 +729,10 @@ export default function FinancePage() {
 
         <button
           onClick={() => setActiveTab('PL')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'PL'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
-              : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
-          }`}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'PL'
+            ? 'bg-orange-600 text-white shadow-md shadow-orange-600/25'
+            : 'text-slate-600 hover:bg-orange-50 hover:text-orange-600'
+            }`}
         >
           <TrendingUp className="w-3.5 h-3.5" />
           <span>Client P&L Breakdown</span>
@@ -800,7 +803,7 @@ export default function FinancePage() {
                 <span className="font-mono font-bold text-orange-600">₹{totalCollected.toLocaleString('en-IN')} / ₹{totalInvoiced.toLocaleString('en-IN')}</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                <div 
+                <div
                   className="bg-gradient-to-r from-orange-500 to-emerald-500 h-2.5 rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, collectionRate)}%` }}
                 />
@@ -826,16 +829,14 @@ export default function FinancePage() {
                 <button
                   key={f.key}
                   onClick={() => setInvoiceStatusFilter(f.key as any)}
-                  className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    invoiceStatusFilter === f.key
-                      ? 'bg-orange-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
+                  className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${invoiceStatusFilter === f.key
+                    ? 'bg-orange-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
                 >
                   <span>{f.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    invoiceStatusFilter === f.key ? 'bg-orange-700/80 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${invoiceStatusFilter === f.key ? 'bg-orange-700/80 text-white' : 'bg-slate-200 text-slate-700'
+                    }`}>
                     {f.count}
                   </span>
                 </button>
@@ -920,13 +921,12 @@ export default function FinancePage() {
                             ₹{inv.totalAmount.toLocaleString('en-IN')}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              inv.status === 'PAID'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : isOverdue
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${inv.status === 'PAID'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : isOverdue
                                 ? 'bg-rose-50 text-rose-700 border border-rose-200 animate-pulse'
                                 : 'bg-amber-50 text-amber-700 border border-amber-200'
-                            }`}>
+                              }`}>
                               {isOverdue ? 'OVERDUE' : inv.status}
                             </span>
                           </td>
@@ -1162,13 +1162,12 @@ export default function FinancePage() {
                             )}
                           </td>
                           <td className="py-3.5 px-4 text-center">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              isFullySettled
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                : due.status === 'PENDING_ADVANCE'
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isFullySettled
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              : due.status === 'PENDING_ADVANCE'
                                 ? 'bg-amber-100 text-amber-800 border border-amber-200'
                                 : 'bg-blue-100 text-blue-800 border border-blue-200'
-                            }`}>
+                              }`}>
                               {isFullySettled ? 'COMPLETED (PAID)' : due.status}
                             </span>
                           </td>
@@ -1314,7 +1313,7 @@ export default function FinancePage() {
                             {/* WhatsApp Share */}
                             <button
                               onClick={() => {
-                                const balText = rcp.remainingBalanceDue !== undefined 
+                                const balText = rcp.remainingBalanceDue !== undefined
                                   ? (rcp.remainingBalanceDue <= 0 ? 'Full Settlement (₹0 due)' : `₹${rcp.remainingBalanceDue.toLocaleString('en-IN')}`)
                                   : 'Contact accounts';
                                 const msg = `💳 *Payment Receipt ${rcp.receiptNumber}*\n\nHello ${rcp.clientName},\nWe acknowledge receipt of *₹${rcp.amount.toLocaleString('en-IN')}* for [${rcp.milestoneLabel}].\n\n*Remaining Balance Due:* ${balText}\n${rcp.autoInvoiceGenerated ? `🎉 Official Tax Invoice ${rcp.invoiceNumber} generated!` : 'Official tax invoice will be generated upon 100% full settlement.'}\n\n- Nearlook Agency Accounts Desk`;
@@ -1408,11 +1407,10 @@ export default function FinancePage() {
               </span>
               <button
                 onClick={() => setExpenseCategoryFilter('ALL')}
-                className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all ${
-                  expenseCategoryFilter === 'ALL'
-                    ? 'bg-orange-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all ${expenseCategoryFilter === 'ALL'
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
               >
                 All ({expenses.length})
               </button>
@@ -1423,16 +1421,14 @@ export default function FinancePage() {
                   <button
                     key={c.id}
                     onClick={() => setExpenseCategoryFilter(c.id)}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                      expenseCategoryFilter === c.id
-                        ? 'bg-orange-600 text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                    className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${expenseCategoryFilter === c.id
+                      ? 'bg-orange-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
                   >
                     <span>{c.label}</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                      expenseCategoryFilter === c.id ? 'bg-orange-700/80 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${expenseCategoryFilter === c.id ? 'bg-orange-700/80 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}>
                       {count}
                     </span>
                   </button>
@@ -1608,16 +1604,14 @@ export default function FinancePage() {
                 <button
                   key={f.key}
                   onClick={() => setVendorStatusFilter(f.key as any)}
-                  className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-                    vendorStatusFilter === f.key
-                      ? 'bg-orange-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
+                  className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${vendorStatusFilter === f.key
+                    ? 'bg-orange-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
                 >
                   <span>{f.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    vendorStatusFilter === f.key ? 'bg-orange-700/80 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${vendorStatusFilter === f.key ? 'bg-orange-700/80 text-white' : 'bg-slate-200 text-slate-700'
+                    }`}>
                     {f.count}
                   </span>
                 </button>
@@ -1782,13 +1776,12 @@ export default function FinancePage() {
                       ₹{client.netProfit.toLocaleString('en-IN')}
                     </td>
                     <td className="py-3.5 px-4 text-center font-bold">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold ${
-                        client.profitMarginPercent >= 70
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : client.profitMarginPercent >= 40
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold ${client.profitMarginPercent >= 70
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : client.profitMarginPercent >= 40
                           ? 'bg-blue-100 text-blue-800'
                           : 'bg-amber-100 text-amber-800'
-                      }`}>
+                        }`}>
                         {client.profitMarginPercent}%
                       </span>
                     </td>
@@ -2229,33 +2222,30 @@ export default function FinancePage() {
                   <button
                     type="button"
                     onClick={() => setInvoiceForm({ ...invoiceForm, gstType: 'ADDITIONAL_18' })}
-                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${
-                      invoiceForm.gstType === 'ADDITIONAL_18'
-                        ? 'border-orange-500 bg-orange-50 text-orange-700'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
+                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${invoiceForm.gstType === 'ADDITIONAL_18'
+                      ? 'border-orange-500 bg-orange-50 text-orange-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
+                      }`}
                   >
                     +18% Additional
                   </button>
                   <button
                     type="button"
                     onClick={() => setInvoiceForm({ ...invoiceForm, gstType: 'INCLUSIVE_18' })}
-                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${
-                      invoiceForm.gstType === 'INCLUSIVE_18'
-                        ? 'border-orange-500 bg-orange-50 text-orange-700'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
+                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${invoiceForm.gstType === 'INCLUSIVE_18'
+                      ? 'border-orange-500 bg-orange-50 text-orange-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
+                      }`}
                   >
                     18% Flat Inclusive
                   </button>
                   <button
                     type="button"
                     onClick={() => setInvoiceForm({ ...invoiceForm, gstType: 'NO_GST' })}
-                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${
-                      invoiceForm.gstType === 'NO_GST'
-                        ? 'border-orange-500 bg-orange-50 text-orange-700'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
+                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${invoiceForm.gstType === 'NO_GST'
+                      ? 'border-orange-500 bg-orange-50 text-orange-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
+                      }`}
                   >
                     No GST (0%)
                   </button>
@@ -2625,46 +2615,48 @@ export default function FinancePage() {
       {/* ========================================================= */}
       {viewInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-              <div>
-                <h3 className="text-xl font-black text-slate-900">{viewInvoice.invoiceNumber}</h3>
-                <span className="text-xs text-slate-500">{viewInvoice.clientName}</span>
-              </div>
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden p-6 space-y-6 printable-document">
+            {/* Top Close Bar (no-print) */}
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 no-print">
+              <span className="text-xs font-bold text-slate-500">Official Invoice Sheet</span>
               <button onClick={() => setViewInvoice(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 text-xs">
+            {/* Dynamic Multi-Tenant Provider Header */}
+            <UniversalDocumentHeader
+              org={activeOrganization}
+              documentTitle="TAX INVOICE"
+              documentNumber={viewInvoice.invoiceNumber}
+              documentDate={viewInvoice.issueDate}
+              dueDate={viewInvoice.dueDate}
+              statusLabel={viewInvoice.status}
+              statusType={viewInvoice.status === 'PAID' ? 'success' : 'warning'}
+            />
+
+            <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-xl border border-slate-100">
               <div>
-                <span className="text-slate-400 font-bold uppercase">Billed To</span>
+                <span className="text-slate-400 font-bold uppercase text-[10px]">Billed To</span>
                 <div className="font-bold text-slate-900 mt-1">{viewInvoice.clientName}</div>
                 <div className="text-slate-500">{viewInvoice.clientPhone}</div>
                 <div className="text-slate-500">{viewInvoice.clientEmail}</div>
               </div>
               <div className="text-right">
-                <span className="text-slate-400 font-bold uppercase">Invoice Metadata</span>
-                <div className="font-semibold text-slate-800 mt-1">Issue Date: {viewInvoice.issueDate}</div>
-                <div className="font-bold text-rose-600">Due Date: {viewInvoice.dueDate}</div>
-                <div className="mt-1">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    viewInvoice.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                  }`}>
-                    Status: {viewInvoice.status}
-                  </span>
-                </div>
+                <span className="text-slate-400 font-bold uppercase text-[10px]">Payment Schedule</span>
+                <div className="font-semibold text-slate-800 mt-1">Issue: {viewInvoice.issueDate}</div>
+                <div className="font-bold text-rose-600">Due: {viewInvoice.dueDate}</div>
               </div>
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-500 uppercase">
+                <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-500 uppercase text-[10px]">
                   <tr>
-                    <th className="py-2 px-3">Description</th>
-                    <th className="py-2 px-3 text-center">Qty</th>
-                    <th className="py-2 px-3 text-right">Rate</th>
-                    <th className="py-2 px-3 text-right">Amount (₹)</th>
+                    <th className="py-2.5 px-3">Description</th>
+                    <th className="py-2.5 px-3 text-center">Qty</th>
+                    <th className="py-2.5 px-3 text-right">Rate ({activeOrganization?.currencySymbol || '₹'})</th>
+                    <th className="py-2.5 px-3 text-right">Amount ({activeOrganization?.currencySymbol || '₹'})</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -2672,8 +2664,8 @@ export default function FinancePage() {
                     <tr key={item.id}>
                       <td className="py-2 px-3 font-medium text-slate-800">{item.description}</td>
                       <td className="py-2 px-3 text-center font-mono">{item.quantity}</td>
-                      <td className="py-2 px-3 text-right font-mono">₹{item.rate.toLocaleString('en-IN')}</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold">₹{item.amount.toLocaleString('en-IN')}</td>
+                      <td className="py-2 px-3 text-right font-mono">{formatCurrency(item.rate, activeOrganization)}</td>
+                      <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">{formatCurrency(item.amount, activeOrganization)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -2681,29 +2673,36 @@ export default function FinancePage() {
             </div>
 
             <div className="border-t border-slate-200 pt-3 flex justify-end">
-              <div className="w-64 space-y-1.5 text-xs">
+              <div className="w-64 space-y-1.5 text-xs font-mono">
                 <div className="flex justify-between text-slate-600">
                   <span>Subtotal:</span>
-                  <span className="font-mono font-bold">₹{(viewInvoice.subtotal || viewInvoice.amount).toLocaleString('en-IN')}</span>
+                  <span className="font-bold text-slate-900">{formatCurrency(viewInvoice.subtotal || viewInvoice.amount, activeOrganization)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>GST Rate:</span>
+                  <span>Tax Structure:</span>
                   <span className="font-bold">{viewInvoice.gstType}</span>
                 </div>
                 {viewInvoice.taxAmount > 0 && (
                   <div className="flex justify-between text-blue-600">
-                    <span>Tax (+18%):</span>
-                    <span className="font-mono font-bold">₹{viewInvoice.taxAmount.toLocaleString('en-IN')}</span>
+                    <span>Tax ({activeOrganization?.taxLabel || 'GST'}):</span>
+                    <span className="font-bold">+{formatCurrency(viewInvoice.taxAmount, activeOrganization)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 pt-1.5">
-                  <span>Total Amount:</span>
-                  <span className="font-mono text-orange-600">₹{viewInvoice.totalAmount.toLocaleString('en-IN')}</span>
+                  <span>Grand Total:</span>
+                  <span className="text-orange-600">{formatCurrency(viewInvoice.totalAmount, activeOrganization)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            {/* Dynamic Multi-Tenant Document Footer */}
+            <UniversalDocumentFooter
+              org={activeOrganization}
+              customTerms={activeOrganization?.termsAndConditions}
+              clientName={viewInvoice.clientName}
+            />
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 no-print">
               <button
                 onClick={() => setViewInvoice(null)}
                 className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
@@ -2712,9 +2711,9 @@ export default function FinancePage() {
               </button>
               <button
                 onClick={() => window.print()}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 text-amber-400" />
                 <span>Print Invoice</span>
               </button>
             </div>
@@ -3053,7 +3052,7 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => {
-                    const balText = activeReceiptPreview.remainingBalanceDue !== undefined 
+                    const balText = activeReceiptPreview.remainingBalanceDue !== undefined
                       ? (activeReceiptPreview.remainingBalanceDue <= 0 ? 'Full Settlement (₹0 due)' : `₹${activeReceiptPreview.remainingBalanceDue.toLocaleString('en-IN')}`)
                       : 'Settled';
                     const msg = `💳 *Payment Receipt ${activeReceiptPreview.receiptNumber}*\n\nHello ${activeReceiptPreview.clientName},\nPayment of *₹${activeReceiptPreview.amount.toLocaleString('en-IN')}* for [${activeReceiptPreview.milestoneLabel}] has been received.\n\n*Remaining Balance Due:* ${balText}\n${activeReceiptPreview.autoInvoiceGenerated ? `🎉 Official Tax Invoice ${activeReceiptPreview.invoiceNumber} generated!` : 'Official tax invoice will be generated upon 100% full settlement.'}\n\n- Nearlook Agency Accounts Desk`;

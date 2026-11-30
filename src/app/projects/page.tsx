@@ -72,7 +72,7 @@ const formatLakhs = (val?: number) => {
 };
 
 export default function ProjectsPage() {
-  const { currentStaff, canViewFinancials } = useAuth();
+  const { currentStaff, canViewFinancials, activeOrganization } = useAuth();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -82,6 +82,7 @@ export default function ProjectsPage() {
   const [quotations, setQuotations] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [catalogServices, setCatalogServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Active Open Project: null = Master Directory; Project = Detailed Workspace
@@ -172,17 +173,26 @@ export default function ProjectsPage() {
   const loadData = async () => {
     console.log('[ProjectsPage] loadData started');
     try {
-      const [projRes, clientsRes, invRes, rcpRes, tasksRes, quotesRes, leadsRes, vendorsRes] = await Promise.all([
-        fetch('/api/projects').then(r => r.json()).catch(err => { console.error('proj error:', err); return { success: false, data: [] }; }),
-        fetch('/api/clients').then(r => r.json()).catch(err => { console.error('clients error:', err); return { success: false, data: [] }; }),
-        fetch('/api/invoices').then(r => r.json()).catch(err => { console.error('inv error:', err); return { success: false, data: [] }; }),
-        fetch('/api/payments').then(r => r.json()).catch(err => { console.error('payments error:', err); return { success: false, data: [] }; }),
-        fetch('/api/tasks').then(r => r.json()).catch(() => ({ success: false, data: [] })),
-        fetch('/api/quotations').then(r => r.json()).catch(() => ({ success: false, data: [] })),
-        fetch('/api/leads').then(r => r.json()).catch(() => ({ success: false, data: [] })),
-        fetch('/api/vendors').then(r => r.json()).catch(() => ({ success: false, data: [] }))
+      const orgId = activeOrganization?.id || '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+
+      const [projRes, clientsRes, invRes, rcpRes, tasksRes, quotesRes, leadsRes, vendorsRes, catalogRes] = await Promise.all([
+        fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()).catch(err => { console.error('proj error:', err); return { success: false, data: [] }; }),
+        fetch(`/api/clients${query}`, { headers: reqHeaders }).then(r => r.json()).catch(err => { console.error('clients error:', err); return { success: false, data: [] }; }),
+        fetch(`/api/invoices${query}`, { headers: reqHeaders }).then(r => r.json()).catch(err => { console.error('inv error:', err); return { success: false, data: [] }; }),
+        fetch(`/api/payments${query}`, { headers: reqHeaders }).then(r => r.json()).catch(err => { console.error('payments error:', err); return { success: false, data: [] }; }),
+        fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/quotations${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/leads${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/vendors${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/services/catalog${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] }))
       ]);
       console.log('[ProjectsPage] fetches completed, processing data');
+
+      if (catalogRes?.success && Array.isArray(catalogRes.data)) {
+        setCatalogServices(catalogRes.data);
+      }
 
       if (vendorsRes?.success && Array.isArray(vendorsRes.data)) {
         setVendors(vendorsRes.data);
@@ -411,12 +421,19 @@ export default function ProjectsPage() {
 
     setIsSavingProject(true);
     try {
+      const orgId = activeOrganization?.id || '';
+      const reqHeaders: HeadersInit = {
+        'Content-Type': 'application/json',
+        ...(orgId ? { 'x-organization-id': orgId } : {})
+      };
+
       if (editingProject) {
         const res = await fetch('/api/projects', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqHeaders,
           body: JSON.stringify({
             id: editingProject.id,
+            organizationId: orgId,
             title: formTitle,
             clientId: formClientId,
             domain: formDomain,
@@ -443,8 +460,9 @@ export default function ProjectsPage() {
       } else {
         const res = await fetch('/api/projects', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqHeaders,
           body: JSON.stringify({
+            organizationId: orgId,
             title: formTitle,
             clientId: formClientId,
             domain: formDomain,
@@ -462,7 +480,7 @@ export default function ProjectsPage() {
         });
         const data = await res.json();
         if (data.success) {
-          setToastMessage(`🚀 New IT Project "${formTitle}" created successfully!`);
+          setToastMessage(`🚀 New Project / Booking "${formTitle}" created successfully!`);
           setShowCreateModal(false);
           setFormTitle('');
           setFormClientId('');
@@ -561,18 +579,18 @@ export default function ProjectsPage() {
       `📊 *Executive IT Project Standup: ${proj.title}*\n` +
       `📌 *Code:* ${proj.code || 'PRJ-2026-001'}\n` +
       `🏢 *Client:* ${proj.clientName || 'Arun'}\n` +
-      `☁️ *Infra/Stack:* ${proj.techStack || 'Next.js 14, Node.js, AWS Cloud'}\n` +
-      `📅 *Sprint Timeline:* ${proj.startDate || '18 Nov 2026'} to ${proj.dueDate || '16 Feb 2027'}\n\n` +
+      `⚙️ *Category:* ${proj.category || 'Service Operations'}\n` +
+      `📅 *Service Timeline:* ${proj.startDate || '18 Nov 2026'} to ${proj.dueDate || '16 Feb 2027'}\n\n` +
       `💰 *Financial Health & Profitability:*\n` +
       `• Contract Total: ${formatINR(proj.totalValue)}\n` +
-      `• Approved Dev Budget: ${formatINR(proj.budget || proj.totalValue)}\n` +
+      `• Approved Budget: ${formatINR(proj.budget || proj.totalValue)}\n` +
       `• Collections Cleared: ${formatINR(totalCollected)} (In Cash: ${formatINR(cash)} | In Bank: ${formatINR(bank)})\n` +
       `• Balance Receivable: ${formatINR(proj.balanceDue)}\n` +
-      `• Cloud & Infra Costs: ${formatINR(expenses)}\n` +
+      `• Operational Costs: ${formatINR(expenses)}\n` +
       `• Realized Net Profit: ${formatINR(netProfit)} (+100% Margin)\n` +
-      `• Sprint Dev Progress: ${proj.progressPercent || 0}%\n\n` +
+      `• Service Progress: ${proj.progressPercent || 0}%\n\n` +
       `⚙️ *Status:* ${(proj.status || 'ACTIVE').replace(/_/g, ' ')}\n` +
-      `Reported by: ${currentStaff?.name || 'Managing Director'} (Nearlook / Nearlook IT Enterprise)`;
+      `Reported by: ${currentStaff?.name || 'Managing Director'} (${activeOrganization?.name || 'Customer Operations'})`;
 
     setWhatsappModal({
       isOpen: true,
@@ -583,7 +601,7 @@ export default function ProjectsPage() {
     });
   };
 
-  // WhatsApp Dispatch Helper for Client Sprint Update
+  // WhatsApp Dispatch Helper for Client Status Update
   const handleOpenClientUpdateModal = (proj: Project) => {
     const client = clients.find(c => c.id === proj.clientId);
     const phone = proj.clientPhone || client?.whatsappNumber || '+919845099887';
@@ -591,20 +609,19 @@ export default function ProjectsPage() {
 
     const message =
       `Hello ${proj.clientName || 'Client'}! 👋\n\n` +
-      `Here is the latest verified engineering sprint update for your project *${proj.title}* (${proj.code || 'PRJ-2026-001'}):\n\n` +
-      `💻 *Stack & Cloud:* ${proj.techStack || 'Next.js 14, Node.js, Cloud APIs'}\n` +
-      `📈 *Sprint Progress:* ${proj.progressPercent || 0}% Completed\n` +
+      `Here is the latest verified service operations update for your order *${proj.title}* (${proj.code || 'PRJ-2026-001'}):\n\n` +
+      `📈 *Service Progress:* ${proj.progressPercent || 0}% Completed\n` +
       `💵 *Payment Cleared:* ${formatINR(totalCollected)} of ${formatINR(proj.totalValue)}\n` +
       `📌 *Remaining Balance:* ${formatINR(proj.balanceDue)}\n` +
       `🎯 *Current Status:* ${(proj.status || 'ACTIVE').replace(/_/g, ' ')}\n\n` +
-      `Our engineering team is actively delivering milestone commits per the agreed SOW schedule. Thank you for partnering with Nearlook Mart / Nearlook!\n\n` +
+      `Our team is actively delivering milestones per the agreed schedule. Thank you for partnering with ${activeOrganization?.name || 'our team'}!\n\n` +
       `Best regards,\n` +
-      `Nearlook Mart Pvt Ltd / Nearlook Engineering Operations`;
+      `${activeOrganization?.name || 'Operations Desk'}`;
 
     setWhatsappModal({
       isOpen: true,
       type: 'CLIENT_UPDATE',
-      title: 'Share Client Sprint Update (WhatsApp)',
+      title: 'Share Client Status Update (WhatsApp)',
       phone,
       message
     });
@@ -818,7 +835,7 @@ export default function ProjectsPage() {
               className="flex items-center space-x-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-sm transition"
             >
               <Cpu className="w-3.5 h-3.5" />
-              <span>Sprint Resources / Dev Timesheets ↗</span>
+              <span>Team Timesheets & Hours ↗</span>
             </button>
 
             <button
@@ -834,7 +851,7 @@ export default function ProjectsPage() {
               className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs shadow-sm transition"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Share Client Sprint Update (WhatsApp)</span>
+              <span>Share Client Status Update (WhatsApp)</span>
             </button>
 
             <span className="bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold px-3 py-1 rounded-full text-xs shadow-sm">
@@ -962,7 +979,7 @@ export default function ProjectsPage() {
               : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
               }`}
           >
-            <span>Sprint Tasks & Milestones</span>
+            <span>Work Tasks & Milestones</span>
             <span className="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full">
               {projectTasks.length}
             </span>
@@ -1001,7 +1018,7 @@ export default function ProjectsPage() {
               : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
               }`}
           >
-            <span>Architecture & SOW Documents</span>
+            <span>Scope & Order Documents</span>
             <span className="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
           </button>
 
@@ -1010,7 +1027,7 @@ export default function ProjectsPage() {
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap flex items-center space-x-1.5 text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300`}
           >
             <Cpu className="w-3.5 h-3.5" />
-            <span>Developer Timesheets (0) ↗</span>
+            <span>Team Timesheets (0) ↗</span>
           </button>
         </div>
 
@@ -1248,7 +1265,7 @@ export default function ProjectsPage() {
                     <div className="flex items-center space-x-2">
                       <CheckCircle2 className="w-4 h-4 text-blue-500" />
                       <h4 className="font-extrabold text-sm text-slate-900">
-                        Sprint Tasks & Engineering Checklist
+                        Work Tasks & Operations Checklist
                       </h4>
                     </div>
                     <button
@@ -1300,12 +1317,12 @@ export default function ProjectsPage() {
             {activeTab === 'SOW' && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <h3 className="font-extrabold text-base text-slate-900">Statement of Work (SOW) Deliverables</h3>
+                  <h3 className="font-extrabold text-base text-slate-900">Scope & Deliverables / Milestones</h3>
                   <button
                     onClick={() => setShowAddDeliverableModal(true)}
                     className="text-xs font-bold px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl transition"
                   >
-                    + Add SOW Milestone
+                    + Add Milestone / Deliverable
                   </button>
                 </div>
                 <div className="space-y-3">
@@ -1333,16 +1350,16 @@ export default function ProjectsPage() {
             {activeTab === 'TASKS' && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <h3 className="font-extrabold text-base text-slate-900">Engineering Sprint Tasks & Issue Backlog</h3>
+                  <h3 className="font-extrabold text-base text-slate-900">Operational Tasks & Deliverables</h3>
                   <button
                     onClick={() => setShowAddTaskModal(true)}
                     className="text-xs font-bold px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl transition"
                   >
-                    + New Sprint Task
+                    + New Task
                   </button>
                 </div>
                 {projectTasks.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">No tasks created yet. Click "+ New Sprint Task" to schedule.</p>
+                  <p className="text-xs text-slate-400 italic">No tasks created yet. Click "+ New Task" to schedule.</p>
                 ) : (
                   <div className="space-y-2">
                     {projectTasks.map((t) => (
@@ -1490,9 +1507,8 @@ export default function ProjectsPage() {
                                   {formatINR(v.balanceDue)}
                                 </td>
                                 <td className="py-2.5 px-3 text-center">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                                    isSettled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                                  }`}>
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isSettled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                                    }`}>
                                     {isSettled ? 'SETTLED' : 'DUE'}
                                   </span>
                                 </td>
@@ -1519,11 +1535,11 @@ export default function ProjectsPage() {
             {activeTab === 'SPRINT' && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <h3 className="font-extrabold text-base text-slate-900">Developer Timesheets & Sprint Capacity</h3>
-                  <span className="text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-bold">Active Sprint</span>
+                  <h3 className="font-extrabold text-base text-slate-900">Team Timesheets & Work Capacity</h3>
+                  <span className="text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-bold">Active Schedule</span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Specialist hours, commit history, pull request status, and developer timesheets for {openProject.title}.
+                  Specialist hours, operational logs, and team timesheets for {openProject.title}.
                 </p>
               </div>
             )}
@@ -1532,10 +1548,10 @@ export default function ProjectsPage() {
             {activeTab === 'DOCS' && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <h3 className="font-extrabold text-base text-slate-900">Architecture Specs & GitHub Repositories</h3>
+                  <h3 className="font-extrabold text-base text-slate-900">Scope Specifications & Documents</h3>
                 </div>
                 <p className="text-xs text-slate-500">
-                  SRS documents, OpenAPI schemas, Figma wireframes, CI/CD pipeline configs, and cloud hosting credentials.
+                  Statement of work, service packages, client agreements, and operational guidelines.
                 </p>
               </div>
             )}
@@ -1560,12 +1576,12 @@ export default function ProjectsPage() {
                 <div className="flex items-center justify-between text-xs font-bold text-amber-900 mb-2">
                   <span className="flex items-center gap-1 uppercase tracking-wider text-[10px] text-amber-800">
                     <Cpu className="w-3.5 h-3.5" />
-                    DEVELOPER & DESIGN WORKFORCE
+                    ASSIGNED SERVICE WORKFORCE
                   </span>
-                  <span className="text-slate-400 text-[10px]">0 Active Engineers</span>
+                  <span className="text-slate-400 text-[10px]">0 Active Specialists</span>
                 </div>
                 <p className="text-xs text-slate-400 italic bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-                  No developer timesheets or commits logged for this sprint yet.
+                  No team timesheets logged for this order yet.
                 </p>
               </div>
 
@@ -1575,7 +1591,7 @@ export default function ProjectsPage() {
                 className="w-full py-2.5 px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5 shadow-sm transition mb-5"
               >
                 <Cpu className="w-3.5 h-3.5" />
-                <span>View Sprint Allocations & Dev Timesheets →</span>
+                <span>View Team Timesheets & Hours →</span>
               </button>
 
               {/* Sub-section: Cloud & Software Vendors */}
@@ -1787,7 +1803,7 @@ export default function ProjectsPage() {
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-                <h3 className="font-black text-base text-slate-900">Add Sprint Task & Calendar Sync</h3>
+                <h3 className="font-black text-base text-slate-900">Add Service Task & Calendar Sync</h3>
                 <button
                   onClick={() => setShowAddTaskModal(false)}
                   className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
@@ -1799,11 +1815,11 @@ export default function ProjectsPage() {
               <form onSubmit={handleAddTask} className="flex flex-col flex-1 min-h-0 overflow-hidden">
                 <div className="overflow-y-auto flex-1 p-6 space-y-3.5 text-xs">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Sprint Task Title *</label>
+                    <label className="block font-bold text-slate-700 mb-1">Task Title *</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Implement webhook listener for WhatsApp conversational agent"
+                      placeholder="e.g. Prepare service package, inspect deliverables or execute scheduled milestone"
                       value={taskForm.title}
                       onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -1836,7 +1852,7 @@ export default function ProjectsPage() {
                   </div>
 
                   <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900">
-                    📅 This sprint task will automatically appear on your Google-style Calendar checklist!
+                    📅 This task will automatically appear on your Calendar checklist!
                   </div>
                 </div>
 
@@ -1952,11 +1968,11 @@ export default function ProjectsPage() {
               Software & IT Projects
             </h1>
             <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300">
-              IT Enterprise
+              {activeOrganization?.category ? activeOrganization.category.replace(/_/g, ' ') : 'Enterprise'}
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Master directory of client software delivery contracts, SaaS engineering, cloud infrastructure budgets, and sprint milestones.
+            Master directory of client service orders, milestone deliverables, operational budgets, and project schedules.
           </p>
         </div>
 
@@ -2200,7 +2216,7 @@ export default function ProjectsPage() {
                     <button
                       onClick={() => handleOpenClientUpdateModal(proj)}
                       className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold flex items-center space-x-1 transition"
-                      title="Send Sprint Update to Client"
+                      title="Send Status Update to Client"
                     >
                       <Send className="w-3 h-3 text-teal-600" />
                       <span>Client</span>
@@ -2335,7 +2351,7 @@ export default function ProjectsPage() {
           <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
               <h3 className="font-black text-lg text-slate-900">
-                {editingProject ? 'Edit Client Project' : 'New Client Project'}
+                {editingProject ? 'Edit Client Project / Service Booking' : 'New Client Project / Service Booking'}
               </h3>
               <button
                 onClick={() => {
@@ -2385,11 +2401,11 @@ export default function ProjectsPage() {
                   </div>
                 )}
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Project Title *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Service / Package Title *</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Arun - AI Automation & Enterprise Web Platform"
+                    placeholder={activeOrganization?.category === 'SALONSPA' ? 'e.g. Bridal Glow & Full Wellness Spa Package' : 'e.g. Client Service Package & Deliverables'}
                     value={formTitle}
                     onChange={(e) => setFormTitle(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -2413,11 +2429,11 @@ export default function ProjectsPage() {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Cloud Hosting / Location *</label>
+                    <label className="block font-bold text-slate-700 mb-1">Service Location / Branch *</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Bangalore / AWS Cloud"
+                      placeholder="e.g. Main Branch, In-Store, or Client Site"
                       value={formLocation}
                       onChange={(e) => setFormLocation(e.target.value)}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -2427,14 +2443,28 @@ export default function ProjectsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Category / Domain *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. AI & FULL-STACK WEB / SAAS PLATFORM"
-                      value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
+                    <label className="block font-bold text-slate-700 mb-1">Service Category / Offering *</label>
+                    {catalogServices.length > 0 ? (
+                      <select
+                        value={formCategory}
+                        onChange={(e) => setFormCategory(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      >
+                        <option value="">-- Select from Service Catalog --</option>
+                        {catalogServices.map(svc => (
+                          <option key={svc.id} value={svc.name}>{svc.name} ({svc.category || 'Service'})</option>
+                        ))}
+                        <option value="CUSTOM">Custom Service Offering...</option>
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder={activeOrganization?.category === 'SALONSPA' ? 'e.g. Hair Care & Styling / Spa Therapy' : 'e.g. Service Package / Deliverable'}
+                        value={formCategory}
+                        onChange={(e) => setFormCategory(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -2455,10 +2485,10 @@ export default function ProjectsPage() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Tech Stack & Infrastructure</label>
+                  <label className="block font-bold text-slate-700 mb-1">Service Package Specifications / Tools & Consumables</label>
                   <input
                     type="text"
-                    placeholder="e.g. Next.js 14, Node.js, PostgreSQL, OpenAI API, Redis"
+                    placeholder={activeOrganization?.category === 'SALONSPA' ? 'e.g. Deluxe Spa Kit, Organic Oils, Keratin Pack, Facial Serums' : 'e.g. Standard Package Deliverables, Equipment / Tools Used'}
                     value={formTechStack}
                     onChange={(e) => setFormTechStack(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -2467,7 +2497,7 @@ export default function ProjectsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Total SOW Contract Value (₹ INR) *</label>
+                    <label className="block font-bold text-slate-700 mb-1">Estimated Value / Total Contract (₹ INR) *</label>
                     <input
                       type="number"
                       required
@@ -2503,7 +2533,7 @@ export default function ProjectsPage() {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Target Production Go-Live</label>
+                    <label className="block font-bold text-slate-700 mb-1">Completion / Target Date</label>
                     <input
                       type="text"
                       placeholder="e.g. 16 Feb 2027"
@@ -2515,10 +2545,10 @@ export default function ProjectsPage() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Statement of Work (SOW) Scope & Architecture</label>
+                  <label className="block font-bold text-slate-700 mb-1">Scope of Service / Deliverables & Notes</label>
                   <textarea
                     rows={3}
-                    placeholder="System requirements, cloud microservices, API integrations, deliverable milestones..."
+                    placeholder="Key deliverables, package specifications, customer preferences, milestones..."
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"

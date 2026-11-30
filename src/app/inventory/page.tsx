@@ -2,23 +2,23 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Boxes, 
-  Plus, 
-  Search, 
-  Laptop, 
-  Tv, 
-  Key, 
-  Cloud, 
-  Sparkles, 
-  Eye, 
-  Edit2, 
-  Trash2, 
-  CheckCircle2, 
-  Clock, 
-  AlertTriangle, 
-  X, 
-  Check, 
+import {
+  Boxes,
+  Plus,
+  Search,
+  Laptop,
+  Tv,
+  Key,
+  Cloud,
+  Sparkles,
+  Eye,
+  Edit2,
+  Trash2,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  X,
+  Check,
   ExternalLink,
   ShieldCheck,
   Building,
@@ -36,7 +36,7 @@ const formatINR = (val?: number) => {
 };
 
 export default function InventoryPage() {
-  const { currentStaff, canViewFinancials } = useAuth();
+  const { currentStaff, canViewFinancials, activeOrganization } = useAuth();
 
   const [items, setItems] = useState<ITInventoryItem[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -62,7 +62,7 @@ export default function InventoryPage() {
   const [formTotalQty, setFormTotalQty] = useState('1');
   const [formAvailQty, setFormAvailQty] = useState('0');
   const [formAssignedStaffId, setFormAssignedStaffId] = useState('');
-  const [formVendorName, setFormVendorName] = useState('Dell Enterprise Hardware India');
+  const [formVendorName, setFormVendorName] = useState('Authorized Wholesale Supplier');
   const [formPurchaseValue, setFormPurchaseValue] = useState('');
   const [formPurchaseDate, setFormPurchaseDate] = useState(new Date().toISOString().split('T')[0]);
   const [formWarrantyExpiry, setFormWarrantyExpiry] = useState('');
@@ -71,9 +71,13 @@ export default function InventoryPage() {
 
   const loadData = async () => {
     try {
+      const orgId = activeOrganization?.id || '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+
       const [invRes, staffRes] = await Promise.all([
-        fetch('/api/inventory').then(r => r.json()),
-        fetch('/api/staff').then(r => r.json())
+        fetch(`/api/inventory${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/staff${query}`, { headers: reqHeaders }).then(r => r.json())
       ]);
 
       if (invRes.success) setItems(invRes.data);
@@ -140,12 +144,19 @@ export default function InventoryPage() {
     const assignedStaff = staff.find(s => s.id === formAssignedStaffId);
 
     try {
+      const orgId = activeOrganization?.id || '';
+      const reqHeaders: HeadersInit = {
+        'Content-Type': 'application/json',
+        ...(orgId ? { 'x-organization-id': orgId } : {})
+      };
+
       if (editingItem) {
         const res = await fetch('/api/inventory', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqHeaders,
           body: JSON.stringify({
             id: editingItem.id,
+            organizationId: orgId,
             name: formName,
             itemCode: formItemCode,
             category: formCategory,
@@ -164,7 +175,7 @@ export default function InventoryPage() {
         });
         const data = await res.json();
         if (data.success) {
-          setToastMessage(`✅ IT Asset "${formName}" updated.`);
+          setToastMessage(`✅ Material / Item "${formName}" updated.`);
           setEditingItem(null);
           loadData();
           window.dispatchEvent(new Event('crm-data-updated'));
@@ -172,8 +183,9 @@ export default function InventoryPage() {
       } else {
         const res = await fetch('/api/inventory', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqHeaders,
           body: JSON.stringify({
+            organizationId: orgId,
             name: formName,
             itemCode: formItemCode,
             category: formCategory,
@@ -192,7 +204,7 @@ export default function InventoryPage() {
         });
         const data = await res.json();
         if (data.success) {
-          setToastMessage(`✅ Added "${formName}" to IT inventory.`);
+          setToastMessage(`✅ Added "${formName}" to inventory.`);
           setShowCreateModal(false);
           loadData();
           window.dispatchEvent(new Event('crm-data-updated'));
@@ -201,7 +213,7 @@ export default function InventoryPage() {
       setTimeout(() => setToastMessage(null), 4000);
     } catch (err) {
       console.error(err);
-      alert('Failed to save IT inventory item');
+      alert('Failed to save inventory item');
     }
   };
 
@@ -226,7 +238,7 @@ export default function InventoryPage() {
 
   // Filter items
   const filtered = items.filter(item => {
-    const matchesSearch = 
+    const matchesSearch =
       item.name.toLowerCase().includes(search.toLowerCase()) ||
       item.itemCode.toLowerCase().includes(search.toLowerCase()) ||
       (item.assignedStaffName && item.assignedStaffName.toLowerCase().includes(search.toLowerCase())) ||
@@ -269,7 +281,7 @@ export default function InventoryPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
         <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-sm text-slate-500 font-medium">Loading IT Office Materials & Assets...</p>
+        <p className="text-sm text-slate-500 font-medium">Loading Materials & Inventory Assets...</p>
       </div>
     );
   }
@@ -281,23 +293,23 @@ export default function InventoryPage() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Materials & IT Office Inventory
+              Materials & Inventory Management
             </h1>
             <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300">
-              Hardware & SaaS
+              Consumables & Assets
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Tracking laptops, developer workstations, 4K displays, GitHub/Figma licenses, and cloud server subscriptions.
+            Tracking business consumables, tools, equipment, materials, and stock reserves.
           </p>
         </div>
 
         <button
           onClick={handleOpenCreateModal}
-          className="flex items-center space-x-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-md shadow-amber-500/20 transition-all self-start sm:self-auto"
+          className="flex items-center space-x-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-md shadow-amber-500/20 transition-all self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Add IT Asset / License</span>
+          <span>Add Material / Stock Item</span>
         </button>
       </div>
 
@@ -312,45 +324,45 @@ export default function InventoryPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Total Asset Valuation</span>
+            <span>Total Valuation</span>
             <Boxes className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="text-xl font-black text-slate-900 mt-2">{formatINR(totalValuation)}</p>
           <div className="text-[11px] text-slate-500 mt-1">
-            <span>Combined hardware & tools</span>
+            <span>Combined consumables & tools</span>
           </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Hardware Assets</span>
+            <span>Tools & Equipment</span>
             <Laptop className="w-4 h-4 text-blue-500" />
           </div>
           <p className="text-xl font-black text-blue-600 mt-2">{hardwareCount}</p>
           <div className="text-[11px] text-slate-500 mt-1">
-            <span>MacBooks, monitors & PCs</span>
+            <span>Equipment, tools & machines</span>
           </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Cloud & Software Licenses</span>
+            <span>Subscriptions & Licenses</span>
             <Key className="w-4 h-4 text-purple-500" />
           </div>
           <p className="text-xl font-black text-purple-700 mt-2">{subscriptionsCount}</p>
           <div className="text-[11px] text-slate-500 mt-1">
-            <span>AWS, GitHub, Figma, OpenAI</span>
+            <span>Software & operational tools</span>
           </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Available in IT Store</span>
+            <span>In-Stock Ready for Use</span>
             <CheckCircle2 className="w-4 h-4 text-amber-500" />
           </div>
           <p className="text-xl font-black text-amber-600 mt-2">{inStoreCount}</p>
           <div className="text-[11px] text-slate-500 mt-1">
-            <span>Ready for onboarding</span>
+            <span>Available in stock room</span>
           </div>
         </div>
       </div>
@@ -511,7 +523,7 @@ export default function InventoryPage() {
               <div className="flex items-center space-x-2">
                 <Boxes className="w-5 h-5 text-amber-500" />
                 <h3 className="font-black text-lg text-slate-900">
-                  {editingItem ? 'Edit IT Inventory Item' : 'Add IT Asset / License'}
+                  {editingItem ? 'Edit Inventory Item' : 'Add Material / Stock Item'}
                 </h3>
               </div>
               <button

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const exportFormat = searchParams.get('export');
+    const orgId = getRequestOrgId(request);
 
     if (exportFormat === 'tally-xml') {
       const xml = DataService.generateTallyXML();
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     }
 
     const coa = DataService.getCOA();
-    const journals = DataService.getJournalEntries();
+    const journals = DataService.getJournalEntries(orgId);
     const trialBalance = DataService.getTrialBalance();
     const pnl = DataService.getProfitAndLoss();
 
@@ -57,6 +58,7 @@ export async function POST(request: NextRequest) {
     }
 
     const voucher = DataService.addJournalEntry({
+      organizationId: body.organizationId || getRequestOrgId(request),
       voucherType: body.voucherType || 'JOURNAL',
       date: body.date || new Date().toISOString().split('T')[0],
       narration: body.narration,

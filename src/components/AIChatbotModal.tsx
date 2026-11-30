@@ -283,7 +283,7 @@ export default function AIChatbotModal() {
     }
   };
 
-  // Keyboard shortcut Ctrl+K or Cmd+K
+  // Keyboard shortcut Ctrl+K or Cmd+K and custom event listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -291,8 +291,15 @@ export default function AIChatbotModal() {
         setIsOpen(prev => !prev);
       }
     };
+    const handleOpenCopilot = () => {
+      setIsOpen(true);
+    };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('open-nearlook-ai-copilot', handleOpenCopilot);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('open-nearlook-ai-copilot', handleOpenCopilot);
+    };
   }, []);
 
   // Format AI Markdown rendering helper
@@ -470,26 +477,7 @@ export default function AIChatbotModal() {
 
   return (
     <>
-      {/* Floating Launcher Button */}
-      <button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white rounded-2xl shadow-xl shadow-orange-600/30 hover:shadow-2xl hover:shadow-orange-600/40 hover:scale-105 active:scale-95 transition-all group font-bold text-xs"
-        title="Open Nearlook AI Executive Copilot (Cmd+K / Ctrl+K)"
-      >
-        <span className="relative flex h-3 w-3">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
-        </span>
-        <div className="flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-amber-200 animate-pulse" />
-          <span>Nearlook AI Copilot</span>
-        </div>
-        <span className="hidden sm:inline bg-orange-700/60 px-1.5 py-0.5 rounded text-[10px] font-mono text-orange-100">
-          ⌘K
-        </span>
-      </button>
-
-      {/* Main Chatbot Modal / Drawer */}
+      {/* Main Chatbot Modal / Drawer (Triggered via Header or ⌘K / Ctrl+K) */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-end sm:justify-end sm:p-6 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
           <div 

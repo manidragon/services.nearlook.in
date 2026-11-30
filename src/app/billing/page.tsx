@@ -52,6 +52,9 @@ import {
   InvoicePaymentInstallment
 } from '@/lib/types';
 import { useAuth } from '@/lib/AuthContext';
+import UniversalDocumentHeader from '@/components/documents/UniversalDocumentHeader';
+import UniversalDocumentFooter from '@/components/documents/UniversalDocumentFooter';
+import { formatCurrency } from '@/lib/currency';
 
 const formatINR = (val?: number) => {
   return new Intl.NumberFormat('en-IN', {
@@ -62,7 +65,10 @@ const formatINR = (val?: number) => {
 };
 
 export default function ClientBillingPage() {
-  const { currentStaff, canViewFinancials } = useAuth();
+  const { currentStaff, canViewFinancials, activeOrganization } = useAuth();
+
+  const formatAmount = (val?: number) => formatCurrency(val || 0, activeOrganization);
+  const formatINR = formatAmount;
 
   const [activeTab, setActiveTab] = useState<'invoices' | 'receipts' | 'clients'>('invoices');
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -210,7 +216,12 @@ export default function ClientBillingPage() {
     else setLoading(true);
 
     try {
-      const res = await fetch('/api/payments');
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
+      const res = await fetch(`/api/payments${query}`, { headers: reqHeaders });
       const data = await res.json();
       if (data.success) {
         setReceipts(data.receipts || []);
@@ -803,9 +814,9 @@ ${installmentsText || `  ✅ Advance Paid: ₹${paidVal.toLocaleString('en-IN')}
 ⏳ *Remaining Balance to be Collected:* ₹${balVal.toLocaleString('en-IN')}
 ${inv.nextScheduledPaymentAmount && balVal > 0 ? `📅 *Next Scheduled Payment:* ₹${inv.nextScheduledPaymentAmount.toLocaleString('en-IN')} due on ${inv.nextScheduledDueDate || inv.dueDate || 'TBD'}` : ''}
 ========================================
-${balVal === 0 ? '🎉 *STATUS: PAID IN FULL* • Project Commercials 100% Cleared.' : 'ℹ️ Sprints continue as per verified milestone schedule.'}
+${balVal === 0 ? '🎉 *STATUS: PAID IN FULL* • Project Commercials 100% Cleared.' : 'ℹ️ Work continues as per verified schedule.'}
 
-Accounts Desk: +91 98765 43208 • Nearlook Agency`;
+Accounts Desk: +91 98765 43208 • ${activeOrganization?.name || 'Customer Operations'}`;
 
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
   };
@@ -892,10 +903,10 @@ This is a gentle reminder that your scheduled milestone installment of *₹${nex
 ⏳ *Remaining Balance:* ₹${bal.toLocaleString('en-IN')}
 📅 *Due Date:* ${inv.dueDate || '2026-11-22'}
 ----------------------------------------
-Kindly process the transfer via NEFT/UPI at your earliest convenience to maintain uninterrupted project sprint velocity.
+Kindly process the transfer via NEFT/UPI at your earliest convenience to maintain uninterrupted scheduled service delivery.
 
 Thank you!
-Accounts Team: +91 98765 43208 • Nearlook Agency`;
+Accounts Team: +91 98765 43208 • ${activeOrganization?.name || 'Customer Operations'}`;
 
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
   };
@@ -913,15 +924,15 @@ Dear *${inv.clientName}*,
 Regarding project *${inv.projectTitle || inv.invoiceNumber}*, the pending milestone payment of *₹${bal.toLocaleString('en-IN')}* was scheduled for *${inv.dueDate}* and is currently overdue.
 
 ⚠️ *Execution Status:*
-As per our enterprise agency policy, *all development sprints, design reviews, and live production deployments are temporarily placed ON HOLD* until the outstanding balance is credited and reconciled.
+As per our enterprise policy, *all scheduled services, bookings, and active orders are temporarily placed ON HOLD* until the outstanding balance is credited and reconciled.
 
 💰 *Total Contract Value:* ₹${inv.totalAmount.toLocaleString('en-IN')}
 ⏳ *Overdue Balance Due:* ₹${bal.toLocaleString('en-IN')}
 ----------------------------------------
-Please remit the pending dues to resume active sprints immediately. If you have already made the transfer, please reply with the UTR transaction slip.
+Please remit the pending dues to resume active service operations immediately. If you have already made the transfer, please reply with the UTR transaction slip.
 
 Operations & Commercials Desk
-Nearlook Agency • +91 98765 43208`;
+${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
 
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
   };
@@ -1351,10 +1362,10 @@ Nearlook Agency • +91 98765 43208`;
                       // Dynamically compute verified paid sum strictly from installments, capped at totalAmount
                       const computedPaidFromInst = inv.installments && inv.installments.length > 0
                         ? inv.installments.reduce((sum, inst) => {
-                            if (inst.status === 'PAID') return sum + Number(inst.paidAmount || inst.amount || 0);
-                            if (inst.status === 'PARTIALLY_PAID') return sum + Number(inst.paidAmount || 0);
-                            return sum;
-                          }, 0)
+                          if (inst.status === 'PAID') return sum + Number(inst.paidAmount || inst.amount || 0);
+                          if (inst.status === 'PARTIALLY_PAID') return sum + Number(inst.paidAmount || 0);
+                          return sum;
+                        }, 0)
                         : (inv.paidAmount || 0);
                       const paid = Math.min(computedPaidFromInst, inv.totalAmount);
                       const balance = Math.max(0, inv.totalAmount - paid);
@@ -2124,7 +2135,7 @@ Nearlook Agency • +91 98765 43208`;
                     <div>
                       <span className="font-bold text-slate-800 text-xs block">Milestone Payment Installments</span>
                       <span className="text-[10px] text-slate-400">
-                        Allocated: <strong className="font-mono text-slate-700">{formatINR(newTotalAllocated)}</strong> / {formatINR(newContractValue)} • 
+                        Allocated: <strong className="font-mono text-slate-700">{formatINR(newTotalAllocated)}</strong> / {formatINR(newContractValue)} •
                         Remaining to Allocate: <strong className="font-mono text-amber-700">{formatINR(newUnallocatedBalance)}</strong>
                       </span>
                     </div>
@@ -2184,13 +2195,12 @@ Nearlook Agency • +91 98765 43208`;
                               }
                               setNewInvoiceForm({ ...newInvoiceForm, installments: updated });
                             }}
-                            className={`text-[10px] font-black rounded-lg px-2.5 py-1.5 cursor-pointer border ${
-                              inst.status === 'PAID' 
-                                ? 'bg-emerald-600 text-white border-emerald-700' 
-                                : inst.status === 'PARTIALLY_PAID'
+                            className={`text-[10px] font-black rounded-lg px-2.5 py-1.5 cursor-pointer border ${inst.status === 'PAID'
+                              ? 'bg-emerald-600 text-white border-emerald-700'
+                              : inst.status === 'PARTIALLY_PAID'
                                 ? 'bg-amber-500 text-slate-950 border-amber-600'
                                 : 'bg-white text-slate-800 border-slate-300'
-                            }`}
+                              }`}
                           >
                             <option value="PENDING">PENDING ⏳</option>
                             <option value="PARTIALLY_PAID">PARTIALLY PAID ⏳</option>
@@ -2299,9 +2309,9 @@ Nearlook Agency • +91 98765 43208`;
                             <div className="flex items-center gap-2">
                               <label className="text-[10px] text-slate-500 font-bold shrink-0">
                                 {inst.paymentMethod === 'Bank Cheque' ? 'Cheque No:' :
-                                 inst.paymentMethod === 'Corporate Credit Card' ? 'Card Auth Ref:' :
-                                 inst.paymentMethod === 'NEFT / RTGS' ? 'NEFT / RTGS UTR:' :
-                                 'UPI Ref / UTR No:'}
+                                  inst.paymentMethod === 'Corporate Credit Card' ? 'Card Auth Ref:' :
+                                    inst.paymentMethod === 'NEFT / RTGS' ? 'NEFT / RTGS UTR:' :
+                                      'UPI Ref / UTR No:'}
                               </label>
                               <input
                                 type="text"
@@ -2313,9 +2323,9 @@ Nearlook Agency • +91 98765 43208`;
                                 }}
                                 placeholder={
                                   inst.paymentMethod === 'Bank Cheque' ? 'e.g. Cheque Number (CHQ-99214)' :
-                                  inst.paymentMethod === 'Corporate Credit Card' ? 'e.g. Card Auth / Transaction Ref' :
-                                  inst.paymentMethod === 'NEFT / RTGS' ? 'e.g. NEFT / RTGS UTR / Ref No.' :
-                                  'e.g. UPI Ref / UTR Number'
+                                    inst.paymentMethod === 'Corporate Credit Card' ? 'e.g. Card Auth / Transaction Ref' :
+                                      inst.paymentMethod === 'NEFT / RTGS' ? 'e.g. NEFT / RTGS UTR / Ref No.' :
+                                        'e.g. UPI Ref / UTR Number'
                                 }
                                 className="flex-1 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1 font-mono focus:ring-1 focus:ring-orange-500"
                               />
@@ -2391,7 +2401,7 @@ Nearlook Agency • +91 98765 43208`;
                       className="w-4 h-4 text-rose-600 rounded focus:ring-rose-500"
                     />
                     <label htmlFor="createOnHold" className="text-rose-900 font-bold text-xs cursor-pointer">
-                      Place Project On Hold (Pause sprints due to overdue commercial terms)
+                      Place Project On Hold (Pause services due to overdue commercial terms)
                     </label>
                   </div>
                 </div>
@@ -2564,7 +2574,7 @@ Nearlook Agency • +91 98765 43208`;
                     <div>
                       <span className="font-bold text-slate-800 text-xs block">Milestone Installments Ledger</span>
                       <span className="text-[10px] text-slate-400">
-                        Allocated: <strong className="font-mono text-slate-700">{formatINR(editTotalAllocated)}</strong> / {formatINR(editContractValue)} • 
+                        Allocated: <strong className="font-mono text-slate-700">{formatINR(editTotalAllocated)}</strong> / {formatINR(editContractValue)} •
                         Remaining to Allocate: <strong className="font-mono text-amber-700">{formatINR(editUnallocatedBalance)}</strong>
                       </span>
                     </div>
@@ -2594,13 +2604,12 @@ Nearlook Agency • +91 98765 43208`;
                         <select
                           value={inst.status}
                           onChange={e => handleEditInstallmentStatusChange(idx, e.target.value as any)}
-                          className={`text-[10px] font-black rounded-lg px-2.5 py-1.5 cursor-pointer border ${
-                            inst.status === 'PAID' 
-                              ? 'bg-emerald-600 text-white border-emerald-700' 
-                              : inst.status === 'PARTIALLY_PAID'
+                          className={`text-[10px] font-black rounded-lg px-2.5 py-1.5 cursor-pointer border ${inst.status === 'PAID'
+                            ? 'bg-emerald-600 text-white border-emerald-700'
+                            : inst.status === 'PARTIALLY_PAID'
                               ? 'bg-amber-500 text-slate-950 border-amber-600'
                               : 'bg-white text-slate-800 border-slate-300'
-                          }`}
+                            }`}
                         >
                           <option value="PENDING">PENDING ⏳</option>
                           <option value="PARTIALLY_PAID">PARTIALLY PAID ⏳</option>
@@ -2619,101 +2628,101 @@ Nearlook Agency • +91 98765 43208`;
                         )}
                       </div>
 
-                        <div className="grid grid-cols-4 gap-2">
-                          <div>
-                            <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Milestone Value (₹)</label>
-                            <input
-                              type="number"
-                              value={inst.amount}
-                              onChange={e => handleEditInstallmentAmountChange(idx, Number(e.target.value))}
-                              className="w-full font-mono font-bold text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-amber-500"
-                            />
-                          </div>
+                      <div className="grid grid-cols-4 gap-2">
+                        <div>
+                          <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Milestone Value (₹)</label>
+                          <input
+                            type="number"
+                            value={inst.amount}
+                            onChange={e => handleEditInstallmentAmountChange(idx, Number(e.target.value))}
+                            className="w-full font-mono font-bold text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-amber-500"
+                          />
+                        </div>
 
-                          <div>
-                            <label className="text-[10px] text-amber-700 font-bold block mb-0.5">Advance / Paid (₹)</label>
-                            <input
-                              type="number"
-                              value={inst.paidAmount !== undefined ? inst.paidAmount : ''}
-                              onChange={e => handleEditInstallmentPaidAmountChange(idx, Number(e.target.value))}
-                              placeholder="0 (or advance)"
-                              className="w-full font-mono font-bold text-xs bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-amber-900 focus:ring-1 focus:ring-amber-500"
-                            />
-                          </div>
+                        <div>
+                          <label className="text-[10px] text-amber-700 font-bold block mb-0.5">Advance / Paid (₹)</label>
+                          <input
+                            type="number"
+                            value={inst.paidAmount !== undefined ? inst.paidAmount : ''}
+                            onChange={e => handleEditInstallmentPaidAmountChange(idx, Number(e.target.value))}
+                            placeholder="0 (or advance)"
+                            className="w-full font-mono font-bold text-xs bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-amber-900 focus:ring-1 focus:ring-amber-500"
+                          />
+                        </div>
 
-                          <div>
-                            <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Payment Mode</label>
-                            <select
-                              value={inst.paymentMethod || 'UPI / Bank Transfer'}
-                              onChange={e => {
-                                const updated = [...editInvoiceForm.installments];
-                                updated[idx].paymentMethod = e.target.value;
-                                setEditInvoiceForm({ ...editInvoiceForm, installments: updated });
-                              }}
-                              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium"
-                            >
-                              <option value="UPI / Bank Transfer">UPI / GPay / PhonePe</option>
-                              <option value="NEFT / RTGS">NEFT / RTGS</option>
-                              <option value="Bank Cheque">Bank Cheque</option>
-                              <option value="Cash Receipt">Cash Receipt</option>
-                              <option value="Corporate Credit Card">Corporate Card</option>
-                            </select>
-                          </div>
+                        <div>
+                          <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Payment Mode</label>
+                          <select
+                            value={inst.paymentMethod || 'UPI / Bank Transfer'}
+                            onChange={e => {
+                              const updated = [...editInvoiceForm.installments];
+                              updated[idx].paymentMethod = e.target.value;
+                              setEditInvoiceForm({ ...editInvoiceForm, installments: updated });
+                            }}
+                            className="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium"
+                          >
+                            <option value="UPI / Bank Transfer">UPI / GPay / PhonePe</option>
+                            <option value="NEFT / RTGS">NEFT / RTGS</option>
+                            <option value="Bank Cheque">Bank Cheque</option>
+                            <option value="Cash Receipt">Cash Receipt</option>
+                            <option value="Corporate Credit Card">Corporate Card</option>
+                          </select>
+                        </div>
 
-                          <div>
-                            <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">
-                              {inst.status === 'PAID' || inst.status === 'PARTIALLY_PAID' ? 'Paid Date' : 'Due Date'}
+                        <div>
+                          <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">
+                            {inst.status === 'PAID' || inst.status === 'PARTIALLY_PAID' ? 'Paid Date' : 'Due Date'}
+                          </label>
+                          <input
+                            type="date"
+                            value={(inst.status === 'PAID' || inst.status === 'PARTIALLY_PAID') ? (inst.paidDate || inst.dueDate || '') : (inst.dueDate || '')}
+                            onChange={e => {
+                              const updated = [...editInvoiceForm.installments];
+                              if (inst.status === 'PAID' || inst.status === 'PARTIALLY_PAID') {
+                                updated[idx].paidDate = e.target.value;
+                              } else {
+                                updated[idx].dueDate = e.target.value;
+                              }
+                              setEditInvoiceForm({ ...editInvoiceForm, installments: updated });
+                            }}
+                            className="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Transaction Ref / UTR / Cheque Number */}
+                      <div className="pt-1.5 border-t border-slate-200/60">
+                        {inst.paymentMethod === 'Cash Receipt' ? (
+                          <div className="flex items-center gap-1.5 py-0.5 px-2 bg-emerald-50 text-emerald-800 text-[10px] font-bold rounded-md">
+                            <span>💵 Cash Receipt: Direct cash voucher (No bank UTR / digital reference required)</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <label className="text-[10px] text-slate-500 font-bold shrink-0">
+                              {inst.paymentMethod === 'Bank Cheque' ? 'Cheque No:' :
+                                inst.paymentMethod === 'Corporate Credit Card' ? 'Card Auth Ref:' :
+                                  inst.paymentMethod === 'NEFT / RTGS' ? 'NEFT / RTGS UTR:' :
+                                    'UPI Ref / UTR No:'}
                             </label>
                             <input
-                              type="date"
-                              value={(inst.status === 'PAID' || inst.status === 'PARTIALLY_PAID') ? (inst.paidDate || inst.dueDate || '') : (inst.dueDate || '')}
+                              type="text"
+                              value={inst.referenceId || ''}
                               onChange={e => {
                                 const updated = [...editInvoiceForm.installments];
-                                if (inst.status === 'PAID' || inst.status === 'PARTIALLY_PAID') {
-                                  updated[idx].paidDate = e.target.value;
-                                } else {
-                                  updated[idx].dueDate = e.target.value;
-                                }
+                                updated[idx].referenceId = e.target.value;
                                 setEditInvoiceForm({ ...editInvoiceForm, installments: updated });
                               }}
-                              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                              placeholder={
+                                inst.paymentMethod === 'Bank Cheque' ? 'e.g. Cheque Number (CHQ-99214)' :
+                                  inst.paymentMethod === 'Corporate Credit Card' ? 'e.g. Card Auth / Transaction Ref' :
+                                    inst.paymentMethod === 'NEFT / RTGS' ? 'e.g. NEFT / RTGS UTR / Ref No.' :
+                                      'e.g. UPI Ref / UTR Number'
+                              }
+                              className="flex-1 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1 font-mono focus:ring-1 focus:ring-amber-500"
                             />
                           </div>
-                        </div>
-
-                        {/* Transaction Ref / UTR / Cheque Number */}
-                        <div className="pt-1.5 border-t border-slate-200/60">
-                          {inst.paymentMethod === 'Cash Receipt' ? (
-                            <div className="flex items-center gap-1.5 py-0.5 px-2 bg-emerald-50 text-emerald-800 text-[10px] font-bold rounded-md">
-                              <span>💵 Cash Receipt: Direct cash voucher (No bank UTR / digital reference required)</span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <label className="text-[10px] text-slate-500 font-bold shrink-0">
-                                {inst.paymentMethod === 'Bank Cheque' ? 'Cheque No:' :
-                                 inst.paymentMethod === 'Corporate Credit Card' ? 'Card Auth Ref:' :
-                                 inst.paymentMethod === 'NEFT / RTGS' ? 'NEFT / RTGS UTR:' :
-                                 'UPI Ref / UTR No:'}
-                              </label>
-                              <input
-                                type="text"
-                                value={inst.referenceId || ''}
-                                onChange={e => {
-                                  const updated = [...editInvoiceForm.installments];
-                                  updated[idx].referenceId = e.target.value;
-                                  setEditInvoiceForm({ ...editInvoiceForm, installments: updated });
-                                }}
-                                placeholder={
-                                  inst.paymentMethod === 'Bank Cheque' ? 'e.g. Cheque Number (CHQ-99214)' :
-                                  inst.paymentMethod === 'Corporate Credit Card' ? 'e.g. Card Auth / Transaction Ref' :
-                                  inst.paymentMethod === 'NEFT / RTGS' ? 'e.g. NEFT / RTGS UTR / Ref No.' :
-                                  'e.g. UPI Ref / UTR Number'
-                                }
-                                className="flex-1 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1 font-mono focus:ring-1 focus:ring-amber-500"
-                              />
-                            </div>
-                          )}
-                        </div>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -2753,7 +2762,7 @@ Nearlook Agency • +91 98765 43208`;
                       className="w-4 h-4 text-rose-600 rounded focus:ring-rose-500"
                     />
                     <label htmlFor="editOnHold" className="text-rose-900 font-bold text-xs cursor-pointer">
-                      Project On Hold (Pause active sprints due to pending overdue payment)
+                      Project On Hold (Pause active services due to pending overdue payment)
                     </label>
                   </div>
                 </div>
@@ -2839,22 +2848,22 @@ Project: ${shareStatementModalInvoice.projectTitle || 'Agency Master Scope'}
 
 📊 INSTALLMENTS & SETTLEMENT BREAKDOWN:
 ${(shareStatementModalInvoice.installments && shareStatementModalInvoice.installments.length > 0
-                  ? shareStatementModalInvoice.installments.map(it => it.status === 'PAID'
-                    ? `  ✅ ${it.label}: ${formatINR(it.paidAmount || it.amount)} (PAID on ${it.paidDate || 'verified'} via ${it.paymentMethod || 'Bank Transfer'})`
-                    : `  ⏳ ${it.label}: ${formatINR(it.amount)} (PENDING - Due: ${it.dueDate || 'Scheduled'})`
-                  ).join('\n')
-                  : `  ✅ Paid: ${formatINR(shareStatementModalInvoice.paidAmount)}\n  ⏳ Balance: ${formatINR(shareStatementModalInvoice.balanceDue)}`
-                )}
+                    ? shareStatementModalInvoice.installments.map(it => it.status === 'PAID'
+                      ? `  ✅ ${it.label}: ${formatINR(it.paidAmount || it.amount)} (PAID on ${it.paidDate || 'verified'} via ${it.paymentMethod || 'Bank Transfer'})`
+                      : `  ⏳ ${it.label}: ${formatINR(it.amount)} (PENDING - Due: ${it.dueDate || 'Scheduled'})`
+                    ).join('\n')
+                    : `  ✅ Paid: ${formatINR(shareStatementModalInvoice.paidAmount)}\n  ⏳ Balance: ${formatINR(shareStatementModalInvoice.balanceDue)}`
+                  )}
 ----------------------------------------
 💵 Total Paid to Date: ${formatINR(shareStatementModalInvoice.paidAmount || 0)}
 ⏳ Remaining Balance to be Collected: ${formatINR(shareStatementModalInvoice.balanceDue !== undefined ? shareStatementModalInvoice.balanceDue : 0)}
 ${shareStatementModalInvoice.nextScheduledPaymentAmount && (shareStatementModalInvoice.balanceDue || 0) > 0 ? `📅 Next Scheduled Payment: ${formatINR(shareStatementModalInvoice.nextScheduledPaymentAmount)} due on ${shareStatementModalInvoice.nextScheduledDueDate || shareStatementModalInvoice.dueDate || 'TBD'}` : ''}
 ========================================
 ${(shareStatementModalInvoice.balanceDue === 0 || shareStatementModalInvoice.status === 'PAID' || shareStatementModalInvoice.status === 'CLOSED')
-                  ? '🎉 STATUS: PAID IN FULL • Project Commercials 100% Cleared.'
-                  : 'ℹ️ Sprints continue as per verified milestone schedule.'}
+                    ? '🎉 STATUS: PAID IN FULL • Project Commercials 100% Cleared.'
+                    : 'ℹ️ Work continues as per verified schedule.'}
 
-Accounts Desk: +91 98765 43208 • Nearlook Agency`}
+Accounts Desk: +91 98765 43208 • ${activeOrganization?.name || 'Customer Operations'}`}
               </div>
             </div>
 
@@ -2897,8 +2906,8 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
       {/* REQUIREMENT 4: PAID-IN-FULL INVOICE GENERATION & SHARING MODAL */}
       {paidInFullModalInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+          <div id="printable-document" className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] printable-document">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0 no-print">
               <div className="flex items-center gap-3">
                 <FileCheck className="w-6 h-6 text-emerald-400" />
                 <div>
@@ -2917,27 +2926,16 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
             <div className="overflow-y-auto flex-1 p-6 space-y-5 text-xs bg-slate-50/50">
               {/* Printable Tax Invoice Container */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                {/* Invoice Header */}
-                <div className="flex justify-between items-start border-b border-slate-200 pb-4">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/logo.png" alt="Nearlook Mart Pvt Ltd" className="h-11 w-auto object-contain" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-black text-slate-900 tracking-tight">NEARLOOK AGENCY</h2>
-                      <p className="text-[11px] text-slate-500">Nearlook Mart Pvt Ltd • IT Services & Digital Infrastructure</p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">GSTIN: 29AAACN1234F1Z8 • Bengaluru, Karnataka</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-xs uppercase tracking-wider">
-                      ✓ PAID IN FULL (₹0 BALANCE)
-                    </span>
-                    <p className="text-xs font-mono font-bold text-slate-900 mt-2">{paidInFullModalInvoice.invoiceNumber}</p>
-                    <p className="text-[10px] text-slate-500">Date: {paidInFullModalInvoice.issueDate || '2026-11-20'}</p>
-                  </div>
-                </div>
+                {/* Dynamic Multi-Tenant Provider Header */}
+                <UniversalDocumentHeader
+                  org={activeOrganization}
+                  documentTitle="OFFICIAL TAX INVOICE"
+                  documentNumber={paidInFullModalInvoice.invoiceNumber}
+                  documentDate={paidInFullModalInvoice.issueDate || new Date().toISOString().split('T')[0]}
+                  statusLabel="PAID IN FULL (₹0 BALANCE)"
+                  statusType="success"
+                  recoveredFrom={paidInFullModalInvoice.recoveredFrom}
+                />
 
                 {/* Client & Commercial Details */}
                 <div className="grid grid-cols-2 gap-4 text-xs">
@@ -2950,8 +2948,8 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Contract Scope</span>
                     <strong className="text-slate-900 text-sm block mt-0.5">{paidInFullModalInvoice.projectTitle || 'Software Development Deliverables'}</strong>
-                    <span className="text-slate-500 block text-[11px]">Domain: {paidInFullModalInvoice.type ? paidInFullModalInvoice.type.replace(/_/g, ' ') : 'IT Services'}</span>
-                    <span className="text-slate-500 block text-[11px]">Commercial Terms: Without GST (Agreed Contract Scope)</span>
+                    <span className="text-slate-500 block text-[11px]">Domain: {paidInFullModalInvoice.type ? paidInFullModalInvoice.type.replace(/_/g, ' ') : 'Professional Services'}</span>
+                    <span className="text-slate-500 block text-[11px]">Commercial Terms: Verified Full Settlement</span>
                   </div>
                 </div>
 
@@ -2985,20 +2983,36 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
                   </div>
                   <div className="text-right">
                     <span className="text-[10px] font-bold text-emerald-800 uppercase block">Final Outstanding Due</span>
-                    <span className="font-mono font-black text-emerald-700 text-lg">₹0.00</span>
+                    <span className="font-mono font-black text-emerald-700 text-lg">{formatINR(0)}</span>
                   </div>
                 </div>
+
+                {/* Dynamic Multi-Tenant Document Footer */}
+                <UniversalDocumentFooter
+                  org={activeOrganization}
+                  customTerms={activeOrganization?.termsAndConditions}
+                  clientName={paidInFullModalInvoice.clientName}
+                />
               </div>
             </div>
 
-            <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                Print Tax Invoice
-              </button>
+            <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0 no-print">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs flex items-center gap-1.5 transition border border-slate-300"
+                >
+                  <Printer className="w-3.5 h-3.5 text-slate-600" />
+                  Print Preview
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  Download PDF
+                </button>
+              </div>
 
               <div className="flex items-center gap-2">
                 <button
@@ -3025,8 +3039,8 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
       {/* REQUIREMENT 5: UNIFIED ALL SPLIT PAYMENT RECEIPTS MODAL */}
       {consolidatedReceiptInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+          <div id="printable-document" className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] printable-document">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0 no-print">
               <div className="flex items-center gap-3">
                 <Receipt className="w-5 h-5 text-emerald-400" />
                 <div>
@@ -3043,122 +3057,150 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
             </div>
 
             <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs bg-slate-50/50">
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-center">
-                <div>
-                  <span className="font-black text-slate-900 text-sm block">{consolidatedReceiptInvoice.projectTitle || 'Agency Master Scope'}</span>
-                  <span className="text-slate-500 text-[11px]">{consolidatedReceiptInvoice.clientName} • {consolidatedReceiptInvoice.clientPhone}</span>
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                {/* Dynamic Multi-Tenant Provider Header */}
+                <UniversalDocumentHeader
+                  org={activeOrganization}
+                  documentTitle="CONSOLIDATED SPLIT RECEIPTS"
+                  documentNumber={consolidatedReceiptInvoice.invoiceNumber}
+                  documentDate={new Date().toISOString().split('T')[0]}
+                  statusLabel="PAYMENT STATEMENT"
+                  statusType="info"
+                />
+
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex justify-between items-center">
+                  <div>
+                    <span className="font-black text-slate-900 text-sm block">{consolidatedReceiptInvoice.projectTitle || 'Service Delivery Scope'}</span>
+                    <span className="text-slate-500 text-[11px]">{consolidatedReceiptInvoice.clientName} • {consolidatedReceiptInvoice.clientPhone}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Master Invoice Ref</span>
+                    <span className="font-mono font-bold text-slate-900">{consolidatedReceiptInvoice.invoiceNumber}</span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Master Invoice</span>
-                  <span className="font-mono font-bold text-slate-900">{consolidatedReceiptInvoice.invoiceNumber}</span>
-                </div>
-              </div>
 
-              {/* All Split Payments Table */}
-              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                      <th className="py-2.5 px-3">Milestone Split</th>
-                      <th className="py-2.5 px-3">Date Credited</th>
-                      <th className="py-2.5 px-3">Payment Mode</th>
-                      <th className="py-2.5 px-3">Reference / UTR</th>
-                      <th className="py-2.5 px-3 text-right">Amount Paid</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                    {(() => {
-                      // Find all receipts linked to this invoice or project
-                      const linkedReceipts = receipts.filter(r =>
-                        r.invoiceId === consolidatedReceiptInvoice.id ||
-                        (consolidatedReceiptInvoice.projectId && r.projectId === consolidatedReceiptInvoice.projectId) ||
-                        (!consolidatedReceiptInvoice.projectId && r.clientId === consolidatedReceiptInvoice.clientId)
-                      );
+                {/* All Split Payments Table */}
+                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                        <th className="py-2.5 px-3">Milestone Split</th>
+                        <th className="py-2.5 px-3">Date Credited</th>
+                        <th className="py-2.5 px-3">Payment Mode</th>
+                        <th className="py-2.5 px-3">Reference / UTR</th>
+                        <th className="py-2.5 px-3 text-right">Amount Paid</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                      {(() => {
+                        // Find all receipts linked to this invoice or project
+                        const linkedReceipts = receipts.filter(r =>
+                          r.invoiceId === consolidatedReceiptInvoice.id ||
+                          (consolidatedReceiptInvoice.projectId && r.projectId === consolidatedReceiptInvoice.projectId) ||
+                          (!consolidatedReceiptInvoice.projectId && r.clientId === consolidatedReceiptInvoice.clientId)
+                        );
 
-                      // Also include any installments marked PAID
-                      const paidInstallments = (consolidatedReceiptInvoice.installments || []).filter(inst => inst.status === 'PAID');
+                        // Also include any installments marked PAID
+                        const paidInstallments = (consolidatedReceiptInvoice.installments || []).filter(inst => inst.status === 'PAID');
 
-                      // Deduplicate by label/amount if both exists
-                      const displayItems = linkedReceipts.length > 0 ? linkedReceipts : paidInstallments.map((inst, i) => ({
-                        id: inst.id || `inst-${i}`,
-                        milestoneLabel: inst.label,
-                        createdAt: inst.paidDate || '2026-11-18',
-                        paymentMethod: inst.paymentMethod || 'Bank Transfer / NEFT',
-                        referenceId: inst.referenceId || `REF-00${i + 1}`,
-                        amount: inst.paidAmount || inst.amount
-                      }));
+                        // Deduplicate by label/amount if both exists
+                        const displayItems = linkedReceipts.length > 0 ? linkedReceipts : paidInstallments.map((inst, i) => ({
+                          id: inst.id || `inst-${i}`,
+                          milestoneLabel: inst.label,
+                          createdAt: inst.paidDate || '2026-11-18',
+                          paymentMethod: inst.paymentMethod || 'Bank Transfer / NEFT',
+                          referenceId: inst.referenceId || `REF-00${i + 1}`,
+                          amount: inst.paidAmount || inst.amount
+                        }));
 
-                      if (displayItems.length === 0) {
-                        return (
-                          <tr>
-                            <td colSpan={5} className="py-6 text-center text-slate-400">
-                              No split payment transactions recorded yet.
+                        if (displayItems.length === 0) {
+                          return (
+                            <tr>
+                              <td colSpan={5} className="py-6 text-center text-slate-400">
+                                No split payment transactions recorded yet.
+                              </td>
+                            </tr>
+                          );
+                        }
+
+                        return displayItems.map((item, idx) => (
+                          <tr key={item.id || idx} className="hover:bg-slate-50/80">
+                            <td className="py-2.5 px-3 font-semibold text-slate-900">
+                              {item.milestoneLabel}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-slate-600">
+                              {item.createdAt.split('T')[0]}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px]">
+                                {item.paymentMethod || 'Bank Transfer'}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500">
+                              {item.referenceId || '-'}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-600">
+                              {formatINR(item.amount)}
                             </td>
                           </tr>
-                        );
-                      }
+                        ));
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
 
-                      return displayItems.map((item, idx) => (
-                        <tr key={item.id || idx} className="hover:bg-slate-50/80">
-                          <td className="py-2.5 px-3 font-semibold text-slate-900">
-                            {item.milestoneLabel}
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-slate-600">
-                            {item.createdAt.split('T')[0]}
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px]">
-                              {item.paymentMethod || 'Bank Transfer'}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500">
-                            {item.referenceId || '-'}
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-600">
-                            {formatINR(item.amount)}
-                          </td>
-                        </tr>
-                      ));
-                    })()}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Financial Ledger Summary Box */}
-              <div className="bg-gradient-to-br from-blue-50 via-indigo-50/40 to-slate-50 p-4 rounded-xl border border-blue-200 space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-700">Total Contract Value:</span>
-                  <span className="font-mono font-bold text-slate-900">{formatINR(consolidatedReceiptInvoice.totalAmount)}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs text-emerald-800">
-                  <span>Total Cumulative Paid:</span>
-                  <span className="font-mono font-bold">- {formatINR(consolidatedReceiptInvoice.paidAmount || 0)}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs pt-2 border-t border-blue-200">
-                  <span className="font-black text-rose-700">Current Remaining Balance Due:</span>
-                  <span className="font-mono font-black text-rose-700 text-sm">
-                    {formatINR(consolidatedReceiptInvoice.balanceDue !== undefined ? consolidatedReceiptInvoice.balanceDue : (consolidatedReceiptInvoice.totalAmount - (consolidatedReceiptInvoice.paidAmount || 0)))}
-                  </span>
-                </div>
-                {consolidatedReceiptInvoice.nextScheduledPaymentAmount && (consolidatedReceiptInvoice.balanceDue || 0) > 0 && (
-                  <div className="flex justify-between items-center text-xs pt-1 border-t border-blue-200/60 text-blue-900">
-                    <span className="font-bold">Next Scheduled Due:</span>
-                    <span className="font-mono font-black">
-                      {formatINR(consolidatedReceiptInvoice.nextScheduledPaymentAmount)} on {consolidatedReceiptInvoice.nextScheduledDueDate || consolidatedReceiptInvoice.dueDate || 'TBD'}
+                {/* Financial Ledger Summary Box */}
+                <div className="bg-gradient-to-br from-blue-50 via-indigo-50/40 to-slate-50 p-4 rounded-xl border border-blue-200 space-y-2">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-bold text-slate-700">Total Contract Value:</span>
+                    <span className="font-mono font-bold text-slate-900">{formatINR(consolidatedReceiptInvoice.totalAmount)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs text-emerald-800">
+                    <span>Total Cumulative Paid:</span>
+                    <span className="font-mono font-bold">- {formatINR(consolidatedReceiptInvoice.paidAmount || 0)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs pt-2 border-t border-blue-200">
+                    <span className="font-black text-rose-700">Current Remaining Balance Due:</span>
+                    <span className="font-mono font-black text-rose-700 text-sm">
+                      {formatINR(consolidatedReceiptInvoice.balanceDue !== undefined ? consolidatedReceiptInvoice.balanceDue : (consolidatedReceiptInvoice.totalAmount - (consolidatedReceiptInvoice.paidAmount || 0)))}
                     </span>
                   </div>
-                )}
+                  {consolidatedReceiptInvoice.nextScheduledPaymentAmount && (consolidatedReceiptInvoice.balanceDue || 0) > 0 && (
+                    <div className="flex justify-between items-center text-xs pt-1 border-t border-blue-200/60 text-blue-900">
+                      <span className="font-bold">Next Scheduled Due:</span>
+                      <span className="font-mono font-black">
+                        {formatINR(consolidatedReceiptInvoice.nextScheduledPaymentAmount)} on {consolidatedReceiptInvoice.nextScheduledDueDate || consolidatedReceiptInvoice.dueDate || 'TBD'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Dynamic Multi-Tenant Document Footer */}
+                <UniversalDocumentFooter
+                  org={activeOrganization}
+                  customTerms={activeOrganization?.termsAndConditions}
+                  clientName={consolidatedReceiptInvoice.clientName}
+                />
               </div>
             </div>
 
-            <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                Print Consolidated Receipt
-              </button>
+            <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0 no-print">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs flex items-center gap-1.5 transition border border-slate-300"
+                >
+                  <Printer className="w-3.5 h-3.5 text-slate-600" />
+                  Print Preview
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  Download PDF
+                </button>
+              </div>
 
               <div className="flex items-center gap-2">
                 <button
@@ -3185,8 +3227,8 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
       {/* MODAL: View & Share Single Digital Receipt Slip */}
       {activeReceiptModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+          <div id="printable-document" className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] printable-document">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0 no-print">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                 <div>
@@ -3203,85 +3245,105 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
             </div>
 
             <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs bg-slate-50/50">
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex justify-between items-start">
-                <div>
-                  <span className="font-mono text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    {activeReceiptModal.receiptNumber}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                {/* Dynamic Multi-Tenant Provider Header */}
+                <UniversalDocumentHeader
+                  org={activeOrganization}
+                  documentTitle="PAYMENT RECEIPT SLIP"
+                  documentNumber={activeReceiptModal.receiptNumber}
+                  documentDate={activeReceiptModal.createdAt.split('T')[0]}
+                  statusLabel="PAYMENT CREDITED"
+                  statusType="success"
+                />
+
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
+                  <div>
+                    <span className="font-bold text-slate-400 uppercase text-[10px] block">Received From / Client</span>
+                    <strong className="text-slate-900 text-sm block mt-0.5">{activeReceiptModal.clientName}</strong>
+                    <span className="text-slate-500 text-[11px]">{activeReceiptModal.projectTitle || 'Agreed Service Deliverables'}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-bold text-slate-400 uppercase text-[10px] block">Payment Method</span>
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold font-mono text-[11px] inline-block mt-0.5">
+                      {activeReceiptModal.paymentMethod || 'Bank Transfer'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-2">
+                  <div className="flex justify-between items-center pb-2 border-b border-emerald-200/60">
+                    <span className="font-bold text-emerald-950 text-xs">Payment Amount Credited:</span>
+                    <span className="font-mono font-black text-emerald-700 text-xl">
+                      {formatINR(activeReceiptModal.amount)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-700 text-[11px]">
+                    <span>Milestone / Description:</span>
+                    <span className="font-semibold text-slate-900">{activeReceiptModal.milestoneLabel}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-700 text-[11px]">
+                    <span>Payment Reference / UTR:</span>
+                    <span className="font-mono font-bold text-slate-900">{activeReceiptModal.referenceId || 'N/A'}</span>
+                  </div>
+                </div>
+
+                <div className="bg-gradient-to-br from-blue-50 via-indigo-50/40 to-slate-50 p-4 rounded-xl border border-blue-200 space-y-2.5">
+                  <span className="font-bold text-slate-800 uppercase text-[10px] tracking-wider block border-b border-blue-200/60 pb-1">
+                    Cumulative Contract Balance Ledger
                   </span>
-                  <h4 className="font-black text-slate-900 text-base mt-2">{activeReceiptModal.clientName}</h4>
-                  <p className="text-slate-500 text-[11px]">{activeReceiptModal.projectTitle || 'Custom Software Deliverables'}</p>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block">Credited On</span>
-                  <span className="font-mono font-bold text-slate-900">{activeReceiptModal.createdAt.split('T')[0]}</span>
-                </div>
-              </div>
 
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-2">
-                <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                  <span className="font-bold text-slate-700">Payment Credited:</span>
-                  <span className="font-mono font-black text-emerald-600 text-lg">
-                    ₹{activeReceiptModal.amount.toLocaleString('en-IN')}
-                  </span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Milestone / Description:</span>
-                  <span className="font-medium text-slate-800">{activeReceiptModal.milestoneLabel}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Payment Mode:</span>
-                  <span className="font-medium text-slate-800">{activeReceiptModal.paymentMethod} {activeReceiptModal.referenceId ? `(Ref: ${activeReceiptModal.referenceId})` : ''}</span>
-                </div>
-              </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-bold text-slate-700">Total Contract Value:</span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {formatINR(activeReceiptModal.totalContractValue || activeReceiptModal.amount || 0)}
+                    </span>
+                  </div>
 
-              <div className="bg-gradient-to-br from-blue-50 via-indigo-50/40 to-slate-50 p-4 rounded-xl border border-blue-200 space-y-2.5">
-                <span className="font-bold text-slate-800 uppercase text-[10px] tracking-wider block border-b border-blue-200/60 pb-1">
-                  Cumulative Contract Balance Ledger
-                </span>
+                  <div className="flex justify-between items-center text-xs text-emerald-800">
+                    <span>➖ Total Cumulative Paid to Date:</span>
+                    <span className="font-mono font-bold">
+                      -{formatINR(activeReceiptModal.totalPaidToDate || activeReceiptModal.amount)}
+                    </span>
+                  </div>
 
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-700">Total Contract Value:</span>
-                  <span className="font-mono font-bold text-slate-900">
-                    ₹{(activeReceiptModal.totalContractValue || activeReceiptModal.amount || 0).toLocaleString('en-IN')}
-                  </span>
+                  <div className="flex justify-between items-center text-xs pt-2 border-t border-blue-200">
+                    <span className="font-black text-rose-700">Current Remaining Balance Due:</span>
+                    <span className="font-mono font-black text-rose-700 text-base">
+                      {formatINR(activeReceiptModal.remainingBalanceDue ?? Math.max(0, (activeReceiptModal.totalContractValue || activeReceiptModal.amount || 0) - (activeReceiptModal.totalPaidToDate || activeReceiptModal.amount)))}
+                    </span>
+                  </div>
+
+                  {activeReceiptModal.nextDueDate && (
+                    <div className="flex justify-between items-center text-xs pt-1 border-t border-blue-200/60 text-blue-900">
+                      <span className="font-bold">Next Scheduled Due Date:</span>
+                      <span className="font-mono font-black">{activeReceiptModal.nextDueDate}</span>
+                    </div>
+                  )}
+                  {activeReceiptModal.nextDueAmount && (
+                    <div className="flex justify-between items-center text-xs text-blue-900">
+                      <span className="font-bold">Next Scheduled Payment Amount:</span>
+                      <span className="font-mono font-black">{formatINR(activeReceiptModal.nextDueAmount)}</span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex justify-between items-center text-xs text-emerald-800">
-                  <span>➖ Total Cumulative Paid to Date:</span>
-                  <span className="font-mono font-bold">
-                    -₹{(activeReceiptModal.totalPaidToDate || activeReceiptModal.amount).toLocaleString('en-IN')}
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center text-xs pt-2 border-t border-blue-200">
-                  <span className="font-black text-rose-700">Current Remaining Balance Due:</span>
-                  <span className="font-mono font-black text-rose-700 text-base">
-                    ₹{(activeReceiptModal.remainingBalanceDue ?? Math.max(0, (activeReceiptModal.totalContractValue || activeReceiptModal.amount || 0) - (activeReceiptModal.totalPaidToDate || activeReceiptModal.amount))).toLocaleString('en-IN')}
-                  </span>
-                </div>
-
-                {activeReceiptModal.nextDueDate && (
-                  <div className="flex justify-between items-center text-xs pt-1 border-t border-blue-200/60 text-blue-900">
-                    <span className="font-bold">Next Scheduled Due Date:</span>
-                    <span className="font-mono font-black">{activeReceiptModal.nextDueDate}</span>
+                {activeReceiptModal.notes && (
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 italic text-[11px]">
+                    Note: {activeReceiptModal.notes}
                   </div>
                 )}
-                {activeReceiptModal.nextDueAmount && (
-                  <div className="flex justify-between items-center text-xs text-blue-900">
-                    <span className="font-bold">Next Scheduled Payment Amount:</span>
-                    <span className="font-mono font-black">₹{activeReceiptModal.nextDueAmount.toLocaleString('en-IN')}</span>
-                  </div>
-                )}
-              </div>
 
-              {activeReceiptModal.notes && (
-                <div className="p-3 bg-white rounded-xl border border-slate-200 text-slate-600 italic text-[11px]">
-                  Note: {activeReceiptModal.notes}
-                </div>
-              )}
+                {/* Dynamic Multi-Tenant Document Footer */}
+                <UniversalDocumentFooter
+                  org={activeOrganization}
+                  showBankDetails={false}
+                  customNotes={activeReceiptModal.notes}
+                  clientName={activeReceiptModal.clientName}
+                />
+              </div>
             </div>
 
-            <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap shrink-0">
+            <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap shrink-0 no-print">
               <button
                 onClick={() => handleCopyReceiptText(activeReceiptModal)}
                 className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
@@ -3293,10 +3355,17 @@ Accounts Desk: +91 98765 43208 • Nearlook Agency`}
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => window.print()}
-                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
+                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs flex items-center gap-1.5 transition border border-slate-300"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  Print Slip
+                  <Printer className="w-3.5 h-3.5 text-slate-600" />
+                  Print Preview
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  Download PDF
                 </button>
 
                 <a

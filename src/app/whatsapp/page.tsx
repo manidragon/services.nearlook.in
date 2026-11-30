@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  MessageSquare, 
-  Send, 
-  ShieldCheck, 
-  CheckCircle2, 
-  ExternalLink, 
-  RefreshCw, 
+import {
+  MessageSquare,
+  Send,
+  ShieldCheck,
+  CheckCircle2,
+  ExternalLink,
+  RefreshCw,
   Search,
   Code,
   Smartphone
@@ -126,11 +126,11 @@ export default function WhatsAppCenterPage() {
         recType = 'STAFF';
         break;
       case 'OVERDUE_NUDGE':
-        msg = '🚨 Overdue Task Alert: "Stripe Webhooks Integration" is past its due date. Please update status or log hours in the agency ERP.';
+        msg = '🚨 Overdue Task Alert: "Scheduled Service Delivery" is past its due date. Please update status or log hours in the portal.';
         recType = 'STAFF';
         break;
       default:
-        msg = 'Hello from Nearlook Agency!';
+        msg = 'Hello from our customer service desk!';
         recType = 'CLIENT';
     }
 
@@ -348,23 +348,21 @@ export default function WhatsAppCenterPage() {
                       <span className="text-[11px] text-slate-500 font-medium">
                         ({log.recipientPhone})
                       </span>
-                      <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                        log.recipientType === 'CLIENT'
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${log.recipientType === 'CLIENT'
                           ? 'bg-blue-50 text-blue-700 border border-blue-200'
                           : 'bg-orange-50 text-orange-700 border border-orange-200'
-                      }`}>
+                        }`}>
                         {log.recipientType}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        log.status === 'DELIVERED'
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${log.status === 'DELIVERED'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : log.status === 'SIMULATED'
-                          ? 'bg-orange-50 text-orange-700 border border-orange-200'
-                          : 'bg-rose-50 text-rose-700 border border-rose-200'
-                      }`}>
+                            ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                            : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        }`}>
                         {log.status}
                       </span>
                     </div>

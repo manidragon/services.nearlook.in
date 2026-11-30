@@ -31,7 +31,7 @@ import { DailyReport, StaffMember, Project, Task } from '@/lib/types';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function DailyReportsPage() {
-  const { currentStaff, isFieldStaff } = useAuth();
+  const { currentStaff, isFieldStaff, activeOrganization } = useAuth();
 
   const [reports, setReports] = useState<DailyReport[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -56,7 +56,7 @@ export default function DailyReportsPage() {
   const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
   const [formStaffId, setFormStaffId] = useState('');
   const [formProjectId, setFormProjectId] = useState('');
-  const [formDomain, setFormDomain] = useState<'SOFTWARE' | 'WEB' | 'AI' | 'MARKETING'>('SOFTWARE');
+  const [formDomain, setFormDomain] = useState<string>('OPERATIONS');
   const [formTasks, setFormTasks] = useState('');
   const [formHours, setFormHours] = useState('8');
   const [formBlockers, setFormBlockers] = useState('');
@@ -65,11 +65,16 @@ export default function DailyReportsPage() {
 
   const loadData = async () => {
     try {
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
       const [reportsRes, staffRes, projRes, tasksRes] = await Promise.all([
-        fetch('/api/daily-reports').then(r => r.json()),
-        fetch('/api/staff').then(r => r.json()),
-        fetch('/api/projects').then(r => r.json()),
-        fetch('/api/tasks').then(r => r.json()).catch(() => ({ success: false, data: [] }))
+        fetch(`/api/daily-reports${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/staff${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] }))
       ]);
 
       if (reportsRes.success) setReports(reportsRes.data);
@@ -400,10 +405,12 @@ export default function DailyReportsPage() {
               className="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="ALL">All Domains</option>
-              <option value="SOFTWARE">Software Dev</option>
-              <option value="WEB">Web Dev</option>
-              <option value="AI">AI Automation</option>
-              <option value="MARKETING">Marketing</option>
+              <option value="OPERATIONS">Operations & Service</option>
+              <option value="CLIENT_SERVICE">Client Consultations</option>
+              <option value="MAINTENANCE">Facility & Maintenance</option>
+              <option value="MARKETING">Marketing & Outreach</option>
+              <option value="ADMIN">Admin & Management</option>
+              <option value="SOFTWARE">Software / IT</option>
             </select>
           </div>
 
@@ -630,16 +637,18 @@ export default function DailyReportsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Service Domain *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Service / Operational Domain *</label>
                     <select
                       value={formDomain}
-                      onChange={(e) => setFormDomain(e.target.value as any)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      onChange={(e) => setFormDomain(e.target.value)}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 font-semibold"
                     >
-                      <option value="SOFTWARE">Software Development</option>
-                      <option value="WEB">Web Development</option>
-                      <option value="AI">AI Automation</option>
-                      <option value="MARKETING">Social Media Marketing</option>
+                      <option value="OPERATIONS">Operations & Daily Services</option>
+                      <option value="CLIENT_SERVICE">Client Consultation & Care</option>
+                      <option value="MAINTENANCE">Facility & Equipment Maintenance</option>
+                      <option value="MARKETING">Marketing & Social Media</option>
+                      <option value="ADMIN">Office & Management</option>
+                      <option value="SOFTWARE">Software & Technical Development</option>
                     </select>
                   </div>
 
@@ -716,10 +725,10 @@ export default function DailyReportsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">PR / GitHub / Asset Link</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Deliverable / Work Proof / Asset Link</label>
                     <input
                       type="url"
-                      placeholder="https://github.com/... or Figma link"
+                      placeholder="https://... or documentation / photos / deliverable link"
                       value={formRepoUrl}
                       onChange={(e) => setFormRepoUrl(e.target.value)}
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"

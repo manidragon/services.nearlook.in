@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const quotations = DataService.getQuotations();
-    return NextResponse.json({ success: true, data: quotations });
+    const orgId = getRequestOrgId(req);
+    const quotations = DataService.getQuotations(orgId);
+    return NextResponse.json({ success: true, data: quotations, organizationId: orgId });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
@@ -16,6 +17,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const targetOrgId = body.organizationId || getRequestOrgId(req);
     const { leadId, clientBusiness, clientContact, clientPhone, clientEmail, lineItems, gstType, paymentTerms, lateFeeTerms } = body;
 
     if (!leadId || !clientBusiness || !clientContact || !clientPhone || !lineItems || lineItems.length === 0) {
@@ -23,6 +25,7 @@ export async function POST(req: Request) {
     }
 
     const quotation = await DataService.createQuotation({
+      organizationId: targetOrgId,
       leadId,
       clientBusiness,
       clientContact,

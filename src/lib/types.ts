@@ -32,6 +32,7 @@ export interface StaffDocument {
 
 export interface StaffMember {
   id: string;
+  organizationId?: string;
   userId: string; // e.g. STF-101
   password?: string; // Generated login password
   name: string;
@@ -52,6 +53,9 @@ export interface StaffMember {
   salaryPaidDate?: string;
   isSalaryOverdue?: boolean;
   shiftTiming?: string;
+  shiftStartTime?: string;
+  shiftEndTime?: string;
+  workingDaysPerMonth?: number;
   deductionsPerAbsence?: number;
   allowedModules?: string[];
   canManageUsers?: boolean;
@@ -84,6 +88,7 @@ export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface LeaveApplication {
   id: string;
+  organizationId?: string;
   staffId: string;
   staffName: string;
   staffRole: StaffRole;
@@ -99,6 +104,7 @@ export interface LeaveApplication {
   reviewedByStaffName?: string;
   reviewNotes?: string;
   reviewedAt?: string;
+  isPaidLeave?: boolean;
 }
 
 export type FinancialApprovalType = 
@@ -112,6 +118,7 @@ export type FinancialApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface FinancialApprovalItem {
   id: string;
+  organizationId?: string;
   type: FinancialApprovalType;
   title: string;
   amount: number;
@@ -139,6 +146,7 @@ export type ClientDocCategory =
 
 export interface ClientDocument {
   id: string;
+  organizationId?: string;
   clientId: string;
   clientName: string;
   title: string;
@@ -166,6 +174,7 @@ export type ServiceType = StandardServiceType | (string & {});
 
 export interface AgencyService {
   id: string;
+  organizationId?: string;
   label: string;
   isCustom?: boolean;
 }
@@ -203,9 +212,12 @@ export interface ConsultationNote {
 
 export interface Lead {
   id: string;
+  organizationId?: string;
   clientId?: string; // Linked existing client ID if applicable
   leadName: string;
   businessName: string;
+  customerType?: 'INDIVIDUAL' | 'BUSINESS';
+  clientType?: 'B2C' | 'B2B';
   businessCategory?: string; // e.g. Retail & E-Commerce, Healthcare, Real Estate, Technology, etc.
   address?: string; // Business/Office address
   city?: string;
@@ -249,6 +261,7 @@ export interface QuotationLineItem {
 
 export interface Quotation {
   id: string;
+  organizationId?: string;
   quotationNumber: string; // e.g. "QTN-001-26"
   recoveredFrom?: string; // Previous quotation number if recovered from Recycle Bin
   leadId: string;
@@ -305,6 +318,7 @@ export interface VaultCredential {
 
 export interface PaymentReceipt {
   id: string;
+  organizationId?: string;
   receiptNumber: string; // e.g. "RCP-001-26"
   recoveredFrom?: string; // Previous receipt number if recovered from Recycle Bin
   projectId: string;
@@ -343,6 +357,7 @@ export interface ProjectMilestone {
 
 export interface Project {
   id: string;
+  organizationId?: string;
   code?: string;
   recoveredFrom?: string; // Previous project code if recovered from Recycle Bin
   clientId: string;
@@ -385,6 +400,7 @@ export interface Project {
 
 export interface DailyReport {
   id: string;
+  organizationId?: string;
   reportDate: string; // YYYY-MM-DD
   staffId: string;
   staffName: string;
@@ -422,6 +438,7 @@ export type ITInventoryStatus =
 
 export interface ITInventoryItem {
   id: string;
+  organizationId?: string;
   itemCode: string;
   name: string;
   category: ITInventoryCategory;
@@ -460,6 +477,7 @@ export interface JournalLine {
 
 export interface JournalVoucher {
   id: string;
+  organizationId?: string;
   voucherNumber: string;
   voucherType: 'JOURNAL' | 'RECEIPT' | 'PAYMENT' | 'SALES' | 'PURCHASE' | 'CONTRA';
   date: string;
@@ -501,6 +519,9 @@ export interface SubTask {
 
 export interface Task {
   id: string;
+  organizationId?: string;
+  taskType?: 'CLIENT_PROJECT' | 'INTERNAL_OFFICE';
+  internalDepartment?: string;
   projectId?: string;
   clientId: string;
   clientName?: string;
@@ -578,6 +599,7 @@ export interface InvoiceLineItem {
 
 export interface Invoice {
   id: string;
+  organizationId?: string;
   invoiceNumber: string;
   recoveredFrom?: string; // Previous invoice number if recovered from Recycle Bin
   clientId: string;
@@ -637,6 +659,7 @@ export type VendorType = 'VENDOR' | 'INFLUENCER' | 'FREELANCER';
 
 export interface Influencer {
   id: string;
+  organizationId?: string;
   name: string;
   handle: string;
   platform: 'Instagram' | 'YouTube' | 'LinkedIn' | 'Twitter/X' | 'TikTok' | string;
@@ -657,6 +680,7 @@ export interface Influencer {
 
 export interface Vendor {
   id: string;
+  organizationId?: string;
   companyName: string;
   contactPerson?: string;
   phone?: string;
@@ -689,6 +713,7 @@ export interface Vendor {
 
 export interface Expense {
   id: string;
+  organizationId?: string;
   clientId?: string;
   clientName?: string;
   vendorId?: string;
@@ -707,11 +732,15 @@ export type AttendanceStatus = 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'PRE_APPLIED_
 
 export interface AttendanceRecord {
   id: string;
+  organizationId?: string;
   staffId: string;
   staffName?: string;
   date: string; // YYYY-MM-DD
   status: AttendanceStatus;
   reason?: string;
+  clockInTime?: string;
+  clockOutTime?: string;
+  durationMinutes?: number;
   isDeductionApplied: boolean;
   deductionAmount: number;
   createdAt: string;
@@ -734,6 +763,7 @@ export type SocialMediaPlatform = 'INSTAGRAM' | 'LINKEDIN' | 'YOUTUBE' | 'FACEBO
 
 export interface SocialMediaTask {
   id: string;
+  organizationId?: string;
   projectId?: string;
   clientId: string;
   clientName: string;
@@ -772,6 +802,7 @@ export type WhatsAppDeliveryStatus = 'DELIVERED' | 'SENT' | 'FAILED' | 'SIMULATE
 
 export interface WhatsAppLog {
   id: string;
+  organizationId?: string;
   recipientPhone: string;
   recipientName: string;
   recipientType: WhatsAppRecipientType;
@@ -827,13 +858,16 @@ export interface DashboardMetrics {
 
 export interface Client {
   id: string;
+  organizationId?: string;
   businessName: string;
   contactName: string;
   whatsappNumber: string;
+  phone?: string;
   email: string;
   website?: string;
   city?: string;
   address?: string;
+  notes?: string;
   clientType: ClientType;
   status: ClientStatus;
   monthlyRetainerAmount: number;
@@ -989,21 +1023,44 @@ export type AppointmentLocation =
   | 'CLIENT_SITE';
 
 export type AppointmentStatus = 
+  | 'PENDING_CONFIRMATION'
+  | 'CONFIRMED'
   | 'SCHEDULED' 
   | 'COMPLETED' 
   | 'CANCELLED' 
   | 'RESCHEDULED';
 
+export interface AppointmentMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderRole: 'CUSTOMER' | 'PROVIDER' | 'STAFF' | 'SYSTEM';
+  message: string;
+  createdAt: string;
+}
+
 export interface Appointment {
   id: string;
+  organizationId?: string;
   title: string;
   description?: string;
   appointmentType: AppointmentType;
+  serviceId?: string;
+  serviceName?: string;
+  customerUserId?: string;
+  bookingPrice?: number;
+  paymentStatus?: 'PAID' | 'PENDING' | 'AT_CLINIC_OR_SALON';
+  paymentMode?: string;
+  address?: string;
+  slotDurationMinutes?: number;
   date: string; // YYYY-MM-DD
   startTime: string; // HH:mm (e.g. "10:30")
   endTime: string; // HH:mm (e.g. "11:30")
   clientId?: string;
   clientName?: string;
+  clientPhone?: string;
+  clientEmail?: string;
+  bookingReference?: string;
   leadId?: string;
   leadName?: string;
   projectId?: string;
@@ -1014,6 +1071,12 @@ export interface Appointment {
   locationType: AppointmentLocation;
   meetingLink?: string;
   status: AppointmentStatus;
+  cancellationReason?: string;
+  cancelledBy?: 'CUSTOMER' | 'PROVIDER' | string;
+  confirmedAt?: string;
+  confirmedByStaffId?: string;
+  confirmedByStaffName?: string;
+  messages?: AppointmentMessage[];
   reminderMinutes?: number;
   color?: string;
   createdAt: string;
@@ -1022,6 +1085,7 @@ export interface Appointment {
 
 export interface RecycleBinItem {
   id: string; // e.g. rb-171829...
+  organizationId?: string;
   originalId: string;
   entityType: RecycleBinEntityType;
   title: string;
@@ -1030,4 +1094,265 @@ export interface RecycleBinItem {
   deletedAt: string; // ISO 8601 string
   deletedBy: string; // Staff member name / role
   data: any; // Full preserved JSON representation for 100% restoration
+}
+
+// ============================================================================
+// MULTI-TENANT ARCHITECTURE & GLOBAL SERVICE PLATFORM TYPES (PHASE 1)
+// ============================================================================
+
+export type BusinessType = 
+  | 'IT_SOFTWARE' 
+  | 'SALON_SPA' 
+  | 'HEALTHCARE_CLINIC' 
+  | 'HOME_SERVICES_ELECTRICAL_PLUMBING' 
+  | 'APPLIANCE_REPAIR' 
+  | 'AUTOMOTIVE' 
+  | 'TRAVEL_TOURISM' 
+  | 'CLEANING_FACILITY' 
+  | 'CONSULTING_PROFESSIONAL' 
+  | 'GENERAL_SERVICES' 
+  | (string & {});
+
+export type UserType = 'BUYER' | 'PROVIDER_OWNER' | 'PROVIDER_STAFF' | 'SUPER_ADMIN';
+
+export interface OrganizationBankDetails {
+  accountName: string;
+  accountNumber: string;
+  bankName: string;
+  ifscCode: string;
+  branch?: string;
+  upiId?: string;
+}
+
+export interface DayOperatingHours {
+  day: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+  isOpen: boolean;
+  openTime: string; // "09:00"
+  closeTime: string; // "19:00"
+  slotDurationMinutes?: number; // e.g. 30, 45, 60
+}
+
+export interface PayslipSettings {
+  headerTitle?: string;
+  companyNameOverride?: string;
+  companyAddressOverride?: string;
+  logoUrl?: string;
+  basicSalaryLabel?: string;
+  hraLabel?: string;
+  specialAllowanceLabel?: string;
+  unapprovedAbsenceLabel?: string;
+  halfDayLabel?: string;
+  professionalTaxLabel?: string;
+  earning1Label?: string;
+  earning2Label?: string;
+  earning3Label?: string;
+  deduction1Label?: string;
+  deduction2Label?: string;
+  deduction3Label?: string;
+  declarationText?: string;
+  footerNotes?: string;
+  showSignatures?: boolean;
+}
+
+export interface Organization {
+  id: string; // e.g. 'org-nearlook-01'
+  companyCode?: string; // e.g. 'SP-1024' or 'NL-1001' (Unique workspace identifier)
+  name: string; // e.g. 'Nearlook Mart Pvt Ltd'
+  slug: string; // e.g. 'nearlook'
+  businessType: BusinessType;
+  category?: string; // e.g. 'SALON_SPA', 'ELECTRONICS_APPLIANCE'
+  categoryName?: string; // Human-readable category
+  subcategory?: string; // e.g. 'haircut_men', 'tv_repair'
+  subcategoryName?: string; // Human-readable subcategory
+  tagline?: string;
+  logoUrl?: string;
+  taxId?: string; // GSTIN / VAT / EIN
+  taxLabel?: string; // "GSTIN", "VAT ID", "Tax ID"
+  currency: string; // 'INR', 'USD', 'EUR', 'GBP', 'AED'
+  currencySymbol: string; // '₹', '$', '€', '£', 'AED'
+  phone: string;
+  email: string;
+  website?: string;
+  address: string;
+  city: string;
+  state?: string;
+  country: string;
+  postalCode?: string;
+  bankDetails?: OrganizationBankDetails;
+  invoicePrefix?: string; // e.g. "INV"
+  quotationPrefix?: string; // e.g. "QTN"
+  receiptPrefix?: string; // e.g. "RCP"
+  termsAndConditions?: string;
+  lateFeeTerms?: string;
+  ownerName?: string;
+  ownerLoginId?: string;
+  operatingHours?: DayOperatingHours[];
+  zone?: string; // e.g. "Theni", "Periyakulam", "Aundipatty", "Bodi", "Chinnamanur", "Palayam", "Cumbum"
+  rating?: number;
+  reviewsCount?: number;
+  coverUrl?: string;
+  facilities?: string[];
+  about?: string;
+  status: 'ACTIVE' | 'PENDING_VERIFICATION' | 'PENDING_APPROVAL' | 'REJECTED' | 'SUSPENDED' | 'ACTIVE_ANNUAL' | 'EXPIRED' | 'TRIAL_ACTIVE';
+  subscriptionPlan: 'FREE' | 'STARTER' | 'GROWTH' | 'ENTERPRISE' | '14_DAY_TRIAL' | 'ANNUAL';
+  trialStartsAt?: string; // Exact start date and time when Super Admin approved
+  trialEndsAt?: string; // 14-day trial expiration date
+  access_start_date?: string; // Exact start date of validity
+  access_end_date?: string; // Expiration date of validity
+  trialExtended?: boolean; // Whether trial was extended
+  isTrialActive?: boolean;
+  rejectionReason?: string;
+  enabledModules?: string[];
+  payslipSettings?: PayslipSettings;
+  verifiedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MasterCategory {
+  id: string;
+  name: string;
+  icon: string;
+  description?: string;
+  isActive: boolean;
+  displayOrder?: number;
+}
+
+export interface MasterSubcategory {
+  id: string;
+  categoryId: string;
+  name: string;
+  icon?: string;
+  isActive: boolean;
+  defaultStartingPrice?: number;
+  suggestedServices?: { name: string; startingPrice: number; description?: string }[];
+}
+
+export interface CustomerAddress {
+  id: string;
+  label: string; // "Home", "Work", "Clinic"
+  street: string;
+  city: string;
+  state?: string;
+  pincode: string;
+  isDefault?: boolean;
+}
+
+export interface CustomerUser {
+  id: string; // e.g. 'cust-101'
+  name: string;
+  email: string;
+  phone: string;
+  password?: string;
+  avatar?: string;
+  status: 'ACTIVE' | 'BLOCKED';
+  addresses?: CustomerAddress[];
+  walletBalance?: number;
+  bookingsCount?: number;
+  tier?: string;
+  city?: string;
+  country?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SuperAdminUser {
+  id: string; // e.g. 'super-01'
+  username: string; // e.g. 'admin' or 'superadmin'
+  name: string;
+  email: string;
+  password?: string;
+  role: 'SUPER_ADMIN';
+  mfaSecretPin?: string; // e.g. "123456"
+  lastLogin?: string;
+}
+
+// ============================================================================
+// DYNAMIC SERVICE CATALOGUE & PRICING MATRIX TYPES (PHASE 2)
+// ============================================================================
+
+export type ServicePricingType = 
+  | 'FIXED' 
+  | 'HOURLY' 
+  | 'MONTHLY_RETAINER' 
+  | 'CUSTOM_QUOTE' 
+  | 'PER_SESSION';
+
+export interface ServiceCatalogueItem {
+  id: string; // e.g. "srv-101"
+  organizationId: string; // e.g. "org-nearlook-01" or "org-aura-spa"
+  name: string; // e.g. "Full-Stack Web App Development" or "Ayurvedic Aromatherapy Spa"
+  category: string; // e.g. "Software Engineering", "Hair Care", "Doctor Consultation", "Electrical"
+  subcategory?: string;
+  description: string;
+  pricingType: ServicePricingType;
+  basePrice: number; // in active organization currency
+  startingPriceAt?: number; // Starting price at (e.g. ₹499) for flexible base pricing
+  originalPrice?: number; // e.g. for strike-through discount comparison
+  serviceMode?: 'DOORSTEP' | 'IN_STORE' | 'BOTH' | 'AT_HOME' | 'ON_LOCATION' | 'ONLINE';
+  rating?: number;
+  reviewsCount?: number;
+  currency?: string; // 'INR', 'USD', etc.
+  durationMinutes?: number; // e.g. 30, 45, 60, 120 min for appointments
+  requiresAppointmentSlot: boolean; // whether calendar slot booking is mandatory
+  taxRatePercent: number; // default 18
+  imageUrl?: string;
+  coverImage?: string;
+  galleryImages?: string[];
+  status: 'ACTIVE' | 'INACTIVE';
+  featuredOnMarketplace?: boolean;
+  serviceDeliverables?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PrebuiltServiceDefinition {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  subcategoryId: string;
+  subcategoryName: string;
+  name: string;
+  description: string;
+  suggestedStartingPrice: number;
+  durationMinutes: number;
+  requiresAppointmentSlot: boolean;
+  serviceMode?: 'DOORSTEP' | 'IN_STORE' | 'BOTH';
+}
+
+// ============================================================================
+// AVAILABILITY, WORKING SCHEDULE & SLOT ENGINE TYPES (PHASE 3)
+// ============================================================================
+
+export type SlotStatus = 'FREE' | 'BOOKED' | 'BLOCKED';
+
+export interface TimeSlot {
+  slotId: string; // e.g. "slot-0900-1000"
+  id?: string;
+  startTime: string; // "09:00"
+  endTime: string; // "10:00"
+  durationMinutes?: number;
+  status: SlotStatus;
+  appointment?: Appointment;
+  assignedStaffId?: string;
+  assignedStaffName?: string;
+}
+
+export interface DayAvailabilitySchedule {
+  date: string; // YYYY-MM-DD
+  dayOfWeek: string; // "MONDAY", "TUESDAY", etc.
+  isOpen: boolean;
+  openTime: string; // "09:00"
+  closeTime: string; // "19:00"
+  workingHours?: {
+    start: string;
+    end: string;
+  };
+  slotDurationMinutes: number; // 30, 45, 60
+  totalSlots: number;
+  availableSlotsCount: number;
+  availableSlots?: number;
+  bookedSlotsCount: number;
+  bookedSlots?: number;
+  slots: TimeSlot[];
 }

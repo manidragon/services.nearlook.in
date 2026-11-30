@@ -183,7 +183,7 @@ export async function sendWhatsAppNotification(params: SendWhatsAppParams): Prom
 // ----------------- CLIENT-FOCUSED AUTOMATED TRIGGERS ----------------- //
 
 /**
- * Professional greeting message builder customized for Nearlook Mart Pvt Ltd
+ * Professional greeting message builder dynamically adapted to the tenant's company name and requested services
  * Handles single or multiple services dynamically
  */
 export function buildNearlookLeadGreetingMessage(params: {
@@ -191,16 +191,18 @@ export function buildNearlookLeadGreetingMessage(params: {
   businessName: string;
   services: string[];
   managerName?: string;
+  companyName?: string;
 }): string {
+  const company = params.companyName || 'Service Operations Team';
   const serviceList = params.services && params.services.length > 0 
     ? params.services 
-    : ['Software & Digital Solutions'];
+    : ['Requested Services'];
   
   const servicesText = serviceList.length === 1
     ? serviceList[0]
     : serviceList.slice(0, -1).join(', ') + ' & ' + serviceList[serviceList.length - 1];
 
-  return `Dear ${params.leadName},\n\nThank you for reaching out to *Nearlook Mart Pvt Ltd* regarding *${servicesText}* for *${params.businessName}*! 🚀\n\nOur specialized team has received your inquiry and will be happy to assist you further with technical blueprints, deliverables, and customized strategies. One of our specialists${params.managerName ? ` (${params.managerName})` : ''} will connect with you shortly.\n\nIf you have any specific requirements, references, or documents to share in the meantime, please feel free to send them here.\n\nWarm regards,\n*Nearlook Mart Pvt Ltd*\nTechnology & Digital Solutions Division`;
+  return `Dear ${params.leadName},\n\nThank you for reaching out to *${company}* regarding *${servicesText}*! ✨\n\nOur team has received your inquiry and will be delighted to assist you further. One of our specialists${params.managerName ? ` (${params.managerName})` : ''} will connect with you shortly.\n\nIf you have any specific preferences or requirements in the meantime, please feel free to send them here.\n\nWarm regards,\n*${company}*\nClient Care & Operations`;
 }
 
 export async function triggerLeadWelcomeWhatsApp(params: {
@@ -210,15 +212,17 @@ export async function triggerLeadWelcomeWhatsApp(params: {
   serviceType?: string;
   services?: string[];
   managerName?: string;
+  companyName?: string;
 }) {
   const services = params.services && params.services.length > 0
     ? params.services
-    : [params.serviceType || 'Digital & IT Services'];
+    : [params.serviceType || 'Requested Services'];
   const text = buildNearlookLeadGreetingMessage({
     leadName: params.leadName,
     businessName: params.businessName,
     services,
-    managerName: params.managerName
+    managerName: params.managerName,
+    companyName: params.companyName
   });
   return sendWhatsAppNotification({
     to: params.phone,

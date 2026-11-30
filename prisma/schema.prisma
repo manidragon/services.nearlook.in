@@ -189,7 +189,10 @@ model Staff {
 model Lead {
   id                     String      @id @default(cuid())
   leadName               String
-  businessName           String
+  businessName           String?
+  businessCategory       String?
+  customerType           String?     @default("INDIVIDUAL")
+  clientType             String?     @default("B2C")
   whatsappNumber         String
   email                  String?
   serviceType            ServiceType @default(WEB_DEV)

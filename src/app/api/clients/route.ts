@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
-import { DataService } from '@/lib/dataService';
+import { DataService, getRequestOrgId } from '@/lib/dataService';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const clients = DataService.getClients();
-    return NextResponse.json({ success: true, data: clients });
+    const orgId = getRequestOrgId(req);
+    const clients = DataService.getClients(orgId);
+    return NextResponse.json({ success: true, data: clients, organizationId: orgId });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
@@ -16,6 +17,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const targetOrgId = body.organizationId || getRequestOrgId(req);
     const { 
       businessName, contactName, whatsappNumber, email, website, 
       clientType, status, monthlyRetainerAmount, billingCycleDay, 
@@ -27,6 +29,7 @@ export async function POST(req: Request) {
     }
 
     const newClient = DataService.addClient({
+      organizationId: targetOrgId,
       businessName,
       contactName,
       whatsappNumber,

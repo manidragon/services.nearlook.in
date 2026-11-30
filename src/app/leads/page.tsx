@@ -47,6 +47,7 @@ import {
   MapPin,
   Eye,
   AlertTriangle,
+  User,
   X
 } from 'lucide-react';
 import { Lead, StaffMember, LeadStage, ServiceType, AgencyService, StaffTeam, ConsultationNote, LeadSource, Project, Quotation } from '@/lib/types';
@@ -85,23 +86,15 @@ const STAGES: { key: LeadStage; label: string; color: string }[] = [
   { key: 'LOST', label: 'Closed / Lost', color: 'border-slate-300 bg-slate-50 text-slate-600' },
 ];
 
-const DEFAULT_SERVICES: AgencyService[] = [
-  { id: 'SOFTWARE_DEV', label: 'Software Development (Custom SaaS, Microservices)' },
-  { id: 'WEB_DEV', label: 'Web Development (Next.js / Shopify / Full-Stack)' },
-  { id: 'AI_AUTOMATION', label: 'AI Automation (LLMs, Voice Bots, Workflows)' },
-  { id: 'SOCIAL_MEDIA', label: 'Social Media Marketing (Reels, Meta Ads, Influencers)' },
-  { id: 'SEO', label: 'SEO & Organic Growth Engineering' },
-  { id: 'BRANDING', label: 'Branding & UI/UX Product Design' },
-  { id: 'FULL_SUITE', label: 'Full-Suite Enterprise Retainer' }
-];
+const DEFAULT_SERVICES: AgencyService[] = [];
 
 const TEAMS: { key: StaffTeam; label: string }[] = [
-  { key: 'WEB_DEVELOPMENT', label: 'Engineering & Web Dev' },
-  { key: 'MARKETING', label: 'Growth & Marketing' },
-  { key: 'DESIGN', label: 'UI/UX & Creative' },
-  { key: 'CONTENT', label: 'Content Strategy' },
-  { key: 'ACCOUNTS', label: 'Accounts & Finance' },
-  { key: 'FIELD_STAFF', label: 'Field Staff / Sales Reps' },
+  { key: 'WEB_DEVELOPMENT', label: 'Service Operations / Specialist' },
+  { key: 'MARKETING', label: 'Marketing & Outreach' },
+  { key: 'DESIGN', label: 'Creative & Presentation' },
+  { key: 'CONTENT', label: 'Client Support & Front Desk' },
+  { key: 'ACCOUNTS', label: 'Accounts & Billing' },
+  { key: 'FIELD_STAFF', label: 'Field Staff / Floor Staff' },
   { key: 'MANAGEMENT', label: 'Executive Management' }
 ];
 
@@ -122,11 +115,11 @@ const BUSINESS_CATEGORIES: { id: string; label: string }[] = [
 ];
 
 export default function LeadsPage() {
-  const { currentUser, canViewFinancials } = useAuth();
+  const { currentUser, canViewFinancials, activeOrganization } = useAuth();
 
   const [leads, setLeads] = useState<Lead[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
-  const [services, setServices] = useState<AgencyService[]>(DEFAULT_SERVICES);
+  const [services, setServices] = useState<AgencyService[]>([]);
   const [clients, setClients] = useState<any[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
@@ -152,8 +145,9 @@ export default function LeadsPage() {
   // Client Selection Mode for Form
   const [clientSelectionMode, setClientSelectionMode] = useState<'NEW' | 'EXISTING'>('NEW');
 
-  // Form State (Phase 2 updates: assignedTeam, dynamic assignedStaff, Lead Source & Referral, Dates & Follow-ups, Multiple Services, Business Category & Address)
+  // Form State (Phase 2 updates: customerType, assignedTeam, dynamic assignedStaff, Lead Source & Referral, Dates & Follow-ups, Multiple Services, Business Category & Address)
   const [formData, setFormData] = useState({
+    customerType: 'INDIVIDUAL' as 'INDIVIDUAL' | 'BUSINESS',
     clientId: '',
     leadName: '',
     businessName: '',
@@ -161,8 +155,8 @@ export default function LeadsPage() {
     address: '',
     whatsappNumber: '',
     email: '',
-    serviceType: 'WEB_DEV' as ServiceType,
-    servicesInterested: ['WEB_DEV'] as string[],
+    serviceType: '' as ServiceType,
+    servicesInterested: [] as string[],
     leadStage: 'NEW' as LeadStage,
     source: 'WORD_OF_MOUTH' as LeadSource,
     referrerName: '',
@@ -246,8 +240,8 @@ export default function LeadsPage() {
     address: '',
     whatsappNumber: '',
     email: '',
-    serviceType: 'WEB_DEV' as ServiceType,
-    servicesInterested: ['WEB_DEV'] as string[],
+    serviceType: '' as ServiceType,
+    servicesInterested: [] as string[],
     leadStage: 'NEW' as LeadStage,
     source: 'WORD_OF_MOUTH' as LeadSource,
     referrerName: '',
@@ -294,7 +288,7 @@ export default function LeadsPage() {
   };
 
   const formatServicesList = (serviceIds: string[] = []) => {
-    if (!serviceIds || serviceIds.length === 0) return 'Software & Digital Solutions';
+    if (!serviceIds || serviceIds.length === 0) return 'Requested Services';
     const labels = serviceIds.map(id => getServiceLabel(id));
     if (labels.length === 1) return labels[0];
     return labels.slice(0, -1).join(', ') + ' & ' + labels[labels.length - 1];
@@ -303,11 +297,13 @@ export default function LeadsPage() {
   const buildGreetingText = (lead: Lead) => {
     const svcList = lead.servicesInterested && lead.servicesInterested.length > 0
       ? lead.servicesInterested
-      : [lead.serviceType || 'WEB_DEV'];
+      : (lead.serviceType ? [lead.serviceType] : []);
     const servicesText = formatServicesList(svcList);
-    const specialist = lead.assignedManager?.name || 'our dedicated specialists';
+    const company = activeOrganization?.name || 'our company';
+    const clientNameTarget = lead.businessName ? `${lead.businessName}` : `${lead.leadName}`;
+    const specialist = lead.assignedManager?.name || 'our dedicated specialist';
 
-    return `Dear ${lead.leadName},\n\nThank you for reaching out to *Nearlook Mart Pvt Ltd* regarding *${servicesText}* for *${lead.businessName}*! 🚀\n\nOur specialized team has received your inquiry and will be happy to assist you further with technical blueprints, deliverables, and customized strategies. One of our specialists (${specialist}) will connect with you shortly.\n\nIf you have any specific requirements, references, or documents to share in the meantime, please feel free to send them here.\n\nWarm regards,\n*Nearlook Mart Pvt Ltd*\nTechnology & Digital Solutions Division`;
+    return `Dear ${lead.leadName},\n\nThank you for reaching out to *${company}* regarding *${servicesText}* for *${clientNameTarget}*! 🚀\n\nOur team has received your inquiry and will be happy to assist you further. One of our specialists (${specialist}) will connect with you shortly.\n\nIf you have any specific requirements or notes to share in the meantime, please feel free to reply directly here.\n\nWarm regards,\n*${company}*\nCustomer Support & Operations`;
   };
 
   const openGreetingModal = (lead: Lead) => {
@@ -355,7 +351,8 @@ export default function LeadsPage() {
       const data = await res.json();
       if (data.success) {
         setLeads(prev => prev.map(l => l.id === greetingLead.id ? data.data : l));
-        setActionAlert(`✨ Nearlook Mart WhatsApp Greeting dispatched to ${greetingLead.leadName}!`);
+        const companyName = activeOrganization?.name || 'Company';
+        setActionAlert(`✨ ${companyName} WhatsApp Greeting dispatched to ${greetingLead.leadName}!`);
         setTimeout(() => setActionAlert(null), 4000);
         window.dispatchEvent(new CustomEvent('crm-data-updated'));
       }
@@ -458,18 +455,24 @@ export default function LeadsPage() {
 
   const fetchLeads = async () => {
     try {
+      const orgId = activeOrganization?.id || '';
+      const queryParam = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const headers: Record<string, string> = orgId ? { 'x-organization-id': orgId } : {};
+
       const [leadsRes, staffRes, servicesRes, clientsRes, projRes, quotesRes] = await Promise.all([
-        fetch('/api/leads').then(r => r.json()),
-        fetch('/api/staff').then(r => r.json()),
-        fetch('/api/services').then(r => r.json()).catch(() => ({ success: false })),
-        fetch('/api/clients').then(r => r.json()).catch(() => ({ success: false, data: [] })),
-        fetch('/api/projects').then(r => r.json()).catch(() => ({ success: false, data: [] })),
-        fetch('/api/quotations').then(r => r.json()).catch(() => ({ success: false, data: [] }))
+        fetch(`/api/leads${queryParam}`, { headers }).then(r => r.json()),
+        fetch(`/api/staff${queryParam}`, { headers }).then(r => r.json()),
+        fetch(`/api/services${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/clients${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/projects${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/quotations${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] }))
       ]);
       if (leadsRes.success) setLeads(leadsRes.data);
       if (staffRes.success) setStaff(staffRes.data);
       if (servicesRes.success && Array.isArray(servicesRes.data)) {
         setServices(servicesRes.data);
+      } else {
+        setServices([]);
       }
       if (clientsRes?.success && Array.isArray(clientsRes.data)) {
         setClients(clientsRes.data);
@@ -523,7 +526,7 @@ export default function LeadsPage() {
 
   useEffect(() => {
     fetchLeads();
-  }, []);
+  }, [activeOrganization?.id]);
 
   // Real-time synchronization across CRM pages & AI Copilot
   useEffect(() => {
@@ -573,10 +576,14 @@ export default function LeadsPage() {
         servicesInterested: Array.from(new Set([...(prev.servicesInterested || []), newSvc.id]))
       }));
 
+      const orgId = activeOrganization?.id || '';
       const res = await fetch('/api/services', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label: trimmed })
+        headers: {
+          'Content-Type': 'application/json',
+          ...(orgId ? { 'x-organization-id': orgId } : {})
+        },
+        body: JSON.stringify({ label: trimmed, organizationId: orgId })
       });
       const data = await res.json();
       if (data.success && data.data) {
@@ -689,16 +696,47 @@ export default function LeadsPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const isB2C = formData.customerType === 'INDIVIDUAL';
+      const cleanLeadName = formData.leadName.trim();
+      const cleanPhone = formData.whatsappNumber.trim();
+      if (!cleanLeadName) {
+        alert('Please enter Customer / Contact Person Name');
+        setSubmitting(false);
+        return;
+      }
+      if (!cleanPhone) {
+        alert('Please enter WhatsApp Phone Number');
+        setSubmitting(false);
+        return;
+      }
+
+      const finalBusinessName = isB2C
+        ? (cleanLeadName || 'Individual Customer')
+        : (formData.businessName.trim() || cleanLeadName || 'Company');
+      const finalBusinessCategory = isB2C
+        ? 'Individual / B2C'
+        : (formData.businessCategory || 'Retail & E-Commerce');
+
       const selectedSvcs = formData.servicesInterested && formData.servicesInterested.length > 0
         ? formData.servicesInterested
-        : [formData.serviceType || 'WEB_DEV'];
+        : (formData.serviceType ? [formData.serviceType] : []);
+      const orgId = activeOrganization?.id || '';
 
       const res = await fetch('/api/leads', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(orgId ? { 'x-organization-id': orgId } : {})
+        },
         body: JSON.stringify({
           ...formData,
-          serviceType: selectedSvcs[0] as ServiceType,
+          leadName: cleanLeadName,
+          businessName: finalBusinessName,
+          businessCategory: finalBusinessCategory,
+          customerType: formData.customerType,
+          clientType: isB2C ? 'B2C' : 'B2B',
+          organizationId: orgId,
+          serviceType: (selectedSvcs[0] || 'GENERAL_SERVICE') as ServiceType,
           servicesInterested: selectedSvcs,
           estimatedDealValue: formData.estimatedDealValue ? Number(formData.estimatedDealValue) : 0
         })
@@ -709,6 +747,7 @@ export default function LeadsPage() {
         setIsModalOpen(false);
         setClientSelectionMode('NEW');
         setFormData({
+          customerType: 'INDIVIDUAL',
           clientId: '',
           leadName: '',
           businessName: '',
@@ -716,8 +755,8 @@ export default function LeadsPage() {
           address: '',
           whatsappNumber: '',
           email: '',
-          serviceType: 'WEB_DEV',
-          servicesInterested: ['WEB_DEV'],
+          serviceType: '' as ServiceType,
+          servicesInterested: [],
           leadStage: 'NEW',
           source: 'WORD_OF_MOUTH',
           referrerName: '',
@@ -733,16 +772,16 @@ export default function LeadsPage() {
         setActionAlert(
           data.data.nextFollowUpDate
             ? `Lead created! Follow-up task auto-added to Google Calendar for ${data.data.nextFollowUpDate}.`
-            : '✨ New lead registered! Click "Send WhatsApp Greeting" to send the Nearlook Mart welcome message.'
+            : '✨ New lead registered! Click "Send WhatsApp Greeting" to send the client welcome message.'
         );
         setTimeout(() => setActionAlert(null), 5000);
         window.dispatchEvent(new CustomEvent('crm-data-updated'));
       } else {
         alert(data.error || 'Failed to save lead');
       }
-    } catch (e) {
-      console.error(e);
-      alert('Error saving lead');
+    } catch (e: any) {
+      console.error('Error saving lead:', e);
+      alert(`Error saving lead: ${e?.message || 'Network or server error'}`);
     } finally {
       setSubmitting(false);
     }
@@ -1832,10 +1871,10 @@ export default function LeadsPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                    Capture New Agency Lead
+                    Capture New Lead
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Client contact, business category, address & inquired services.
+                    Customer contact, inquiry details, address & services requested.
                   </p>
                 </div>
               </div>
@@ -1855,11 +1894,43 @@ export default function LeadsPage() {
                 <div className="flex items-center justify-between border-b border-orange-200/60 pb-2">
                   <h3 className="text-xs font-black text-orange-950 uppercase tracking-wider flex items-center gap-1.5">
                     <Building className="w-4 h-4 text-orange-600" />
-                    <span>1. Client & Business Details</span>
+                    <span>1. Customer & Account Details</span>
                   </h3>
                   <span className="text-[10px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full border border-orange-200">
                     Primary Profile
                   </span>
+                </div>
+
+                {/* Customer Type Selector (B2C Individual vs B2B Company) */}
+                <div className="flex p-1 bg-white border border-orange-200 rounded-xl gap-1 shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData(prev => ({
+                        ...prev,
+                        customerType: 'INDIVIDUAL',
+                        businessName: prev.businessName || prev.leadName || 'Individual Customer'
+                      }));
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${formData.customerType !== 'BUSINESS'
+                        ? 'bg-orange-600 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      }`}
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span>Individual Customer (B2C)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, customerType: 'BUSINESS' }))}
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${formData.customerType === 'BUSINESS'
+                        ? 'bg-orange-600 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      }`}
+                  >
+                    <Building className="w-3.5 h-3.5" />
+                    <span>Business / Enterprise (B2B)</span>
+                  </button>
                 </div>
 
                 {/* Client Selection Mode: New vs Existing Directory Client */}
@@ -1871,22 +1942,20 @@ export default function LeadsPage() {
                       setFormData(prev => ({ ...prev, clientId: '' }));
                       setDuplicateWarning(null);
                     }}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center ${
-                      clientSelectionMode === 'NEW'
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center ${clientSelectionMode === 'NEW'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     + New Client Lead
                   </button>
                   <button
                     type="button"
                     onClick={() => setClientSelectionMode('EXISTING')}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                      clientSelectionMode === 'EXISTING'
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${clientSelectionMode === 'EXISTING'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     <Building2 className="w-3.5 h-3.5" />
                     <span>Select Existing Client ({clients.length})</span>
@@ -1968,99 +2037,138 @@ export default function LeadsPage() {
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <span>Client / Contact Person Name</span>
-                      <span className="text-rose-500 font-black">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Dr. Elena Rostova / Rajesh Kumar"
-                      value={formData.leadName}
-                      onChange={(e) => setFormData({ ...formData, leadName: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <span>Business / Company Name</span>
-                      <span className="text-rose-500 font-black">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Nearlook Mart / BioMed Innovations"
-                      value={formData.businessName}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setFormData({ ...formData, businessName: val });
-                        if (clientSelectionMode === 'NEW') {
-                          setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, val, formData.email));
-                        }
-                      }}
-                      onBlur={() => {
-                        if (clientSelectionMode === 'NEW') {
-                          setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, formData.businessName, formData.email));
-                        }
-                      }}
-                      className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${
-                        duplicateWarning && duplicateWarning.field === 'business' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
-                      }`}
-                    />
-                    {duplicateWarning && clientSelectionMode === 'NEW' && duplicateWarning.field === 'business' && (
-                      <div className="mt-1 p-1.5 px-2 bg-amber-100/90 border border-amber-300 rounded-lg text-[11px] font-bold text-amber-900 flex items-center justify-between">
-                        <span className="flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                          Matches registered client "{duplicateWarning.client.businessName}"
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setClientSelectionMode('EXISTING');
-                            handleSelectExistingClient(duplicateWarning.client.id);
-                            setDuplicateWarning(null);
+                  {formData.customerType === 'INDIVIDUAL' ? (
+                    <>
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                          <span>Customer / Guest Full Name</span>
+                          <span className="text-rose-500 font-black">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Ananya Sharma / Rajesh Kumar"
+                          value={formData.leadName}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormData(prev => ({
+                              ...prev,
+                              leadName: val,
+                              businessName: val || 'Individual Client'
+                            }));
                           }}
-                          className="text-amber-950 underline text-[10px] ml-2 font-black cursor-pointer hover:text-orange-700"
-                        >
-                          Select Client →
-                        </button>
+                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                        />
                       </div>
-                    )}
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <span>Business Category / Industry</span>
-                      <span className="text-rose-500 font-black">*</span>
-                    </label>
-                    <select
-                      value={formData.businessCategory}
-                      onChange={(e) => setFormData({ ...formData, businessCategory: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
-                    >
-                      {BUSINESS_CATEGORIES.map(cat => (
-                        <option key={cat.id} value={cat.label}>{cat.label}</option>
-                      ))}
-                    </select>
-                  </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                          <span>Customer Address / Location</span>
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. #42 MG Road, Anna Nagar, Chennai (Optional)"
+                          value={formData.address}
+                          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                          <span>Client / Contact Person Name</span>
+                          <span className="text-rose-500 font-black">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Dr. Elena Rostova / Rajesh Kumar"
+                          value={formData.leadName}
+                          onChange={(e) => setFormData({ ...formData, leadName: e.target.value })}
+                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                        />
+                      </div>
 
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-orange-600" />
-                      <span>Business Address / Location</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. #42 MG Road, Anna Nagar, Chennai"
-                      value={formData.address}
-                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
-                    />
-                  </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                          <span>Business / Company Name</span>
+                          <span className="text-rose-500 font-black">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Acme Corp / Wellness Innovations"
+                          value={formData.businessName}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormData({ ...formData, businessName: val });
+                            if (clientSelectionMode === 'NEW') {
+                              setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, val, formData.email));
+                            }
+                          }}
+                          onBlur={() => {
+                            if (clientSelectionMode === 'NEW') {
+                              setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, formData.businessName, formData.email));
+                            }
+                          }}
+                          className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${duplicateWarning && duplicateWarning.field === 'business' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
+                            }`}
+                        />
+                        {duplicateWarning && clientSelectionMode === 'NEW' && duplicateWarning.field === 'business' && (
+                          <div className="mt-1 p-1.5 px-2 bg-amber-100/90 border border-amber-300 rounded-lg text-[11px] font-bold text-amber-900 flex items-center justify-between">
+                            <span className="flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                              Matches registered client "{duplicateWarning.client.businessName}"
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setClientSelectionMode('EXISTING');
+                                handleSelectExistingClient(duplicateWarning.client.id);
+                                setDuplicateWarning(null);
+                              }}
+                              className="text-amber-950 underline text-[10px] ml-2 font-black cursor-pointer hover:text-orange-700"
+                            >
+                              Select Client →
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                          <span>Business Category / Industry</span>
+                          <span className="text-rose-500 font-black">*</span>
+                        </label>
+                        <select
+                          value={formData.businessCategory}
+                          onChange={(e) => setFormData({ ...formData, businessCategory: e.target.value })}
+                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                        >
+                          {BUSINESS_CATEGORIES.map(cat => (
+                            <option key={cat.id} value={cat.label}>{cat.label}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                          <span>Business Address / Location</span>
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. #42 MG Road, Anna Nagar, Chennai"
+                          value={formData.address}
+                          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -2087,9 +2195,8 @@ export default function LeadsPage() {
                           setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, formData.businessName, formData.email));
                         }
                       }}
-                      className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${
-                        duplicateWarning && duplicateWarning.field === 'phone' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
-                      }`}
+                      className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${duplicateWarning && duplicateWarning.field === 'phone' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
+                        }`}
                     />
                     {duplicateWarning && clientSelectionMode === 'NEW' && duplicateWarning.field === 'phone' && (
                       <div className="mt-1 p-1.5 px-2 bg-amber-100/90 border border-amber-300 rounded-lg text-[11px] font-bold text-amber-900 flex items-center justify-between">
@@ -2133,15 +2240,14 @@ export default function LeadsPage() {
                           setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, formData.businessName, formData.email));
                         }
                       }}
-                      className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${
-                        duplicateWarning && duplicateWarning.field === 'email' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
-                      }`}
+                      className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${duplicateWarning && duplicateWarning.field === 'email' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
+                        }`}
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Agency Services Inquired (Multiple Selection Option) */}
+              {/* Services Inquired (Multiple Selection Option) */}
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div>
@@ -2150,7 +2256,7 @@ export default function LeadsPage() {
                       <span>Services Inquired (Multiple Selection) *</span>
                     </label>
                     <p className="text-[10px] text-slate-500">
-                      Select all services the client is approaching for. Included in Nearlook Mart greeting & quotations.
+                      Select all services the client is approaching for. Included in client greeting & quotations.
                     </p>
                   </div>
 
@@ -2171,7 +2277,7 @@ export default function LeadsPage() {
                   <div className="p-2.5 bg-orange-50/80 border-2 border-orange-400 rounded-xl space-y-2 animate-fadeIn shadow-sm">
                     <div className="flex items-center justify-between text-[11px] font-bold text-orange-950">
                       <span className="flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-orange-600" /> Add New Agency Service
+                        <Sparkles className="w-3 h-3 text-orange-600" /> Add New Service
                       </span>
                       <button
                         type="button"
@@ -2185,7 +2291,7 @@ export default function LeadsPage() {
                       <input
                         type="text"
                         autoFocus
-                        placeholder="e.g. Influencer Marketing, Mobile App Dev..."
+                        placeholder="e.g. Swedish Massage, Hair Care, Full Service..."
                         value={newServiceName}
                         onChange={(e) => setNewServiceName(e.target.value)}
                         onKeyDown={(e) => {
@@ -2211,29 +2317,56 @@ export default function LeadsPage() {
                   </div>
                 )}
 
-                {/* Interactive Multi-Select Service Chips */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
-                  {services.map(svc => {
-                    const isSelected = (formData.servicesInterested || []).includes(svc.id);
-                    return (
+                {/* Interactive Multi-Select Service Chips or Clean Empty State */}
+                {services.length === 0 ? (
+                  <div className="p-4 bg-orange-50/60 border border-dashed border-orange-300 rounded-xl text-center space-y-2">
+                    <Sparkles className="w-6 h-6 mx-auto text-orange-500" />
+                    <p className="text-xs font-bold text-slate-800">No Services in Your Catalog Yet</p>
+                    <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+                      As a new service provider, you can add your custom services here or manage your full catalog in the Services module.
+                    </p>
+                    <div className="pt-1 flex items-center justify-center gap-2">
                       <button
-                        key={svc.id}
                         type="button"
-                        onClick={() => toggleFormService(svc.id)}
-                        className={`px-3 py-2 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
-                          ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold ring-1 ring-orange-400/40 shadow-xs'
-                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                          }`}
+                        onClick={() => setIsAddingService(true)}
+                        className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer"
                       >
-                        <span className="text-xs leading-tight truncate mr-2">{svc.label}</span>
-                        <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
-                          }`}>
-                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                        </div>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>+ Add Your First Service</span>
                       </button>
-                    );
-                  })}
-                </div>
+                      <Link
+                        href="/services"
+                        className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold transition flex items-center gap-1"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Manage Catalog</span>
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
+                    {services.map(svc => {
+                      const isSelected = (formData.servicesInterested || []).includes(svc.id);
+                      return (
+                        <button
+                          key={svc.id}
+                          type="button"
+                          onClick={() => toggleFormService(svc.id)}
+                          className={`px-3 py-2 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
+                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold ring-1 ring-orange-400/40 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                            }`}
+                        >
+                          <span className="text-xs leading-tight truncate mr-2">{svc.label}</span>
+                          <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
+                            }`}>
+                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500">
                   <span>Selected: <strong className="text-orange-700">{(formData.servicesInterested || []).length} services</strong></span>
@@ -2494,22 +2627,20 @@ export default function LeadsPage() {
                       setFormData(prev => ({ ...prev, clientId: '' }));
                       setDuplicateWarning(null);
                     }}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center ${
-                      clientSelectionMode === 'NEW'
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center ${clientSelectionMode === 'NEW'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     + New Client Lead
                   </button>
                   <button
                     type="button"
                     onClick={() => setClientSelectionMode('EXISTING')}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                      clientSelectionMode === 'EXISTING'
+                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${clientSelectionMode === 'EXISTING'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     <Building2 className="w-3.5 h-3.5" />
                     <span>Select Existing Client ({clients.length})</span>
@@ -2722,7 +2853,7 @@ export default function LeadsPage() {
                 </div>
               </div>
 
-              {/* Agency Services Inquired (Multiple Selection Option) */}
+              {/* Services Inquired (Multiple Selection Option) */}
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
@@ -2734,29 +2865,38 @@ export default function LeadsPage() {
                   </span>
                 </div>
 
-                {/* Interactive Multi-Select Service Chips */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
-                  {services.map(svc => {
-                    const isSelected = (editFormData.servicesInterested || []).includes(svc.id);
-                    return (
-                      <button
-                        key={svc.id}
-                        type="button"
-                        onClick={() => toggleEditFormService(svc.id)}
-                        className={`px-3 py-2 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
-                          ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold ring-1 ring-orange-400/40 shadow-xs'
-                          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                          }`}
-                      >
-                        <span className="text-xs leading-tight truncate mr-2">{svc.label}</span>
-                        <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
-                          }`}>
-                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Interactive Multi-Select Service Chips or Clean Empty State */}
+                {services.length === 0 ? (
+                  <div className="p-4 bg-orange-50/60 border border-dashed border-orange-300 rounded-xl text-center space-y-1">
+                    <p className="text-xs font-bold text-slate-800">No Services in Your Catalog</p>
+                    <p className="text-[11px] text-slate-500">
+                      Add services in the Service Catalogues module to assign them to leads.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
+                    {services.map(svc => {
+                      const isSelected = (editFormData.servicesInterested || []).includes(svc.id);
+                      return (
+                        <button
+                          key={svc.id}
+                          type="button"
+                          onClick={() => toggleEditFormService(svc.id)}
+                          className={`px-3 py-2 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
+                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold ring-1 ring-orange-400/40 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                            }`}
+                        >
+                          <span className="text-xs leading-tight truncate mr-2">{svc.label}</span>
+                          <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
+                            }`}>
+                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -3181,160 +3321,160 @@ export default function LeadsPage() {
             {/* Scrollable Body */}
             <div className="overflow-y-auto flex-1 p-6 space-y-5">
 
-            {/* Key KPI Highlights */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Top Origin Channel</span>
-                <strong className="text-sm font-black text-slate-900 truncate block mt-0.5">
-                  {sourceAnalytics.topSourceByCount.count > 0 ? sourceAnalytics.topSourceByCount.label : 'No leads recorded'}
-                </strong>
-                <span className="text-[11px] text-orange-600 font-bold">
-                  {sourceAnalytics.topSourceByCount.count > 0 ? `${sourceAnalytics.topSourceByCount.count} Leads (${Math.round((sourceAnalytics.topSourceByCount.count / (sourceAnalytics.totalCount || 1)) * 100)}%)` : 'Start capturing leads'}
-                </span>
-              </div>
-
-              <div className="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-200">
-                <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Highest Value Source</span>
-                <strong className="text-sm font-black text-emerald-950 truncate block mt-0.5">
-                  {sourceAnalytics.topSourceByValue.value > 0 ? sourceAnalytics.topSourceByValue.label : 'No revenue yet'}
-                </strong>
-                <span className="text-[11px] text-emerald-700 font-bold">
-                  {sourceAnalytics.topSourceByValue.value > 0 ? `₹${sourceAnalytics.topSourceByValue.value.toLocaleString('en-IN')}` : '₹0'}
-                </span>
-              </div>
-
-              <div className="p-3.5 bg-blue-50/50 rounded-2xl border border-blue-200">
-                <span className="text-[10px] font-bold text-blue-800 uppercase tracking-wider block">Client Referral Network</span>
-                <strong className="text-sm font-black text-blue-950 truncate block mt-0.5">
-                  {sourceAnalytics.stats['CLIENT_REFERRAL']?.count || 0} Referred Leads
-                </strong>
-                <span className="text-[11px] text-blue-700 font-bold">
-                  ₹{(sourceAnalytics.stats['CLIENT_REFERRAL']?.totalValue || 0).toLocaleString('en-IN')} pipeline
-                </span>
-              </div>
-
-              <div className="p-3.5 bg-amber-50/50 rounded-2xl border border-amber-200">
-                <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">Word of Mouth</span>
-                <strong className="text-sm font-black text-amber-950 truncate block mt-0.5">
-                  {sourceAnalytics.stats['WORD_OF_MOUTH']?.count || 0} Inbound Leads
-                </strong>
-                <span className="text-[11px] text-amber-700 font-bold">
-                  ₹{(sourceAnalytics.stats['WORD_OF_MOUTH']?.totalValue || 0).toLocaleString('en-IN')} pipeline
-                </span>
-              </div>
-            </div>
-
-            {/* Proportional Stacked Multi-Color Distribution Bar */}
-            {sourceAnalytics.totalCount > 0 ? (
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-2">
-                  <span>Channel Share ({sourceAnalytics.totalCount} Leads • ₹{sourceAnalytics.totalPipeline.toLocaleString('en-IN')} Pipeline)</span>
-                  <span>{selectedSource !== 'ALL' ? `Filtered by: ${LEAD_SOURCES.find(s => s.key === selectedSource)?.label}` : 'Click any channel card below to filter'}</span>
+              {/* Key KPI Highlights */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Top Origin Channel</span>
+                  <strong className="text-sm font-black text-slate-900 truncate block mt-0.5">
+                    {sourceAnalytics.topSourceByCount.count > 0 ? sourceAnalytics.topSourceByCount.label : 'No leads recorded'}
+                  </strong>
+                  <span className="text-[11px] text-orange-600 font-bold">
+                    {sourceAnalytics.topSourceByCount.count > 0 ? `${sourceAnalytics.topSourceByCount.count} Leads (${Math.round((sourceAnalytics.topSourceByCount.count / (sourceAnalytics.totalCount || 1)) * 100)}%)` : 'Start capturing leads'}
+                  </span>
                 </div>
-                <div className="h-4 w-full bg-slate-200 rounded-full overflow-hidden flex shadow-inner">
-                  {LEAD_SOURCES.map(source => {
-                    const count = sourceAnalytics.stats[source.key]?.count || 0;
-                    const value = sourceAnalytics.stats[source.key]?.totalValue || 0;
-                    if (chartMetricMode === 'COUNT' ? count === 0 : value === 0) return null;
 
-                    const sharePercent = chartMetricMode === 'COUNT'
-                      ? (count / sourceAnalytics.totalCount) * 100
-                      : sourceAnalytics.totalPipeline > 0 ? (value / sourceAnalytics.totalPipeline) * 100 : 0;
+                <div className="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-200">
+                  <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Highest Value Source</span>
+                  <strong className="text-sm font-black text-emerald-950 truncate block mt-0.5">
+                    {sourceAnalytics.topSourceByValue.value > 0 ? sourceAnalytics.topSourceByValue.label : 'No revenue yet'}
+                  </strong>
+                  <span className="text-[11px] text-emerald-700 font-bold">
+                    {sourceAnalytics.topSourceByValue.value > 0 ? `₹${sourceAnalytics.topSourceByValue.value.toLocaleString('en-IN')}` : '₹0'}
+                  </span>
+                </div>
 
-                    return (
-                      <div
-                        key={source.key}
-                        onClick={() => setSelectedSource(selectedSource === source.key ? 'ALL' : source.key)}
-                        style={{ width: `${Math.max(2, sharePercent)}%` }}
-                        className={`${source.barColor} h-full transition-all duration-300 cursor-pointer hover:opacity-80 relative group`}
-                        title={`${source.label}: ${count} leads (₹${value.toLocaleString('en-IN')}) - ${sharePercent.toFixed(1)}%`}
-                      />
-                    );
-                  })}
+                <div className="p-3.5 bg-blue-50/50 rounded-2xl border border-blue-200">
+                  <span className="text-[10px] font-bold text-blue-800 uppercase tracking-wider block">Client Referral Network</span>
+                  <strong className="text-sm font-black text-blue-950 truncate block mt-0.5">
+                    {sourceAnalytics.stats['CLIENT_REFERRAL']?.count || 0} Referred Leads
+                  </strong>
+                  <span className="text-[11px] text-blue-700 font-bold">
+                    ₹{(sourceAnalytics.stats['CLIENT_REFERRAL']?.totalValue || 0).toLocaleString('en-IN')} pipeline
+                  </span>
+                </div>
+
+                <div className="p-3.5 bg-amber-50/50 rounded-2xl border border-amber-200">
+                  <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">Word of Mouth</span>
+                  <strong className="text-sm font-black text-amber-950 truncate block mt-0.5">
+                    {sourceAnalytics.stats['WORD_OF_MOUTH']?.count || 0} Inbound Leads
+                  </strong>
+                  <span className="text-[11px] text-amber-700 font-bold">
+                    ₹{(sourceAnalytics.stats['WORD_OF_MOUTH']?.totalValue || 0).toLocaleString('en-IN')} pipeline
+                  </span>
                 </div>
               </div>
-            ) : (
-              <div className="p-8 text-center border border-dashed border-slate-200 rounded-2xl">
-                <PieChart className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <h4 className="text-xs font-bold text-slate-700">No Lead Source Data Available</h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Click &quot;Add New Lead&quot; to log your first lead with acquisition channel attribution.
-                </p>
-              </div>
-            )}
 
-            {/* Interactive Grid of Acquisition Channels */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pt-2">
-              {LEAD_SOURCES.map(source => {
-                const stat = sourceAnalytics.stats[source.key] || { count: 0, totalValue: 0, wonCount: 0, wonValue: 0, referrers: [] };
-                const IconComponent = source.icon;
-                const isSelected = selectedSource === source.key;
-                const countPercent = sourceAnalytics.totalCount > 0 ? Math.round((stat.count / sourceAnalytics.totalCount) * 100) : 0;
-                const winRate = stat.count > 0 ? Math.round((stat.wonCount / stat.count) * 100) : 0;
+              {/* Proportional Stacked Multi-Color Distribution Bar */}
+              {sourceAnalytics.totalCount > 0 ? (
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-2">
+                    <span>Channel Share ({sourceAnalytics.totalCount} Leads • ₹{sourceAnalytics.totalPipeline.toLocaleString('en-IN')} Pipeline)</span>
+                    <span>{selectedSource !== 'ALL' ? `Filtered by: ${LEAD_SOURCES.find(s => s.key === selectedSource)?.label}` : 'Click any channel card below to filter'}</span>
+                  </div>
+                  <div className="h-4 w-full bg-slate-200 rounded-full overflow-hidden flex shadow-inner">
+                    {LEAD_SOURCES.map(source => {
+                      const count = sourceAnalytics.stats[source.key]?.count || 0;
+                      const value = sourceAnalytics.stats[source.key]?.totalValue || 0;
+                      if (chartMetricMode === 'COUNT' ? count === 0 : value === 0) return null;
 
-                return (
-                  <div
-                    key={source.key}
-                    onClick={() => setSelectedSource(selectedSource === source.key ? 'ALL' : source.key)}
-                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer relative ${isSelected
-                      ? 'bg-orange-50/50 border-orange-500 shadow-md ring-2 ring-orange-500/20'
-                      : stat.count > 0
-                        ? `${source.bg} ${source.border} hover:shadow-md`
-                        : 'bg-white border-slate-200 opacity-60 hover:opacity-100 hover:border-slate-300'
-                      }`}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className={`w-8 h-8 rounded-xl ${source.bg} ${source.color} flex items-center justify-center border ${source.border}`}>
-                          <IconComponent className="w-4 h-4" />
+                      const sharePercent = chartMetricMode === 'COUNT'
+                        ? (count / sourceAnalytics.totalCount) * 100
+                        : sourceAnalytics.totalPipeline > 0 ? (value / sourceAnalytics.totalPipeline) * 100 : 0;
+
+                      return (
+                        <div
+                          key={source.key}
+                          onClick={() => setSelectedSource(selectedSource === source.key ? 'ALL' : source.key)}
+                          style={{ width: `${Math.max(2, sharePercent)}%` }}
+                          className={`${source.barColor} h-full transition-all duration-300 cursor-pointer hover:opacity-80 relative group`}
+                          title={`${source.label}: ${count} leads (₹${value.toLocaleString('en-IN')}) - ${sharePercent.toFixed(1)}%`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-8 text-center border border-dashed border-slate-200 rounded-2xl">
+                  <PieChart className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <h4 className="text-xs font-bold text-slate-700">No Lead Source Data Available</h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Click &quot;Add New Lead&quot; to log your first lead with acquisition channel attribution.
+                  </p>
+                </div>
+              )}
+
+              {/* Interactive Grid of Acquisition Channels */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pt-2">
+                {LEAD_SOURCES.map(source => {
+                  const stat = sourceAnalytics.stats[source.key] || { count: 0, totalValue: 0, wonCount: 0, wonValue: 0, referrers: [] };
+                  const IconComponent = source.icon;
+                  const isSelected = selectedSource === source.key;
+                  const countPercent = sourceAnalytics.totalCount > 0 ? Math.round((stat.count / sourceAnalytics.totalCount) * 100) : 0;
+                  const winRate = stat.count > 0 ? Math.round((stat.wonCount / stat.count) * 100) : 0;
+
+                  return (
+                    <div
+                      key={source.key}
+                      onClick={() => setSelectedSource(selectedSource === source.key ? 'ALL' : source.key)}
+                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer relative ${isSelected
+                        ? 'bg-orange-50/50 border-orange-500 shadow-md ring-2 ring-orange-500/20'
+                        : stat.count > 0
+                          ? `${source.bg} ${source.border} hover:shadow-md`
+                          : 'bg-white border-slate-200 opacity-60 hover:opacity-100 hover:border-slate-300'
+                        }`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-8 h-8 rounded-xl ${source.bg} ${source.color} flex items-center justify-center border ${source.border}`}>
+                            <IconComponent className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-black text-slate-900 leading-tight">{source.label}</h4>
+                            <span className="text-[10px] text-slate-500 font-semibold">{stat.count} Leads ({countPercent}%)</span>
+                          </div>
                         </div>
+
+                        {isSelected && (
+                          <span className="px-1.5 py-0.5 bg-orange-600 text-white rounded text-[9px] font-black uppercase">
+                            Filtered
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Value & Win Rate */}
+                      <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs">
                         <div>
-                          <h4 className="text-xs font-black text-slate-900 leading-tight">{source.label}</h4>
-                          <span className="text-[10px] text-slate-500 font-semibold">{stat.count} Leads ({countPercent}%)</span>
+                          <span className="text-[10px] text-slate-400 block font-semibold">Pipeline</span>
+                          <strong className="text-slate-900 text-xs font-black">
+                            {canViewFinancials ? `₹${stat.totalValue.toLocaleString('en-IN')}` : 'Protected'}
+                          </strong>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[10px] text-slate-400 block font-semibold">Won Deals</span>
+                          <span className="text-emerald-700 font-black text-[11px]">
+                            {stat.wonCount} ({winRate}%)
+                          </span>
                         </div>
                       </div>
 
-                      {isSelected && (
-                        <span className="px-1.5 py-0.5 bg-orange-600 text-white rounded text-[9px] font-black uppercase">
-                          Filtered
-                        </span>
+                      {/* Progress Bar for this channel */}
+                      <div className="w-full bg-slate-200/60 rounded-full h-1.5 mt-2.5 overflow-hidden">
+                        <div
+                          className={`${source.barColor} h-full rounded-full transition-all duration-500`}
+                          style={{ width: `${countPercent}%` }}
+                        />
+                      </div>
+
+                      {/* Referrer Names Pill preview if Client Referral */}
+                      {stat.referrers.length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-slate-200/60 text-[10px] text-emerald-800 font-bold truncate">
+                          Referred by: {stat.referrers.join(', ')}
+                        </div>
                       )}
                     </div>
-
-                    {/* Value & Win Rate */}
-                    <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block font-semibold">Pipeline</span>
-                        <strong className="text-slate-900 text-xs font-black">
-                          {canViewFinancials ? `₹${stat.totalValue.toLocaleString('en-IN')}` : 'Protected'}
-                        </strong>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] text-slate-400 block font-semibold">Won Deals</span>
-                        <span className="text-emerald-700 font-black text-[11px]">
-                          {stat.wonCount} ({winRate}%)
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Progress Bar for this channel */}
-                    <div className="w-full bg-slate-200/60 rounded-full h-1.5 mt-2.5 overflow-hidden">
-                      <div
-                        className={`${source.barColor} h-full rounded-full transition-all duration-500`}
-                        style={{ width: `${countPercent}%` }}
-                      />
-                    </div>
-
-                    {/* Referrer Names Pill preview if Client Referral */}
-                    {stat.referrers.length > 0 && (
-                      <div className="mt-2 pt-2 border-t border-slate-200/60 text-[10px] text-emerald-800 font-bold truncate">
-                        Referred by: {stat.referrers.join(', ')}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Fixed Footer */}

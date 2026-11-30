@@ -3,23 +3,23 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { 
-  Truck, 
-  Plus, 
-  Search, 
-  TrendingUp, 
-  Clock, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Eye, 
-  Edit2, 
-  Trash2, 
-  CreditCard, 
-  Share2, 
-  Laptop, 
-  Globe, 
-  X, 
-  Check, 
+import {
+  Truck,
+  Plus,
+  Search,
+  TrendingUp,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Eye,
+  Edit2,
+  Trash2,
+  CreditCard,
+  Share2,
+  Laptop,
+  Globe,
+  X,
+  Check,
   ExternalLink,
   DollarSign,
   Phone,
@@ -73,7 +73,7 @@ function VendorsContent() {
   const queryProjectId = searchParams.get('projectId');
   const queryOpenCreate = searchParams.get('openCreate');
 
-  const { currentStaff, canViewFinancials } = useAuth();
+  const { currentStaff, canViewFinancials, activeOrganization } = useAuth();
 
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -123,10 +123,15 @@ function VendorsContent() {
 
   const loadData = async () => {
     try {
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
       const [venRes, projRes, infRes] = await Promise.all([
-        fetch('/api/vendors').then(r => r.json()),
-        fetch('/api/projects').then(r => r.json()),
-        fetch('/api/influencers').then(r => r.json())
+        fetch(`/api/vendors${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/influencers${query}`, { headers: reqHeaders }).then(r => r.json())
       ]);
 
       if (venRes.success) setVendors(venRes.data);
@@ -350,7 +355,7 @@ function VendorsContent() {
 
   // Filter
   const filtered = vendors.filter(v => {
-    const matchesSearch = 
+    const matchesSearch =
       v.companyName.toLowerCase().includes(search.toLowerCase()) ||
       (v.contactPerson && v.contactPerson.toLowerCase().includes(search.toLowerCase())) ||
       (v.projectName && v.projectName.toLowerCase().includes(search.toLowerCase())) ||
@@ -358,13 +363,13 @@ function VendorsContent() {
       (v.serviceCategory && v.serviceCategory.toLowerCase().includes(search.toLowerCase()));
 
     const matchesType = typeFilter === 'ALL' || (v.vendorType || 'VENDOR') === typeFilter;
-    const matchesStatus = 
-      statusFilter === 'ALL' || 
-      (statusFilter === 'PENDING' && v.balanceDue > 0) || 
+    const matchesStatus =
+      statusFilter === 'ALL' ||
+      (statusFilter === 'PENDING' && v.balanceDue > 0) ||
       (statusFilter === 'SETTLED' && v.balanceDue <= 0);
 
-    const matchesProject = 
-      projectFilter === 'ALL' || 
+    const matchesProject =
+      projectFilter === 'ALL' ||
       (projectFilter === 'GENERAL' && !v.projectId) ||
       (v.projectId === projectFilter);
 
@@ -588,7 +593,7 @@ function VendorsContent() {
 
                       <td className="py-3.5 px-4">
                         {v.projectId ? (
-                          <Link 
+                          <Link
                             href={`/projects?viewProjectId=${v.projectId}`}
                             className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition max-w-[160px] truncate"
                           >
@@ -793,7 +798,7 @@ function VendorsContent() {
 
             <form onSubmit={handleSaveVendor} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               <div className="overflow-y-auto flex-1 p-6 space-y-4">
-                
+
                 {/* Associated Project */}
                 <div className="p-3.5 bg-blue-50/60 rounded-xl border border-blue-200/80">
                   <label className="block text-xs font-bold text-blue-900 mb-1 flex items-center space-x-1.5">
@@ -923,8 +928,8 @@ function VendorsContent() {
                           <Users className="w-4 h-4 text-purple-600" />
                           <span>Select Existing Creator / Influencer:</span>
                         </label>
-                        <Link 
-                          href="/influencers" 
+                        <Link
+                          href="/influencers"
                           target="_blank"
                           className="text-[11px] font-bold text-purple-700 hover:underline flex items-center space-x-0.5"
                         >

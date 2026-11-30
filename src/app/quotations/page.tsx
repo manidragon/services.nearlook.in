@@ -2,30 +2,34 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { 
-  FileSpreadsheet, 
-  Plus, 
-  Trash2, 
-  Send, 
-  CheckCircle2, 
-  Printer, 
-  ExternalLink, 
-  Clock, 
-  DollarSign, 
-  ShieldCheck, 
-  AlertCircle, 
-  Building, 
-  Phone, 
-  Percent, 
+import {
+  FileSpreadsheet,
+  Plus,
+  Trash2,
+  Send,
+  CheckCircle2,
+  Printer,
+  ExternalLink,
+  Clock,
+  DollarSign,
+  ShieldCheck,
+  AlertCircle,
+  Building,
+  Phone,
+  Percent,
   Receipt,
   Eye,
   Lock,
   Pencil,
-  FolderKanban
+  FolderKanban,
+  Download
 } from 'lucide-react';
-import { Quotation, QuotationLineItem, GSTType, Lead, Client } from '@/lib/types';
+import { Quotation, QuotationLineItem, GSTType, Lead, Client, ServiceCatalogueItem } from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
+import UniversalDocumentHeader from '@/components/documents/UniversalDocumentHeader';
+import UniversalDocumentFooter from '@/components/documents/UniversalDocumentFooter';
+import { formatCurrency } from '@/lib/currency';
 
 const PAYMENT_TERM_PRESETS = [
   '50% Advance / 30% Review / 20% Completion',
@@ -38,11 +42,12 @@ const DEFAULT_LATE_FEE = 'Payments delayed beyond the due date will incur a 2% c
 
 function QuotationContent() {
   const searchParams = useSearchParams();
-  const { currentUser, canViewFinancials } = useAuth();
+  const { currentUser, canViewFinancials, activeOrganization } = useAuth();
 
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [serviceCatalog, setServiceCatalog] = useState<ServiceCatalogueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -92,15 +97,22 @@ function QuotationContent() {
 
   const loadData = async () => {
     try {
-      const [quotesRes, leadsRes, clientsRes] = await Promise.all([
-        fetch('/api/quotations').then(r => r.json()),
-        fetch('/api/leads').then(r => r.json()),
-        fetch('/api/clients').then(r => r.json())
+      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
+      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
+      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+
+      const [quotesRes, leadsRes, clientsRes, srvRes] = await Promise.all([
+        fetch(`/api/quotations${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/leads${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/clients${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/services/catalog${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false }))
       ]);
 
       if (quotesRes.success) setQuotations(quotesRes.data);
       if (leadsRes.success) setLeads(leadsRes.data);
       if (clientsRes.success) setClients(clientsRes.data);
+      if (srvRes.success && Array.isArray(srvRes.data)) setServiceCatalog(srvRes.data);
     } catch (e) {
       console.error(e);
     } finally {
@@ -415,7 +427,7 @@ function QuotationContent() {
     setIsConverting(true);
     try {
       let targetClientId = '';
-      const existingClient = clients.find(c => 
+      const existingClient = clients.find(c =>
         c.businessName.toLowerCase() === quotationToConvert.clientBusiness.toLowerCase() ||
         c.whatsappNumber === quotationToConvert.clientPhone
       );
@@ -623,7 +635,7 @@ function QuotationContent() {
                     )}
                     {quote.gstType === 'INCLUSIVE_18' && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-                        18% GST Inclusive (₹{quote.internalTaxCalculated.toLocaleString('en-IN')} tax)
+                        18% GST Inclusive ({formatCurrency(quote.internalTaxCalculated, activeOrganization)} tax)
                       </span>
                     )}
                     {quote.gstType === 'NO_GST' && (
@@ -633,10 +645,10 @@ function QuotationContent() {
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-right font-mono font-semibold text-slate-700">
-                    ₹{quote.subtotal.toLocaleString('en-IN')}
+                    {formatCurrency(quote.subtotal, activeOrganization)}
                   </td>
                   <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 text-sm">
-                    ₹{quote.totalAmount.toLocaleString('en-IN')}
+                    {formatCurrency(quote.totalAmount, activeOrganization)}
                   </td>
                   <td className="py-3.5 px-4">
                     <span className="text-[11px] font-medium text-slate-700 block max-w-xs truncate" title={quote.paymentTerms}>
@@ -647,11 +659,10 @@ function QuotationContent() {
                     </span>
                   </td>
                   <td className="py-3.5 px-4 text-center">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                      quote.status === 'ACCEPTED'
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${quote.status === 'ACCEPTED'
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : 'bg-amber-50 text-amber-700 border-amber-200'
-                    }`}>
+                      }`}>
                       {quote.status}
                     </span>
                   </td>
@@ -700,123 +711,167 @@ function QuotationContent() {
       {/* Quotation Preview Modal */}
       {previewQuotation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
-            {/* Fixed Header */}
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/logo.png" alt="Nearlook Mart Pvt Ltd" className="h-10 w-auto object-contain" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-black tracking-widest uppercase text-orange-600">NEARLOOK IT SOLUTIONS & AGENCY</span>
-                  <h2 className="text-xl md:text-2xl font-black text-slate-900 mt-0.5">{previewQuotation.quotationNumber}</h2>
-                  {previewQuotation.recoveredFrom && (
-                    <div className="text-[11px] text-emerald-600 font-semibold mt-0.5">Recovered from {previewQuotation.recoveredFrom}</div>
-                  )}
-                  <div className="text-xs text-slate-500 mt-0.5">Date: {new Date(previewQuotation.createdAt).toLocaleDateString()}</div>
-                </div>
-              </div>
+          <div id="printable-document" className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[90vh] overflow-hidden printable-document">
+            {/* Top Control Bar (Hidden when printed) */}
+            <div className="flex justify-between items-center px-6 py-3 border-b border-slate-200 bg-slate-50 shrink-0 no-print">
+              <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                <FileSpreadsheet className="w-4 h-4 text-orange-600" />
+                Quotation Preview & Print Sheet
+              </span>
               <button
                 type="button"
                 onClick={() => setPreviewQuotation(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors text-lg font-bold"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 text-lg font-bold"
                 title="Close"
               >
                 ✕
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-5 text-xs">
-              <div className="grid grid-cols-2 gap-4">
+            {/* Scrollable Document Container */}
+            <div className="overflow-y-auto flex-1 p-6 sm:p-8 space-y-6 text-xs bg-white">
+              {/* Dynamic Multi-Tenant Provider Header */}
+              <UniversalDocumentHeader
+                org={activeOrganization}
+                documentTitle="COMMERCIAL QUOTATION"
+                documentNumber={previewQuotation.quotationNumber}
+                documentDate={new Date(previewQuotation.createdAt).toLocaleDateString()}
+                validityNotice="Valid for 30 calendar days from issue date"
+                statusLabel={previewQuotation.status}
+                statusType={previewQuotation.status === 'ACCEPTED' ? 'success' : 'warning'}
+                recoveredFrom={previewQuotation.recoveredFrom}
+              />
+
+              {/* Client Bill-To & Commercial Term Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/70 p-4 rounded-2xl border border-slate-200">
                 <div>
-                  <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Client / Recipient</span>
-                  <div className="font-bold text-slate-900 text-sm mt-0.5">{previewQuotation.clientBusiness}</div>
-                  <div className="text-slate-600">{previewQuotation.clientContact}</div>
-                  <div className="text-slate-600">{previewQuotation.clientPhone}</div>
+                  <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] block">
+                    Billed To / Client Recipient
+                  </span>
+                  <div className="font-black text-slate-900 text-sm mt-0.5">{previewQuotation.clientBusiness}</div>
+                  <div className="text-slate-600 font-medium mt-0.5">{previewQuotation.clientContact}</div>
+                  <div className="text-slate-600 font-mono">{previewQuotation.clientPhone}</div>
                   {previewQuotation.clientEmail && <div className="text-slate-500">{previewQuotation.clientEmail}</div>}
                 </div>
 
                 <div>
-                  <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px]">Commercial Terms</span>
-                  <div className="font-semibold text-slate-800 mt-0.5">Milestone: {previewQuotation.paymentTerms}</div>
-                  <div className="font-medium text-amber-700 mt-1">{previewQuotation.lateFeeTerms}</div>
+                  <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] block">
+                    Commercial & Payment Milestones
+                  </span>
+                  <div className="font-bold text-slate-800 mt-0.5">
+                    {previewQuotation.paymentTerms}
+                  </div>
+                  <div className="font-medium text-amber-700 mt-1 text-[11px]">
+                    {previewQuotation.lateFeeTerms}
+                  </div>
                 </div>
               </div>
 
               {/* Line Items Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-[10px] tracking-wider">
                     <tr>
-                      <th className="p-3">Deliverable Scope</th>
-                      <th className="p-3 text-center">Qty</th>
-                      <th className="p-3 text-right">Rate (₹)</th>
-                      <th className="p-3 text-right">Amount (₹)</th>
+                      <th className="p-3">Deliverable / Scope Description</th>
+                      <th className="p-3 text-center w-16">Qty</th>
+                      <th className="p-3 text-right w-32">Rate ({activeOrganization?.currencySymbol || '₹'})</th>
+                      <th className="p-3 text-right w-36">Amount ({activeOrganization?.currencySymbol || '₹'})</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {previewQuotation.lineItems.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="p-3 font-medium text-slate-800">{item.description}</td>
+                      <tr key={idx} className="hover:bg-slate-50/50">
+                        <td className="p-3 font-semibold text-slate-800">{item.description}</td>
                         <td className="p-3 text-center font-mono">{item.quantity}</td>
-                        <td className="p-3 text-right font-mono">₹{item.unitPrice.toLocaleString('en-IN')}</td>
-                        <td className="p-3 text-right font-mono font-bold text-slate-900">₹{item.amount.toLocaleString('en-IN')}</td>
+                        <td className="p-3 text-right font-mono text-slate-700">{formatCurrency(item.unitPrice, activeOrganization)}</td>
+                        <td className="p-3 text-right font-mono font-bold text-slate-900">{formatCurrency(item.amount, activeOrganization)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              {/* Financial Summary */}
+              {/* Financial Calculation Breakdown */}
               <div className="flex justify-end">
-                <div className="w-64 space-y-2 text-xs font-mono">
+                <div className="w-72 space-y-2 text-xs font-mono bg-slate-50/60 p-4 rounded-xl border border-slate-200">
                   <div className="flex justify-between text-slate-600">
-                    <span>Subtotal:</span>
-                    <span>₹{previewQuotation.subtotal.toLocaleString('en-IN')}</span>
+                    <span>Deliverables Subtotal:</span>
+                    <span className="font-bold text-slate-900">{formatCurrency(previewQuotation.subtotal, activeOrganization)}</span>
                   </div>
 
                   {previewQuotation.gstType === 'ADDITIONAL_18' && (
-                    <div className="flex justify-between text-slate-600">
-                      <span>GST (+18%):</span>
-                      <span>+₹{previewQuotation.taxAmount.toLocaleString('en-IN')}</span>
+                    <div className="flex justify-between text-blue-700 font-medium">
+                      <span>{activeOrganization?.taxLabel || 'GST'} (+18%):</span>
+                      <span className="font-bold">+{formatCurrency(previewQuotation.taxAmount, activeOrganization)}</span>
                     </div>
                   )}
 
                   {previewQuotation.gstType === 'INCLUSIVE_18' && (
                     <div className="flex justify-between text-purple-700 font-sans text-[11px]">
-                      <span>GST (18% Flat Inclusive):</span>
-                      <span>₹{previewQuotation.internalTaxCalculated.toLocaleString('en-IN')}</span>
+                      <span>{activeOrganization?.taxLabel || 'GST'} (18% Flat Included):</span>
+                      <span className="font-bold">{formatCurrency(previewQuotation.internalTaxCalculated, activeOrganization)}</span>
                     </div>
                   )}
 
-                  <div className="flex justify-between font-black text-slate-900 text-base pt-2 border-t border-slate-200">
+                  {previewQuotation.gstType === 'NO_GST' && (
+                    <div className="flex justify-between text-slate-500 font-sans text-[11px]">
+                      <span>Tax / Levy (0%):</span>
+                      <span className="font-mono">{formatCurrency(0, activeOrganization)}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between font-black text-slate-900 text-base pt-2.5 border-t border-slate-200 font-sans">
                     <span>Grand Total:</span>
-                    <span className="text-orange-600">₹{previewQuotation.totalAmount.toLocaleString('en-IN')}</span>
+                    <span className="text-orange-600 font-mono">{formatCurrency(previewQuotation.totalAmount, activeOrganization)}</span>
                   </div>
                 </div>
               </div>
+
+              {/* Dynamic Footer with Bank Details, Terms, and Dual Signatures */}
+              <UniversalDocumentFooter
+                org={activeOrganization}
+                customTerms={previewQuotation.paymentTerms}
+                lateFeeClause={previewQuotation.lateFeeTerms}
+                clientName={previewQuotation.clientBusiness}
+              />
             </div>
 
-            {/* Fixed Footer */}
-            <div className="flex justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+            {/* Bottom Actions Bar (no-print) */}
+            <div className="flex justify-between items-center px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0 no-print">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
+                onClick={() => setPreviewQuotation(null)}
+                className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition"
               >
-                <Printer className="w-4 h-4" />
-                <span>Print / Export PDF</span>
+                Close
               </button>
-              <button
-                type="button"
-                onClick={() => handleSendWhatsApp(previewQuotation)}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-              >
-                <Send className="w-4 h-4" />
-                <span>Send WhatsApp</span>
-              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-300"
+                >
+                  <Printer className="w-4 h-4 text-slate-600" />
+                  <span>Print Preview</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                >
+                  <Download className="w-4 h-4 text-amber-400" />
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSendWhatsApp(previewQuotation)}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm shadow-emerald-600/20"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>Send WhatsApp</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -850,267 +905,294 @@ function QuotationContent() {
 
               {/* Scrollable Body */}
               <div className="overflow-y-auto flex-1 p-6 space-y-5">
-              {/* Client & Lead Selection */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                <div className="text-xs font-bold text-slate-700">1. Select Target Lead & Client Contact:</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Lead from CRM *</label>
-                    <select
-                      value={selectedLeadId}
-                      onChange={(e) => handleSelectLeadChange(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                {/* Client & Lead Selection */}
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                  <div className="text-xs font-bold text-slate-700">1. Select Target Lead & Client Contact:</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Lead from CRM *</label>
+                      <select
+                        value={selectedLeadId}
+                        onChange={(e) => handleSelectLeadChange(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                      >
+                        <option value="">-- Choose Lead --</option>
+                        {leads.map(l => (
+                          <option key={l.id} value={l.id}>[{l.leadStage}] {l.businessName} - {l.leadName}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Brand Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={clientBusiness}
+                        onChange={(e) => setClientBusiness(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
+                      <input
+                        type="text"
+                        required
+                        value={clientContact}
+                        onChange={(e) => setClientContact(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">WhatsApp Phone *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={clientPhone}
+                        onChange={(e) => setClientPhone(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Email</label>
+                      <input
+                        type="email"
+                        value={clientEmail}
+                        onChange={(e) => setClientEmail(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Line Items Table */}
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                    <div className="text-xs font-bold text-slate-700">2. Itemized Deliverables & Pricing ({activeOrganization?.currencySymbol || '₹'}):</div>
+                    <div className="flex items-center gap-2">
+                      {serviceCatalog.length > 0 && (
+                        <select
+                          onChange={(e) => {
+                            const srv = serviceCatalog.find(s => s.id === e.target.value);
+                            if (srv) {
+                              setLineItems(prev => [
+                                ...prev,
+                                {
+                                  id: `item-${Date.now()}`,
+                                  description: `${srv.name}${srv.description ? ` - ${srv.description}` : ''}`,
+                                  quantity: 1,
+                                  unitPrice: srv.basePrice,
+                                  amount: srv.basePrice
+                                }
+                              ]);
+                              e.target.value = '';
+                            }
+                          }}
+                          className="text-[11px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 rounded-lg border border-orange-200 transition-all cursor-pointer"
+                        >
+                          <option value="">⚡ + Add from Catalogue</option>
+                          {serviceCatalog.map(s => (
+                            <option key={s.id} value={s.id}>
+                              {s.name} ({activeOrganization?.currencySymbol || '₹'}{s.basePrice.toLocaleString()})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        onClick={addLineItem}
+                        className="flex items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-300 transition-all"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Custom Item</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
+                        <tr>
+                          <th className="p-2.5">Scope Description</th>
+                          <th className="p-2.5 w-20 text-center">Qty</th>
+                          <th className="p-2.5 w-32 text-right">Unit Price (₹)</th>
+                          <th className="p-2.5 w-32 text-right">Amount (₹)</th>
+                          <th className="p-2.5 w-10"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {lineItems.map((item, idx) => (
+                          <tr key={item.id}>
+                            <td className="p-2">
+                              <input
+                                type="text"
+                                required
+                                placeholder="e.g. Next.js Full Stack Architecture & CMS..."
+                                value={item.description}
+                                onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                              />
+                            </td>
+                            <td className="p-2">
+                              <input
+                                type="number"
+                                min="1"
+                                value={item.quantity}
+                                onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 text-center font-mono focus:outline-none focus:ring-1 focus:ring-orange-500"
+                              />
+                            </td>
+                            <td className="p-2">
+                              <input
+                                type="number"
+                                min="0"
+                                value={item.unitPrice}
+                                onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 text-right font-mono font-bold focus:outline-none focus:ring-1 focus:ring-orange-500"
+                              />
+                            </td>
+                            <td className="p-2 text-right font-mono font-black text-slate-900">
+                              ₹{(item.amount || 0).toLocaleString('en-IN')}
+                            </td>
+                            <td className="p-2 text-center">
+                              {lineItems.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeLineItem(idx)}
+                                  className="text-slate-400 hover:text-rose-600 p-1"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Dynamic GST Selector (Phase 3 Core) */}
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                    3. Dynamic GST Rate Configuration:
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label
+                      onClick={() => setGstType('ADDITIONAL_18')}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all ${gstType === 'ADDITIONAL_18'
+                          ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
+                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        }`}
                     >
-                      <option value="">-- Choose Lead --</option>
-                      {leads.map(l => (
-                        <option key={l.id} value={l.id}>[{l.leadStage}] {l.businessName} - {l.leadName}</option>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-bold text-xs text-slate-900">+18% Additional GST</span>
+                        <input
+                          type="radio"
+                          checked={gstType === 'ADDITIONAL_18'}
+                          onChange={() => setGstType('ADDITIONAL_18')}
+                          className="text-orange-600"
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Subtotal + 18% Tax = Grand Total (transparent tax breakdown displayed to client).
+                      </p>
+                    </label>
+
+                    <label
+                      onClick={() => setGstType('INCLUSIVE_18')}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all ${gstType === 'INCLUSIVE_18'
+                          ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
+                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-bold text-xs text-slate-900">18% Inclusive GST</span>
+                        <input
+                          type="radio"
+                          checked={gstType === 'INCLUSIVE_18'}
+                          onChange={() => setGstType('INCLUSIVE_18')}
+                          className="text-orange-600"
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Flat rate shown to client. Internal tax (18/118) tracked for government compliance.
+                      </p>
+                    </label>
+
+                    <label
+                      onClick={() => setGstType('NO_GST')}
+                      className={`p-3 rounded-xl border cursor-pointer transition-all ${gstType === 'NO_GST'
+                          ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
+                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-bold text-xs text-slate-900">No GST (0%)</span>
+                        <input
+                          type="radio"
+                          checked={gstType === 'NO_GST'}
+                          onChange={() => setGstType('NO_GST')}
+                          className="text-orange-600"
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        No GST line item shown/charged to client. Internal 18% GST (18/118) tracked for company accounting.
+                      </p>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Payment Milestones & 2% Late Fee Terms */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Milestone Payment Terms</label>
+                    <select
+                      value={paymentTerms}
+                      onChange={(e) => setPaymentTerms(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                    >
+                      {PAYMENT_TERM_PRESETS.map((p, idx) => (
+                        <option key={idx} value={p}>{p}</option>
                       ))}
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Brand Name *</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">Late Penalty Clause (2%/week default)</label>
                     <input
                       type="text"
-                      required
-                      value={clientBusiness}
-                      onChange={(e) => setClientBusiness(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      value={lateFeeTerms}
+                      onChange={(e) => setLateFeeTerms(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
-                    <input
-                      type="text"
-                      required
-                      value={clientContact}
-                      onChange={(e) => setClientContact(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">WhatsApp Phone *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={clientPhone}
-                      onChange={(e) => setClientPhone(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Email</label>
-                    <input
-                      type="email"
-                      value={clientEmail}
-                      onChange={(e) => setClientEmail(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Line Items Table */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="text-xs font-bold text-slate-700">2. Itemized Deliverables & Pricing (₹ INR):</div>
-                  <button
-                    type="button"
-                    onClick={addLineItem}
-                    className="flex items-center gap-1 text-[11px] font-bold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 rounded-lg border border-orange-200 transition-all"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Item</span>
-                  </button>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
-                      <tr>
-                        <th className="p-2.5">Scope Description</th>
-                        <th className="p-2.5 w-20 text-center">Qty</th>
-                        <th className="p-2.5 w-32 text-right">Unit Price (₹)</th>
-                        <th className="p-2.5 w-32 text-right">Amount (₹)</th>
-                        <th className="p-2.5 w-10"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {lineItems.map((item, idx) => (
-                        <tr key={item.id}>
-                          <td className="p-2">
-                            <input
-                              type="text"
-                              required
-                              placeholder="e.g. Next.js Full Stack Architecture & CMS..."
-                              value={item.description}
-                              onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
-                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
-                            />
-                          </td>
-                          <td className="p-2">
-                            <input
-                              type="number"
-                              min="1"
-                              value={item.quantity}
-                              onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
-                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 text-center font-mono focus:outline-none focus:ring-1 focus:ring-orange-500"
-                            />
-                          </td>
-                          <td className="p-2">
-                            <input
-                              type="number"
-                              min="0"
-                              value={item.unitPrice}
-                              onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
-                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 text-right font-mono font-bold focus:outline-none focus:ring-1 focus:ring-orange-500"
-                            />
-                          </td>
-                          <td className="p-2 text-right font-mono font-black text-slate-900">
-                            ₹{(item.amount || 0).toLocaleString('en-IN')}
-                          </td>
-                          <td className="p-2 text-center">
-                            {lineItems.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => removeLineItem(idx)}
-                                className="text-slate-400 hover:text-rose-600 p-1"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Dynamic GST Selector (Phase 3 Core) */}
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5">
-                  3. Dynamic GST Rate Configuration:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <label
-                    onClick={() => setGstType('ADDITIONAL_18')}
-                    className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                      gstType === 'ADDITIONAL_18'
-                        ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
-                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs text-slate-900">+18% Additional GST</span>
-                      <input
-                        type="radio"
-                        checked={gstType === 'ADDITIONAL_18'}
-                        onChange={() => setGstType('ADDITIONAL_18')}
-                        className="text-orange-600"
-                      />
+                {/* Live Totals Card */}
+                <div className="p-4 bg-orange-50/70 border border-orange-200 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <div className="text-xs text-slate-700 space-y-1">
+                    <div>Items Subtotal: <strong className="font-mono">₹{subtotal.toLocaleString('en-IN')}</strong></div>
+                    <div>
+                      Tax: {gstType === 'ADDITIONAL_18' ? `+₹${taxAmount.toLocaleString('en-IN')} (18% Additional)` : gstType === 'INCLUSIVE_18' ? `₹${internalTax.toLocaleString('en-IN')} (Inclusive Component)` : '₹0'}
                     </div>
-                    <p className="text-[11px] text-slate-500">
-                      Subtotal + 18% Tax = Grand Total (transparent tax breakdown displayed to client).
-                    </p>
-                  </label>
-
-                  <label
-                    onClick={() => setGstType('INCLUSIVE_18')}
-                    className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                      gstType === 'INCLUSIVE_18'
-                        ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
-                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs text-slate-900">18% Inclusive GST</span>
-                      <input
-                        type="radio"
-                        checked={gstType === 'INCLUSIVE_18'}
-                        onChange={() => setGstType('INCLUSIVE_18')}
-                        className="text-orange-600"
-                      />
+                    <div className="text-[11px] text-emerald-700 font-bold">
+                      🏛️ Tax Liability Reserved: ₹{internalTax.toLocaleString('en-IN')}
                     </div>
-                    <p className="text-[11px] text-slate-500">
-                      Flat rate shown to client. Internal tax (18/118) tracked for government compliance.
-                    </p>
-                  </label>
+                  </div>
 
-                  <label
-                    onClick={() => setGstType('NO_GST')}
-                    className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                      gstType === 'NO_GST'
-                        ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
-                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs text-slate-900">No GST (0%)</span>
-                      <input
-                        type="radio"
-                        checked={gstType === 'NO_GST'}
-                        onChange={() => setGstType('NO_GST')}
-                        className="text-orange-600"
-                      />
+                  <div className="text-right">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quotation Grand Total</span>
+                    <div className="text-2xl font-black text-orange-600 font-mono">
+                      ₹{grandTotal.toLocaleString('en-IN')}
                     </div>
-                    <p className="text-[11px] text-slate-500">
-                      No GST line item shown/charged to client. Internal 18% GST (18/118) tracked for company accounting.
-                    </p>
-                  </label>
-                </div>
-              </div>
-
-              {/* Payment Milestones & 2% Late Fee Terms */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Milestone Payment Terms</label>
-                  <select
-                    value={paymentTerms}
-                    onChange={(e) => setPaymentTerms(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                  >
-                    {PAYMENT_TERM_PRESETS.map((p, idx) => (
-                      <option key={idx} value={p}>{p}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Late Penalty Clause (2%/week default)</label>
-                  <input
-                    type="text"
-                    value={lateFeeTerms}
-                    onChange={(e) => setLateFeeTerms(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-              </div>
-
-              {/* Live Totals Card */}
-              <div className="p-4 bg-orange-50/70 border border-orange-200 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div className="text-xs text-slate-700 space-y-1">
-                  <div>Items Subtotal: <strong className="font-mono">₹{subtotal.toLocaleString('en-IN')}</strong></div>
-                  <div>
-                    Tax: {gstType === 'ADDITIONAL_18' ? `+₹${taxAmount.toLocaleString('en-IN')} (18% Additional)` : gstType === 'INCLUSIVE_18' ? `₹${internalTax.toLocaleString('en-IN')} (Inclusive Component)` : '₹0'}
-                  </div>
-                  <div className="text-[11px] text-emerald-700 font-bold">
-                    🏛️ Tax Liability Reserved: ₹{internalTax.toLocaleString('en-IN')}
                   </div>
                 </div>
-
-                <div className="text-right">
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quotation Grand Total</span>
-                  <div className="text-2xl font-black text-orange-600 font-mono">
-                    ₹{grandTotal.toLocaleString('en-IN')}
-                  </div>
-                </div>
-              </div>
               </div>
 
               {/* Fixed Footer */}
@@ -1164,178 +1246,208 @@ function QuotationContent() {
 
               {/* Scrollable Body */}
               <div className="overflow-y-auto flex-1 p-6 space-y-5">
-              {/* Client Info */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                <div className="text-xs font-bold text-slate-700">1. Client Contact & Status:</div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Brand *</label>
-                    <input
-                      type="text"
-                      required
-                      value={editClientBusiness}
-                      onChange={(e) => setEditClientBusiness(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                    />
+                {/* Client Info */}
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                  <div className="text-xs font-bold text-slate-700">1. Client Contact & Status:</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Brand *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editClientBusiness}
+                        onChange={(e) => setEditClientBusiness(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editClientContact}
+                        onChange={(e) => setEditClientContact(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Quotation Status</label>
+                      <select
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value as any)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      >
+                        <option value="DRAFT">DRAFT</option>
+                        <option value="SENT">SENT</option>
+                        <option value="ACCEPTED">ACCEPTED</option>
+                        <option value="REJECTED">REJECTED</option>
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
-                    <input
-                      type="text"
-                      required
-                      value={editClientContact}
-                      onChange={(e) => setEditClientContact(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">WhatsApp Phone *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={editClientPhone}
+                        onChange={(e) => setEditClientPhone(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Email Address</label>
+                      <input
+                        type="email"
+                        value={editClientEmail}
+                        onChange={(e) => setEditClientEmail(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Quotation Status</label>
+                </div>
+
+                {/* Line Items */}
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-slate-700">2. Deliverable Scope & Pricing ({activeOrganization?.currencySymbol || '₹'}):</div>
+                    <div className="flex items-center gap-2">
+                      {serviceCatalog.length > 0 && (
+                        <select
+                          onChange={(e) => {
+                            const srv = serviceCatalog.find(s => s.id === e.target.value);
+                            if (srv) {
+                              setEditLineItems(prev => [
+                                ...prev,
+                                {
+                                  id: `item-${Date.now()}`,
+                                  description: `${srv.name}${srv.description ? ` - ${srv.description}` : ''}`,
+                                  quantity: 1,
+                                  unitPrice: srv.basePrice,
+                                  amount: srv.basePrice
+                                }
+                              ]);
+                              e.target.value = '';
+                            }
+                          }}
+                          className="text-[11px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 rounded-lg border border-orange-200 transition-all cursor-pointer"
+                        >
+                          <option value="">⚡ + Add from Catalogue</option>
+                          {serviceCatalog.map(s => (
+                            <option key={s.id} value={s.id}>
+                              {s.name} ({activeOrganization?.currencySymbol || '₹'}{s.basePrice.toLocaleString()})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        onClick={addEditLineItem}
+                        className="text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-300 flex items-center gap-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Custom Item</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {editLineItems.map((item, idx) => (
+                      <div key={item.id || idx} className="grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-12 sm:col-span-6">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Scope description..."
+                            value={item.description}
+                            onChange={(e) => handleEditItemChange(idx, 'description', e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          />
+                        </div>
+                        <div className="col-span-4 sm:col-span-2">
+                          <input
+                            type="number"
+                            min="1"
+                            placeholder="Qty"
+                            value={item.quantity}
+                            onChange={(e) => handleEditItemChange(idx, 'quantity', e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono"
+                          />
+                        </div>
+                        <div className="col-span-6 sm:col-span-3">
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="Rate ₹"
+                            value={item.unitPrice}
+                            onChange={(e) => handleEditItemChange(idx, 'unitPrice', e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-right text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
+                          />
+                        </div>
+                        <div className="col-span-2 sm:col-span-1 text-center">
+                          <button
+                            type="button"
+                            onClick={() => removeEditLineItem(idx)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                            title="Remove item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* GST & Terms */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <label className="text-xs font-bold text-slate-700 block">3. Indian GST Tax Structure</label>
                     <select
-                      value={editStatus}
-                      onChange={(e) => setEditStatus(e.target.value as any)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      value={editGstType}
+                      onChange={(e) => setEditGstType(e.target.value as GSTType)}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="SENT">SENT</option>
-                      <option value="ACCEPTED">ACCEPTED</option>
-                      <option value="REJECTED">REJECTED</option>
+                      <option value="ADDITIONAL_18">+18% Additional GST (Added on top of deliverables)</option>
+                      <option value="INCLUSIVE_18">18% Inclusive GST (Included in total quotation amount)</option>
+                      <option value="NO_GST">No GST (0% Client Billed • 18% Internal Statutory Tax Tracked)</option>
+                    </select>
+                  </div>
+
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <label className="text-xs font-bold text-slate-700 block">4. Milestone Payment Terms</label>
+                    <select
+                      value={editPaymentTerms}
+                      onChange={(e) => setEditPaymentTerms(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    >
+                      {PAYMENT_TERM_PRESETS.map((t, i) => (
+                        <option key={i} value={t}>{t}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">WhatsApp Phone *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={editClientPhone}
-                      onChange={(e) => setEditClientPhone(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Email Address</label>
-                    <input
-                      type="email"
-                      value={editClientEmail}
-                      onChange={(e) => setEditClientEmail(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Line Items */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-slate-700">2. Deliverable Scope & Pricing (₹ INR):</div>
-                  <button
-                    type="button"
-                    onClick={addEditLineItem}
-                    className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Item</span>
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {editLineItems.map((item, idx) => (
-                    <div key={item.id || idx} className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-12 sm:col-span-6">
-                        <input
-                          type="text"
-                          required
-                          placeholder="Scope description..."
-                          value={item.description}
-                          onChange={(e) => handleEditItemChange(idx, 'description', e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                      </div>
-                      <div className="col-span-4 sm:col-span-2">
-                        <input
-                          type="number"
-                          min="1"
-                          placeholder="Qty"
-                          value={item.quantity}
-                          onChange={(e) => handleEditItemChange(idx, 'quantity', e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono"
-                        />
-                      </div>
-                      <div className="col-span-6 sm:col-span-3">
-                        <input
-                          type="number"
-                          min="0"
-                          placeholder="Rate ₹"
-                          value={item.unitPrice}
-                          onChange={(e) => handleEditItemChange(idx, 'unitPrice', e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-right text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
-                        />
-                      </div>
-                      <div className="col-span-2 sm:col-span-1 text-center">
-                        <button
-                          type="button"
-                          onClick={() => removeEditLineItem(idx)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
-                          title="Remove item"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                {/* Financial Summary */}
+                <div className="p-4 rounded-xl bg-orange-50/50 border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-xs text-slate-600">
+                      Subtotal: <strong className="font-mono text-slate-900 font-bold">₹{editSubtotal.toLocaleString('en-IN')}</strong>
+                      {editGstType === 'ADDITIONAL_18' && ` + 18% GST (₹${editTaxAmount.toLocaleString('en-IN')})`}
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* GST & Terms */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                  <label className="text-xs font-bold text-slate-700 block">3. Indian GST Tax Structure</label>
-                  <select
-                    value={editGstType}
-                    onChange={(e) => setEditGstType(e.target.value as GSTType)}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="ADDITIONAL_18">+18% Additional GST (Added on top of deliverables)</option>
-                    <option value="INCLUSIVE_18">18% Inclusive GST (Included in total quotation amount)</option>
-                    <option value="NO_GST">No GST (0% Client Billed • 18% Internal Statutory Tax Tracked)</option>
-                  </select>
-                </div>
-
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                  <label className="text-xs font-bold text-slate-700 block">4. Milestone Payment Terms</label>
-                  <select
-                    value={editPaymentTerms}
-                    onChange={(e) => setEditPaymentTerms(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    {PAYMENT_TERM_PRESETS.map((t, i) => (
-                      <option key={i} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Financial Summary */}
-              <div className="p-4 rounded-xl bg-orange-50/50 border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="text-xs text-slate-600">
-                    Subtotal: <strong className="font-mono text-slate-900 font-bold">₹{editSubtotal.toLocaleString('en-IN')}</strong>
-                    {editGstType === 'ADDITIONAL_18' && ` + 18% GST (₹${editTaxAmount.toLocaleString('en-IN')})`}
+                    <div className="text-[11px] text-emerald-700 font-bold">
+                      🏛️ Tax Liability Reserved: ₹{editInternalTax.toLocaleString('en-IN')}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-emerald-700 font-bold">
-                    🏛️ Tax Liability Reserved: ₹{editInternalTax.toLocaleString('en-IN')}
+
+                  <div className="text-right">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quotation Grand Total</span>
+                    <div className="text-2xl font-black text-orange-600 font-mono">
+                      ₹{editGrandTotal.toLocaleString('en-IN')}
+                    </div>
                   </div>
                 </div>
-
-                <div className="text-right">
-                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quotation Grand Total</span>
-                  <div className="text-2xl font-black text-orange-600 font-mono">
-                    ₹{editGrandTotal.toLocaleString('en-IN')}
-                  </div>
-                </div>
-              </div>
 
               </div>
 
