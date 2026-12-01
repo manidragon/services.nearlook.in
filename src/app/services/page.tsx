@@ -35,7 +35,7 @@ import {
   User
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, RentalDurationUnit, RentalReservation, formatRentalUnitLabel, hasFeature } from '@/lib/types';
+import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, RentalDurationUnit, RentalReservation, formatRentalUnitLabel, getRentalUnitDays, hasFeature } from '@/lib/types';
 import { MARKETPLACE_CATEGORIES, getPrebuiltServicesForCategory } from '@/lib/marketplaceCategories';
 
 const PRICING_TYPE_LABELS: Record<ServicePricingType, string> = {
@@ -680,10 +680,12 @@ export default function ServicesPage() {
   const bookingCalc = useMemo(() => {
     const rate = Number(selectedBookingProduct?.rentalRate ?? selectedBookingProduct?.basePrice ?? 0);
     const deposit = Number(selectedBookingProduct?.securityDeposit ?? 0);
-    const rentalAmount = bookingDaysCount * rate;
+    const unitDays = selectedBookingProduct ? getRentalUnitDays(selectedBookingProduct) : 1;
+    const unitsCharged = Math.max(1, Math.ceil(bookingDaysCount / unitDays));
+    const rentalAmount = unitsCharged * rate;
     const totalPayable = rentalAmount + deposit;
     const balanceDue = Math.max(0, totalPayable - Number(bookingAdvancePaid || 0));
-    return { rate, deposit, rentalAmount, totalPayable, balanceDue };
+    return { rate, deposit, unitDays, unitsCharged, rentalAmount, totalPayable, balanceDue };
   }, [selectedBookingProduct, bookingDaysCount, bookingAdvancePaid]);
 
   const handleSaveRentalBooking = async (e: React.FormEvent) => {
@@ -2416,7 +2418,7 @@ export default function ServicesPage() {
                   <option value="">-- Select Rental Product --</option>
                   {rentalProducts.map(p => (
                     <option key={p.id} value={p.id}>
-                      {p.name} {p.sku ? `(${p.sku})` : ''} — {currencySymbol}{Number(p.rentalRate ?? p.basePrice ?? 0).toLocaleString()} / day + {currencySymbol}{Number(p.securityDeposit || 0).toLocaleString()} deposit
+                      {p.name} {p.sku ? `(${p.sku})` : ''} — {currencySymbol}{Number(p.rentalRate ?? p.basePrice ?? 0).toLocaleString()} {formatRentalUnitLabel(p)} + {currencySymbol}{Number(p.securityDeposit || 0).toLocaleString()} deposit
                     </option>
                   ))}
                 </select>
@@ -2501,7 +2503,7 @@ export default function ServicesPage() {
               {/* Live Price & Deposit Calculation Box */}
               <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-2xl space-y-2">
                 <div className="flex items-center justify-between text-slate-700">
-                  <span>Rental ({bookingDaysCount} day{bookingDaysCount > 1 ? 's' : ''} × {currencySymbol}{bookingCalc.rate.toLocaleString()})</span>
+                  <span>Rental ({bookingDaysCount} day{bookingDaysCount > 1 ? 's' : ''} • {bookingCalc.unitsCharged} × {currencySymbol}{bookingCalc.rate.toLocaleString()})</span>
                   <span className="font-bold font-mono">{currencySymbol}{bookingCalc.rentalAmount.toLocaleString()}</span>
                 </div>
                 <div className="flex items-center justify-between text-purple-800">

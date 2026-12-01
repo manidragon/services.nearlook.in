@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { DataService, getRequestOrgId } from '@/lib/dataService';
+import { getRentalUnitDays } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,9 @@ export async function POST(request: Request) {
     const daysCount = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
 
     const dailyRate = Number(product.rentalRate ?? product.basePrice ?? 0);
-    const rentalAmount = rentalAmountOverride !== undefined && rentalAmountOverride !== '' ? Number(rentalAmountOverride) : daysCount * dailyRate;
+    const unitDays = getRentalUnitDays(product);
+    const unitsCharged = Math.max(1, Math.ceil(daysCount / unitDays));
+    const rentalAmount = rentalAmountOverride !== undefined && rentalAmountOverride !== '' ? Number(rentalAmountOverride) : unitsCharged * dailyRate;
     const securityDeposit = securityDepositOverride !== undefined && securityDepositOverride !== '' ? Number(securityDepositOverride) : Number(product.securityDeposit ?? 0);
     const totalPayable = rentalAmount + securityDeposit;
     const advPaid = Number(advancePaid || 0);
