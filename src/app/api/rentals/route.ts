@@ -27,7 +27,8 @@ export async function PUT(request: Request) {
       deductionAmount,
       refundedAmount,
       paymentMethod,
-      settledAt
+      settledAt,
+      delayReason
     } = body;
     if (!id) {
       return NextResponse.json({ success: false, error: 'Reservation ID is required' }, { status: 400 });
@@ -36,6 +37,7 @@ export async function PUT(request: Request) {
       ...(status ? { status } : {}),
       ...(depositStatus ? { depositStatus } : {}),
       ...(notes !== undefined ? { notes } : {}),
+      ...(delayReason !== undefined ? { delayReason } : {}),
       ...(advancePaid !== undefined ? { advancePaid: Number(advancePaid) } : {}),
       ...(balanceDue !== undefined ? { balanceDue: Number(balanceDue) } : {}),
       ...(deductionAmount !== undefined ? { deductionAmount: Number(deductionAmount) } : {}),

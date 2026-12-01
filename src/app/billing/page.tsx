@@ -1367,7 +1367,10 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                           return sum;
                         }, 0)
                         : (inv.paidAmount || 0);
-                      const paid = Math.min(computedPaidFromInst, inv.totalAmount);
+                      const receiptsTotalForInv = receipts
+                        .filter(r => r.invoiceId === inv.id || (inv.projectId && r.projectId === inv.projectId))
+                        .reduce((acc, r) => acc + Number(r.amountPaid || 0), 0);
+                      const paid = Math.min(Math.max(computedPaidFromInst, receiptsTotalForInv), inv.totalAmount);
                       const balance = Math.max(0, inv.totalAmount - paid);
                       const isSettled = balance === 0 && paid > 0;
 
@@ -1414,7 +1417,7 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                               </span>
                             )}
                             <span className="block text-[10px] text-slate-400 font-sans font-normal">
-                              {inv.type ? inv.type.replace(/_/g, ' ') : 'Master Project'}
+                              {inv.type && inv.type !== 'MILESTONE_WEB_DEV' ? inv.type.replace(/_/g, ' ') : 'Master Booking'}
                             </span>
                             {inv.isOnHold && (
                               <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-rose-600 text-white font-sans text-[9px] font-black uppercase tracking-wider">

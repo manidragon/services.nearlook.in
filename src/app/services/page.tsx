@@ -35,7 +35,7 @@ import {
   User
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, RentalReservation, hasFeature } from '@/lib/types';
+import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, RentalDurationUnit, RentalReservation, formatRentalUnitLabel, hasFeature } from '@/lib/types';
 import { MARKETPLACE_CATEGORIES, getPrebuiltServicesForCategory } from '@/lib/marketplaceCategories';
 
 const PRICING_TYPE_LABELS: Record<ServicePricingType, string> = {
@@ -53,7 +53,7 @@ export default function ServicesPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  
+
   // Modal State
   const [showModal, setShowModal] = useState(false);
   const [modalTab, setModalTab] = useState<'SUGGESTIONS' | 'CUSTOM'>('SUGGESTIONS');
@@ -90,7 +90,7 @@ export default function ServicesPage() {
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SERVICES' | 'RENTALS' | 'BOOKINGS'>('ALL');
   const [rentalReservations, setRentalReservations] = useState<RentalReservation[]>([]);
   const [clientsList, setClientsList] = useState<any[]>([]);
-  const [bookingStatusFilter, setBookingStatusFilter] = useState<'ALL' | 'RESERVED' | 'PICKED_UP' | 'OVERDUE' | 'RETURNED'>('ALL');
+  const [bookingStatusFilter, setBookingStatusFilter] = useState<'ALL' | 'PENDING_APPROVAL' | 'RESERVED' | 'PICKED_UP' | 'OVERDUE' | 'RETURNED'>('ALL');
 
   // Book Rental Modal State
   const [showBookRentalModal, setShowBookRentalModal] = useState(false);
@@ -122,6 +122,8 @@ export default function ServicesPage() {
   const [rentalSubcategory, setRentalSubcategory] = useState('Necklace Sets');
   const [rentalRate, setRentalRate] = useState<number>(2500);
   const [rentalBillingUnit, setRentalBillingUnit] = useState<RentalBillingUnit>('PER_DAY');
+  const [rentalDurationValue, setRentalDurationValue] = useState<number>(3);
+  const [rentalDurationUnit, setRentalDurationUnit] = useState<RentalDurationUnit>('DAYS');
   const [rentalDeposit, setRentalDeposit] = useState<number>(5000);
   const [rentalStock, setRentalStock] = useState<number>(1);
   const [rentalTermsAndCare, setRentalTermsAndCare] = useState('');
@@ -136,9 +138,9 @@ export default function ServicesPage() {
 
   // Resolve active provider's primary category
   const providerCategory = useMemo(() => {
-    return activeOrganization?.category || 
-      (activeOrganization?.businessType === 'HEALTHCARE_CLINIC' ? 'HEALTHCARE_CLINIC' : 
-       activeOrganization?.businessType === 'RETAIL_STORE' ? 'SHOPS_SHOWROOMS' : 'SALON_SPA');
+    return activeOrganization?.category ||
+      (activeOrganization?.businessType === 'HEALTHCARE_CLINIC' ? 'HEALTHCARE_CLINIC' :
+        activeOrganization?.businessType === 'RETAIL_STORE' ? 'SHOPS_SHOWROOMS' : 'SALON_SPA');
   }, [activeOrganization]);
 
   const providerCategoryObj = useMemo(() => {
@@ -250,6 +252,8 @@ export default function ServicesPage() {
     setRentalSubcategory(providerCategoryObj.subcategories[0]?.name || 'Bridal Sets');
     setRentalRate(2500);
     setRentalBillingUnit('PER_DAY');
+    setRentalDurationValue(3);
+    setRentalDurationUnit('DAYS');
     setRentalDeposit(5000);
     setRentalStock(1);
     setRentalTermsAndCare('Includes premium protective packaging. Valid Govt ID proof required at pickup. Return on scheduled date in original condition.');
@@ -271,6 +275,8 @@ export default function ServicesPage() {
     setRentalSubcategory(item.subcategory || '');
     setRentalRate(item.rentalRate ?? item.basePrice ?? 2500);
     setRentalBillingUnit(item.rentalBillingUnit || 'PER_DAY');
+    setRentalDurationValue(item.rentalDurationValue || 3);
+    setRentalDurationUnit(item.rentalDurationUnit || 'DAYS');
     setRentalDeposit(item.securityDeposit ?? 5000);
     setRentalStock(item.availableStock ?? 1);
     setRentalTermsAndCare(item.termsAndCare || '');
@@ -338,6 +344,13 @@ export default function ServicesPage() {
         startingPriceAt: Number(rentalRate),
         rentalRate: Number(rentalRate),
         rentalBillingUnit,
+        rentalDurationValue: (rentalBillingUnit === 'CUSTOM' || rentalBillingUnit === 'PER_EVENT') ? Number(rentalDurationValue || 1) : undefined,
+        rentalDurationUnit: (rentalBillingUnit === 'CUSTOM' || rentalBillingUnit === 'PER_EVENT') ? rentalDurationUnit : undefined,
+        rentalBillingLabel: formatRentalUnitLabel({
+          rentalBillingUnit,
+          rentalDurationValue: Number(rentalDurationValue || 1),
+          rentalDurationUnit
+        }),
         securityDeposit: Number(rentalDeposit),
         availableStock: Number(rentalStock),
         termsAndCare: rentalTermsAndCare.trim(),
@@ -576,10 +589,10 @@ export default function ServicesPage() {
       (s.sku && s.sku.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesCat = selectedCategory === 'ALL' || s.category === selectedCategory;
     const isRental = s.itemType === 'RENTAL_PRODUCT';
-    const matchesType = typeFilter === 'ALL' 
-      ? true 
-      : typeFilter === 'RENTALS' 
-        ? isRental 
+    const matchesType = typeFilter === 'ALL'
+      ? true
+      : typeFilter === 'RENTALS'
+        ? isRental
         : !isRental;
     return matchesSearch && matchesCat && matchesType;
   });
@@ -587,7 +600,7 @@ export default function ServicesPage() {
   const totalServices = services.length;
   const activeCount = services.filter(s => s.status === 'ACTIVE').length;
   const timedServicesCount = services.filter(s => s.requiresAppointmentSlot).length;
-  const avgStartingPrice = totalServices > 0 
+  const avgStartingPrice = totalServices > 0
     ? Math.round(services.reduce((acc, s) => acc + (s.startingPriceAt || s.basePrice || 0), 0) / totalServices)
     : 0;
 
@@ -716,7 +729,7 @@ export default function ServicesPage() {
     }
   };
 
-  const handleUpdateRentalStatus = async (id: string, status: 'PICKED_UP' | 'CANCELLED') => {
+  const handleUpdateRentalStatus = async (id: string, status: 'RESERVED' | 'PICKED_UP' | 'CANCELLED') => {
     try {
       const res = await fetch('/api/rentals', {
         method: 'PUT',
@@ -726,7 +739,13 @@ export default function ServicesPage() {
       const data = await res.json();
       if (data.success) {
         await loadServices();
-        setToastMsg(status === 'PICKED_UP' ? '📦 Item marked as Picked Up / Out on Rent!' : 'Rental booking cancelled.');
+        setToastMsg(
+          status === 'RESERVED'
+            ? '✅ Booking approved & added to Calendar!'
+            : status === 'PICKED_UP'
+              ? '📦 Item marked as Picked Up / Out on Rent!'
+              : 'Rental booking cancelled.'
+        );
         setTimeout(() => setToastMsg(null), 3500);
       }
     } catch (err) {
@@ -950,11 +969,10 @@ export default function ServicesPage() {
             <button
               type="button"
               onClick={() => setTypeFilter('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                typeFilter === 'ALL'
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'ALL'
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+                }`}
             >
               <Layers className="w-3.5 h-3.5" />
               <span>All Offerings ({services.length})</span>
@@ -962,11 +980,10 @@ export default function ServicesPage() {
             <button
               type="button"
               onClick={() => setTypeFilter('SERVICES')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                typeFilter === 'SERVICES'
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'SERVICES'
                   ? 'bg-orange-500 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+                }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Services & Packages ({services.filter(s => s.itemType !== 'RENTAL_PRODUCT').length})</span>
@@ -974,11 +991,10 @@ export default function ServicesPage() {
             <button
               type="button"
               onClick={() => setTypeFilter('RENTALS')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                typeFilter === 'RENTALS'
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'RENTALS'
                   ? 'bg-purple-600 text-white shadow-xs'
                   : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
-              }`}
+                }`}
             >
               <Package className="w-3.5 h-3.5" />
               <span>Rental Products ({services.filter(s => s.itemType === 'RENTAL_PRODUCT').length})</span>
@@ -986,11 +1002,10 @@ export default function ServicesPage() {
             <button
               type="button"
               onClick={() => setTypeFilter('BOOKINGS')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                typeFilter === 'BOOKINGS'
+              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'BOOKINGS'
                   ? 'bg-indigo-600 text-white shadow-xs'
                   : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-              }`}
+                }`}
             >
               <CalendarRange className="w-3.5 h-3.5" />
               <span>Bookings & Returns ({activeBookingsCount})</span>
@@ -1011,11 +1026,10 @@ export default function ServicesPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
-                  selectedCategory === cat
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${selectedCategory === cat
                     ? 'bg-orange-500 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                  }`}
               >
                 {cat === 'ALL' ? 'All Categories' : cat}
               </button>
@@ -1079,11 +1093,10 @@ export default function ServicesPage() {
                   key={st}
                   type="button"
                   onClick={() => setBookingStatusFilter(st)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                    bookingStatusFilter === st
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${bookingStatusFilter === st
                       ? st === 'OVERDUE' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
+                    }`}
                 >
                   {st === 'ALL' ? 'All Bookings' : st === 'PICKED_UP' ? 'Out on Rent' : st === 'RESERVED' ? 'Reserved' : st === 'OVERDUE' ? 'Overdue' : 'Returned & Settled'}
                 </button>
@@ -1132,9 +1145,8 @@ export default function ServicesPage() {
                 return (
                   <div
                     key={res.id}
-                    className={`bg-white border rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-                      isReservationOverdue(res) ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'
-                    }`}
+                    className={`bg-white border rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${isReservationOverdue(res) ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'
+                      }`}
                   >
                     <div className="space-y-2 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1144,12 +1156,11 @@ export default function ServicesPage() {
                             SKU: {res.sku}
                           </span>
                         )}
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
-                          res.status === 'RETURNED' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
-                          res.status === 'PICKED_UP' ? 'bg-amber-100 text-amber-800 border-amber-200' :
-                          res.status === 'CANCELLED' ? 'bg-slate-100 text-slate-500 border-slate-200' :
-                          'bg-indigo-100 text-indigo-800 border-indigo-200'
-                        }`}>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${res.status === 'RETURNED' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
+                            res.status === 'PICKED_UP' ? 'bg-amber-100 text-amber-800 border-amber-200' :
+                              res.status === 'CANCELLED' ? 'bg-slate-100 text-slate-500 border-slate-200' :
+                                'bg-indigo-100 text-indigo-800 border-indigo-200'
+                          }`}>
                           {res.status === 'PICKED_UP' ? 'OUT ON RENT' : res.status}
                         </span>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${countdown.tone}`}>
@@ -1211,6 +1222,24 @@ export default function ServicesPage() {
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                         </a>
+                        {res.status === 'PENDING_APPROVAL' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateRentalStatus(res.id, 'RESERVED')}
+                              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
+                            >
+                              Approve & Reserve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateRentalStatus(res.id, 'CANCELLED')}
+                              className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition cursor-pointer"
+                            >
+                              Decline
+                            </button>
+                          </>
+                        )}
                         {res.status === 'RESERVED' && (
                           <button
                             type="button"
@@ -1262,11 +1291,7 @@ export default function ServicesPage() {
             const isRental = service.itemType === 'RENTAL_PRODUCT';
             const displayPrice = service.startingPriceAt ?? service.basePrice ?? 0;
             const rentalRateVal = service.rentalRate ?? displayPrice;
-            const billingUnitText = service.rentalBillingUnit === 'PER_WEEK' 
-              ? '/ week' 
-              : service.rentalBillingUnit === 'PER_EVENT' 
-                ? '/ event (3 days)' 
-                : '/ day';
+            const billingUnitText = formatRentalUnitLabel(service);
 
             if (isRental) {
               return (
@@ -1524,11 +1549,10 @@ export default function ServicesPage() {
                     </div>
                   </div>
 
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    service.status === 'ACTIVE' 
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${service.status === 'ACTIVE'
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : 'bg-slate-100 text-slate-500'
-                  }`}>
+                    }`}>
                     {service.status}
                   </span>
                 </div>
@@ -1581,11 +1605,10 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => setModalTab('SUGGESTIONS')}
-                  className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    modalTab === 'SUGGESTIONS'
+                  className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${modalTab === 'SUGGESTIONS'
                       ? 'bg-white text-orange-600 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Pre-Built {providerCategoryObj.name} ({prebuiltSuggestions.length})</span>
@@ -1593,11 +1616,10 @@ export default function ServicesPage() {
                 <button
                   type="button"
                   onClick={() => setModalTab('CUSTOM')}
-                  className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                    modalTab === 'CUSTOM'
+                  className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${modalTab === 'CUSTOM'
                       ? 'bg-white text-orange-600 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create Custom Service</span>
@@ -1618,11 +1640,10 @@ export default function ServicesPage() {
                   <button
                     type="button"
                     onClick={() => setSuggestionSubcatFilter('ALL')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition cursor-pointer ${
-                      suggestionSubcatFilter === 'ALL'
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition cursor-pointer ${suggestionSubcatFilter === 'ALL'
                         ? 'bg-orange-600 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                      }`}
                   >
                     All Sub-Categories
                   </button>
@@ -1631,11 +1652,10 @@ export default function ServicesPage() {
                       key={sub.id}
                       type="button"
                       onClick={() => setSuggestionSubcatFilter(sub.id)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition cursor-pointer ${
-                        suggestionSubcatFilter === sub.id
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition cursor-pointer ${suggestionSubcatFilter === sub.id
                           ? 'bg-orange-600 text-white'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
+                        }`}
                     >
                       {sub.icon || '📌'} {sub.name}
                     </button>
@@ -1655,11 +1675,10 @@ export default function ServicesPage() {
                       return (
                         <div
                           key={s.id}
-                          className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                            isSelected
+                          className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${isSelected
                               ? 'bg-orange-50/80 border-orange-400 ring-1 ring-orange-400/30'
                               : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100/60'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-start gap-3 flex-1">
                             <input
@@ -1857,9 +1876,8 @@ export default function ServicesPage() {
                           <div
                             key={idx}
                             onClick={() => setCoverImage(img)}
-                            className={`relative group rounded-xl overflow-hidden border-2 cursor-pointer transition-all h-20 ${
-                              isCover ? 'border-orange-500 ring-2 ring-orange-500/30' : 'border-slate-200 hover:border-slate-300'
-                            }`}
+                            className={`relative group rounded-xl overflow-hidden border-2 cursor-pointer transition-all h-20 ${isCover ? 'border-orange-500 ring-2 ring-orange-500/30' : 'border-slate-200 hover:border-slate-300'
+                              }`}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={img} alt="Gallery item" className="w-full h-full object-cover" />
@@ -2078,28 +2096,43 @@ export default function ServicesPage() {
                 </div>
               </div>
 
-              {/* Sub-Category / Collection */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Marketplace Category & Sub-Category Dropdowns */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Category / Domain *</label>
-                  <input
-                    type="text"
+                  <label className="font-bold text-slate-700">Marketplace Category *</label>
+                  <select
                     value={rentalCategory}
-                    onChange={(e) => setRentalCategory(e.target.value)}
-                    placeholder="e.g. Bridal Jewellery, Outfits, Photography"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    onChange={(e) => {
+                      const newCatName = e.target.value;
+                      setRentalCategory(newCatName);
+                      const catObj = MARKETPLACE_CATEGORIES.find(c => c.name === newCatName);
+                      setRentalSubcategory(catObj?.subcategories[0]?.name || '');
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
                     required
-                  />
+                  >
+                    <option value="">-- Select Category --</option>
+                    {MARKETPLACE_CATEGORIES.map(cat => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.icon} {cat.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Sub-Category / Collection</label>
-                  <input
-                    type="text"
+                  <label className="font-bold text-slate-700">Sub-Category / Collection *</label>
+                  <select
                     value={rentalSubcategory}
                     onChange={(e) => setRentalSubcategory(e.target.value)}
-                    placeholder="e.g. Bridal Chokers, Reception Lehengas"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  />
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
+                  >
+                    <option value="">-- Select Sub-Category --</option>
+                    {(MARKETPLACE_CATEGORIES.find(c => c.name === rentalCategory)?.subcategories || []).map(sub => (
+                      <option key={sub.id} value={sub.name}>
+                        {sub.icon ? `${sub.icon} ` : ''}{sub.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -2140,9 +2173,8 @@ export default function ServicesPage() {
                       return (
                         <div
                           key={idx}
-                          className={`relative group rounded-xl overflow-hidden border-2 bg-white flex flex-col justify-between ${
-                            isCover ? 'border-purple-600 shadow-md ring-2 ring-purple-300' : 'border-slate-200'
-                          }`}
+                          className={`relative group rounded-xl overflow-hidden border-2 bg-white flex flex-col justify-between ${isCover ? 'border-purple-600 shadow-md ring-2 ring-purple-300' : 'border-slate-200'
+                            }`}
                         >
                           <div className="relative h-24 w-full bg-slate-100">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2211,9 +2243,12 @@ export default function ServicesPage() {
                     onChange={(e) => setRentalBillingUnit(e.target.value as RentalBillingUnit)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
                   >
+                    <option value="PER_HOUR">Per Hour</option>
                     <option value="PER_DAY">Per Day (24 Hours)</option>
-                    <option value="PER_EVENT">Per Event / 3 Days</option>
+                    <option value="PER_EVENT">Per Event / Package</option>
                     <option value="PER_WEEK">Per Week (7 Days)</option>
+                    <option value="PER_MONTH">Per Month (30 Days)</option>
+                    <option value="CUSTOM">Custom Duration (Days / Hours)</option>
                   </select>
                 </div>
 
@@ -2229,6 +2264,35 @@ export default function ServicesPage() {
                   />
                 </div>
               </div>
+
+              {(rentalBillingUnit === 'CUSTOM' || rentalBillingUnit === 'PER_EVENT') && (
+                <div className="grid grid-cols-2 gap-3 p-3 bg-purple-50/70 border border-purple-200 rounded-2xl">
+                  <div className="space-y-1">
+                    <label className="font-bold text-purple-900">Duration Value *</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={rentalDurationValue}
+                      onChange={(e) => setRentalDurationValue(Math.max(1, Number(e.target.value)))}
+                      className="w-full bg-white border border-purple-200 rounded-xl px-3 py-1.5 text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-purple-900">Time Unit *</label>
+                    <select
+                      value={rentalDurationUnit}
+                      onChange={(e) => setRentalDurationUnit(e.target.value as RentalDurationUnit)}
+                      className="w-full bg-white border border-purple-200 rounded-xl px-3 py-1.5 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
+                    >
+                      <option value="HOURS">Hours</option>
+                      <option value="DAYS">Days</option>
+                      <option value="WEEKS">Weeks</option>
+                      <option value="MONTHS">Months</option>
+                    </select>
+                  </div>
+                </div>
+              )}
 
               {/* Stock & Marketplace Toggle */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

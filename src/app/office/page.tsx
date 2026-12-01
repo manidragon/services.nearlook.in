@@ -873,22 +873,40 @@ export default function OfficePage() {
             <form onSubmit={handleSaveExpense} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Expense Category *</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-700">Expense Category *</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const custom = window.prompt('Enter custom expense category name (e.g. Bridal Consumables, Equipment Servicing):');
+                        if (custom && custom.trim()) {
+                          const key = custom.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+                          setFormCategory(key as any);
+                          setFormDesc((prev) => prev || custom.trim());
+                        }
+                      }}
+                      className="text-[11px] font-bold text-amber-600 hover:text-amber-700 hover:underline cursor-pointer"
+                    >
+                      + Add Custom Type
+                    </button>
+                  </div>
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value as any)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   >
-                    <option value="RENT">Office Lease Rent (Suite 402 Tech Hub)</option>
-                    <option value="ELECTRICITY_EB">Electricity / Bescom EB Power Bill</option>
-                    <option value="TEA_SNACKS">Team Pantry Refreshments, Coffee & Snacks</option>
-                    <option value="MAINTENANCE">Office Maintenance, Cleaning & Repairs</option>
-                    <option value="HOSTING_DOMAIN">Domains, DNS & Cloud Hosting (AWS / Cloudways)</option>
-                    <option value="SAAS_TOOL">API Tokens & Software SaaS (OpenAI / Figma / Slack)</option>
-                    <option value="FREELANCER">Freelance Developer / Contractor Payout</option>
-                    <option value="INFLUENCER_PAYOUT">Social Media Creator & Influencer Fee</option>
-                    <option value="PURCHASES_HARDWARE">Hardware, Monitors & Peripherals</option>
+                    <option value="RENT">Rent & Premises Lease</option>
+                    <option value="ELECTRICITY_EB">Electricity, Water & Utilities</option>
+                    <option value="TEA_SNACKS">Supplies, Consumables & Pantry</option>
+                    <option value="MAINTENANCE">Maintenance, Cleaning & Repairs</option>
+                    <option value="INTERNET_PHONE">Internet, Phone & Communication</option>
+                    <option value="TRAVEL_CONVEYANCE">Staff Travel & Conveyance</option>
+                    <option value="MARKETING_ADS">Marketing & Advertising</option>
+                    <option value="PURCHASES_HARDWARE">Equipment, Tools & Fixtures</option>
                     <option value="MISCELLANEOUS">Miscellaneous General Operations</option>
+                    {!['RENT','ELECTRICITY_EB','TEA_SNACKS','MAINTENANCE','INTERNET_PHONE','TRAVEL_CONVEYANCE','MARKETING_ADS','PURCHASES_HARDWARE','MISCELLANEOUS'].includes(formCategory) && (
+                      <option value={formCategory}>{formCategory.replace(/_/g, ' ')}</option>
+                    )}
                   </select>
                 </div>
 
@@ -897,7 +915,7 @@ export default function OfficePage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. October Rent for Tech Hub Tower Suite 402"
+                    placeholder="e.g. Monthly shop rent, electricity bill, or supplies"
                     value={formDesc}
                     onChange={(e) => setFormDesc(e.target.value)}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"

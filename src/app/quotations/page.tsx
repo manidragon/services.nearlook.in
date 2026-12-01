@@ -63,6 +63,8 @@ function QuotationContent() {
 
   // Form State
   const [selectedLeadId, setSelectedLeadId] = useState(searchParams.get('leadId') || '');
+  const [clientType, setClientType] = useState<'B2C' | 'B2B'>('B2C');
+  const [clientGstin, setClientGstin] = useState('');
   const [clientBusiness, setClientBusiness] = useState(searchParams.get('businessName') || '');
   const [clientContact, setClientContact] = useState(searchParams.get('leadName') || '');
   const [clientPhone, setClientPhone] = useState(searchParams.get('phone') || '');
@@ -252,8 +254,10 @@ function QuotationContent() {
   const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return; // Prevent double-clicking / duplicate submissions
-    if (!selectedLeadId || !clientBusiness || !clientContact || !clientPhone) {
-      alert('Please fill all mandatory client details.');
+    const effectiveBusiness = clientType === 'B2C' ? (clientContact || clientBusiness).trim() : clientBusiness.trim();
+    const effectiveContact = (clientContact || clientBusiness).trim();
+    if (!effectiveBusiness || !effectiveContact || !clientPhone.trim()) {
+      alert('Please enter Customer Name and WhatsApp Phone.');
       return;
     }
 
@@ -263,9 +267,11 @@ function QuotationContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          leadId: selectedLeadId,
-          clientBusiness,
-          clientContact,
+          leadId: selectedLeadId || undefined,
+          clientType,
+          clientGstin: clientType === 'B2B' ? clientGstin : undefined,
+          clientBusiness: effectiveBusiness,
+          clientContact: effectiveContact,
           clientPhone,
           clientEmail,
           lineItems,
@@ -907,45 +913,95 @@ function QuotationContent() {
               <div className="overflow-y-auto flex-1 p-6 space-y-5">
                 {/* Client & Lead Selection */}
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                  <div className="text-xs font-bold text-slate-700">1. Select Target Lead & Client Contact:</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-slate-700">1. Customer / Client Details:</div>
+                    <div className="inline-flex rounded-xl bg-white border border-slate-200 p-0.5 text-[11px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setClientType('B2C')}
+                        className={`px-3 py-1 rounded-lg transition cursor-pointer ${clientType === 'B2C' ? 'bg-orange-500 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+                      >
+                        Individual (B2C)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setClientType('B2B')}
+                        className={`px-3 py-1 rounded-lg transition cursor-pointer ${clientType === 'B2B' ? 'bg-orange-500 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+                      >
+                        Business (B2B)
+                      </button>
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Lead from CRM *</label>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Import from Lead (Optional)</label>
                       <select
                         value={selectedLeadId}
                         onChange={(e) => handleSelectLeadChange(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
                       >
-                        <option value="">-- Choose Lead --</option>
+                        <option value="">-- Direct Entry (No Lead Required) --</option>
                         {leads.map(l => (
                           <option key={l.id} value={l.id}>[{l.leadStage}] {l.businessName} - {l.leadName}</option>
                         ))}
                       </select>
                     </div>
 
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Brand Name *</label>
-                      <input
-                        type="text"
-                        required
-                        value={clientBusiness}
-                        onChange={(e) => setClientBusiness(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                    </div>
+                    {clientType === 'B2B' ? (
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Business Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={clientBusiness}
+                          onChange={(e) => setClientBusiness(e.target.value)}
+                          placeholder="e.g. Acme Events Pvt Ltd"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Customer Full Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={clientContact}
+                          onChange={(e) => {
+                            setClientContact(e.target.value);
+                            setClientBusiness(e.target.value);
+                          }}
+                          placeholder="e.g. Hema / Ananya Sharma"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
-                      <input
-                        type="text"
-                        required
-                        value={clientContact}
-                        onChange={(e) => setClientContact(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                    </div>
+                    {clientType === 'B2B' && (
+                      <>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
+                          <input
+                            type="text"
+                            required
+                            value={clientContact}
+                            onChange={(e) => setClientContact(e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-600 block mb-1">GSTIN / GST Number (Optional)</label>
+                          <input
+                            type="text"
+                            value={clientGstin}
+                            onChange={(e) => setClientGstin(e.target.value)}
+                            placeholder="e.g. 33AABCU9603R1ZM"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          />
+                        </div>
+                      </>
+                    )}
 
                     <div>
                       <label className="text-[11px] font-bold text-slate-600 block mb-1">WhatsApp Phone *</label>
@@ -1248,28 +1304,51 @@ function QuotationContent() {
               <div className="overflow-y-auto flex-1 p-6 space-y-5">
                 {/* Client Info */}
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                  <div className="text-xs font-bold text-slate-700">1. Client Contact & Status:</div>
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-bold text-slate-700">1. Customer / Client Contact & Status:</div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                      {editClientBusiness && editClientContact && editClientBusiness.trim().toLowerCase() !== editClientContact.trim().toLowerCase() ? 'B2B Business' : 'B2C Individual'}
+                    </span>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Brand *</label>
-                      <input
-                        type="text"
-                        required
-                        value={editClientBusiness}
-                        onChange={(e) => setEditClientBusiness(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
-                      <input
-                        type="text"
-                        required
-                        value={editClientContact}
-                        onChange={(e) => setEditClientContact(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                    </div>
+                    {editClientBusiness && editClientContact && editClientBusiness.trim().toLowerCase() !== editClientContact.trim().toLowerCase() ? (
+                      <>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-600 block mb-1">Company / Business Name *</label>
+                          <input
+                            type="text"
+                            required
+                            value={editClientBusiness}
+                            onChange={(e) => setEditClientBusiness(e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-600 block mb-1">Contact Person *</label>
+                          <input
+                            type="text"
+                            required
+                            value={editClientContact}
+                            onChange={(e) => setEditClientContact(e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <div className="sm:col-span-2">
+                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Customer Full Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={editClientContact || editClientBusiness}
+                          onChange={(e) => {
+                            setEditClientContact(e.target.value);
+                            setEditClientBusiness(e.target.value);
+                          }}
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                        />
+                      </div>
+                    )}
                     <div>
                       <label className="text-[11px] font-bold text-slate-600 block mb-1">Quotation Status</label>
                       <select

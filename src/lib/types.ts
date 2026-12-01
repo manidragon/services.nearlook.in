@@ -1,16 +1,16 @@
-export type StaffRole = 
-  | 'ADMIN' 
+export type StaffRole =
+  | 'ADMIN'
   | 'OWNER'
   | 'ACCOUNT_MANAGER'
-  | 'PROJECT_MANAGER' 
-  | 'DEVELOPER' 
+  | 'PROJECT_MANAGER'
+  | 'DEVELOPER'
   | 'FIELD_STAFF'
-  | 'DESIGNER' 
-  | 'CONTENT_WRITER' 
+  | 'DESIGNER'
+  | 'CONTENT_WRITER'
   | 'MARKETER'
   | (string & {});
 
-export type StaffTeam = 
+export type StaffTeam =
   | 'MANAGEMENT'
   | 'ACCOUNTS'
   | 'WEB_DEVELOPMENT'
@@ -107,11 +107,11 @@ export interface LeaveApplication {
   isPaidLeave?: boolean;
 }
 
-export type FinancialApprovalType = 
-  | 'INVOICE' 
-  | 'RECEIPT' 
-  | 'EXPENSE' 
-  | 'VENDOR_PAYOUT' 
+export type FinancialApprovalType =
+  | 'INVOICE'
+  | 'RECEIPT'
+  | 'EXPENSE'
+  | 'VENDOR_PAYOUT'
   | 'JOURNAL_VOUCHER';
 
 export type FinancialApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -135,13 +135,13 @@ export interface FinancialApprovalItem {
   payload: any;
 }
 
-export type ClientDocCategory = 
-  | 'CONTRACT' 
-  | 'NDA' 
-  | 'BRAND_ASSET' 
-  | 'REQUIREMENTS' 
-  | 'DESIGN' 
-  | 'REPORT' 
+export type ClientDocCategory =
+  | 'CONTRACT'
+  | 'NDA'
+  | 'BRAND_ASSET'
+  | 'REQUIREMENTS'
+  | 'DESIGN'
+  | 'REPORT'
   | 'OTHER';
 
 export interface ClientDocument {
@@ -160,12 +160,12 @@ export interface ClientDocument {
   notes?: string;
 }
 
-export type StandardServiceType = 
-  | 'SEO' 
-  | 'SOCIAL_MEDIA' 
-  | 'WEB_DEV' 
-  | 'PERFORMANCE_ADS' 
-  | 'BRANDING' 
+export type StandardServiceType =
+  | 'SEO'
+  | 'SOCIAL_MEDIA'
+  | 'WEB_DEV'
+  | 'PERFORMANCE_ADS'
+  | 'BRANDING'
   | 'FULL_SUITE'
   | 'DESIGN'
   | 'CONTENT';
@@ -179,15 +179,15 @@ export interface AgencyService {
   isCustom?: boolean;
 }
 
-export type LeadStage = 
-  | 'NEW' 
-  | 'CONTACTED' 
-  | 'PROPOSAL_SENT' 
-  | 'NEGOTIATION' 
-  | 'WON' 
+export type LeadStage =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'PROPOSAL_SENT'
+  | 'NEGOTIATION'
+  | 'WON'
   | 'LOST';
 
-export type LeadSource = 
+export type LeadSource =
   | 'WORD_OF_MOUTH'
   | 'CLIENT_REFERRAL'
   | 'GOOGLE_SEARCH'
@@ -283,22 +283,22 @@ export interface Quotation {
   updatedAt: string;
 }
 
-export type ClientType = 
-  | 'ONE_TIME_PROJECT' 
+export type ClientType =
+  | 'ONE_TIME_PROJECT'
   | 'RECURRING_RETAINER';
 
-export type ClientStatus = 
-  | 'ONBOARDING' 
-  | 'ACTIVE' 
-  | 'PAUSED' 
+export type ClientStatus =
+  | 'ONBOARDING'
+  | 'ACTIVE'
+  | 'PAUSED'
   | 'CHURNED';
 
-export type CredentialCategory = 
-  | 'WORDPRESS' 
-  | 'META_BUSINESS_MANAGER' 
-  | 'HOSTING_CPANEL_AWS' 
-  | 'GOOGLE_ANALYTICS_GTM' 
-  | 'SHOPIFY' 
+export type CredentialCategory =
+  | 'WORDPRESS'
+  | 'META_BUSINESS_MANAGER'
+  | 'HOSTING_CPANEL_AWS'
+  | 'GOOGLE_ANALYTICS_GTM'
+  | 'SHOPIFY'
   | 'CUSTOM_APP';
 
 export interface VaultCredential {
@@ -422,7 +422,7 @@ export interface DailyReport {
   updatedAt: string;
 }
 
-export type ITInventoryCategory = 
+export type ITInventoryCategory =
   | 'HARDWARE_LAPTOPS'
   | 'HARDWARE_MONITORS'
   | 'HARDWARE_PERIPHERALS'
@@ -430,7 +430,7 @@ export type ITInventoryCategory =
   | 'CLOUD_SUBSCRIPTIONS'
   | 'OFFICE_SUPPLIES';
 
-export type ITInventoryStatus = 
+export type ITInventoryStatus =
   | 'IN_USE'
   | 'AVAILABLE_IN_STORE'
   | 'UNDER_REPAIR'
@@ -488,25 +488,25 @@ export interface JournalVoucher {
   createdAt: string;
 }
 
-export type TaskStatus = 
-  | 'BACKLOG' 
-  | 'TO_DO' 
-  | 'IN_PROGRESS' 
-  | 'INTERNAL_REVIEW' 
-  | 'CLIENT_REVIEW' 
+export type TaskStatus =
+  | 'BACKLOG'
+  | 'TO_DO'
+  | 'IN_PROGRESS'
+  | 'INTERNAL_REVIEW'
+  | 'CLIENT_REVIEW'
   | 'COMPLETED';
 
-export type TaskPriority = 
-  | 'LOW' 
-  | 'MEDIUM' 
-  | 'HIGH' 
+export type TaskPriority =
+  | 'LOW'
+  | 'MEDIUM'
+  | 'HIGH'
   | 'URGENT'
   | 'CRITICAL';
 
-export type RecurringInterval = 
-  | 'NONE' 
-  | 'WEEKLY_MONDAY' 
-  | 'BI_WEEKLY' 
+export type RecurringInterval =
+  | 'NONE'
+  | 'WEEKLY_MONDAY'
+  | 'BI_WEEKLY'
   | 'MONTHLY_1ST';
 
 export interface SubTask {
@@ -561,16 +561,16 @@ export interface TimeLog {
   loggedAt: string;
 }
 
-export type InvoiceType = 
-  | 'RECURRING_RETAINER' 
+export type InvoiceType =
+  | 'RECURRING_RETAINER'
   | 'MILESTONE_PROJECT'
-  | 'MILESTONE_WEB_DEV' 
+  | 'MILESTONE_WEB_DEV'
   | 'AD_HOC';
 
-export type InvoiceStatus = 
-  | 'DRAFT' 
-  | 'SENT' 
-  | 'PAID' 
+export type InvoiceStatus =
+  | 'DRAFT'
+  | 'SENT'
+  | 'PAID'
   | 'CLOSED'
   | 'OVERDUE'
   | 'PARTIALLY_PAID';
@@ -640,17 +640,17 @@ export interface Invoice {
   updatedAt?: string;
 }
 
-export type ExpenseCategory = 
+export type ExpenseCategory =
   | 'SALARY'
   | 'RENT'
   | 'ELECTRICITY_EB'
   | 'MAINTENANCE'
   | 'PURCHASES_HARDWARE'
   | 'TEA_SNACKS'
-  | 'SAAS_TOOL' 
-  | 'HOSTING_DOMAIN' 
-  | 'AD_SPEND' 
-  | 'SUBCONTRACTOR' 
+  | 'SAAS_TOOL'
+  | 'HOSTING_DOMAIN'
+  | 'AD_SPEND'
+  | 'SUBCONTRACTOR'
   | 'FREELANCER'
   | 'INFLUENCER_PAYOUT'
   | 'MISCELLANEOUS';
@@ -783,7 +783,7 @@ export interface SocialMediaTask {
 
 export type WhatsAppRecipientType = 'CLIENT' | 'STAFF' | 'VENDOR';
 
-export type WhatsAppEventType = 
+export type WhatsAppEventType =
   | 'LEAD_WELCOME'
   | 'PROPOSAL_SENT'
   | 'QUOTATION_DISPATCH'
@@ -886,7 +886,7 @@ export interface Client {
 // AI EXECUTIVE CHATBOT & AUDIT TRAIL TYPES
 // ==========================================
 
-export type AIChatIntent = 
+export type AIChatIntent =
   | 'GET_TODAYS_TASKS'
   | 'ADD_TASK'
   | 'UPDATE_TASK_STATUS'
@@ -909,22 +909,22 @@ export type AIChatIntent =
   | 'CLEAR_ADVANCE_GATE'
   | 'GENERAL_QUERY';
 
-export type AIActionCategory = 
-  | 'READ_QUERY' 
-  | 'TASK_MUTATION' 
-  | 'ATTENDANCE_UPDATE' 
-  | 'FINANCE_ACTION' 
+export type AIActionCategory =
+  | 'READ_QUERY'
+  | 'TASK_MUTATION'
+  | 'ATTENDANCE_UPDATE'
+  | 'FINANCE_ACTION'
   | 'STATUS_UPDATE'
   | 'LEAD_MUTATION'
   | 'QUOTATION_MUTATION'
   | 'EXPENSE_MUTATION'
   | 'APPROVAL_GATE';
 
-export type AIChatStatusBadge = 
-  | '[SUCCESS]' 
-  | '[APPROVAL REQUIRED]' 
-  | '[ACTION FAILED]' 
-  | '[UNAUTHORIZED]' 
+export type AIChatStatusBadge =
+  | '[SUCCESS]'
+  | '[APPROVAL REQUIRED]'
+  | '[ACTION FAILED]'
+  | '[UNAUTHORIZED]'
   | '[CANCELLED]';
 
 export interface AIChatActionLink {
@@ -1007,27 +1007,27 @@ export type RecycleBinEntityType =
   | 'APPOINTMENT'
   | 'OTHER';
 
-export type AppointmentType = 
-  | 'CLIENT_MEETING' 
-  | 'DEMO_CONSULTATION' 
-  | 'PROJECT_REVIEW' 
-  | 'INTERNAL_SPRINT' 
-  | 'DISCOVERY_CALL' 
+export type AppointmentType =
+  | 'CLIENT_MEETING'
+  | 'DEMO_CONSULTATION'
+  | 'PROJECT_REVIEW'
+  | 'INTERNAL_SPRINT'
+  | 'DISCOVERY_CALL'
   | 'INFLUENCER_BRIEFING';
 
-export type AppointmentLocation = 
-  | 'GOOGLE_MEET' 
-  | 'ZOOM' 
-  | 'OFFICE_IN_PERSON' 
-  | 'PHONE_CALL' 
+export type AppointmentLocation =
+  | 'GOOGLE_MEET'
+  | 'ZOOM'
+  | 'OFFICE_IN_PERSON'
+  | 'PHONE_CALL'
   | 'CLIENT_SITE';
 
-export type AppointmentStatus = 
+export type AppointmentStatus =
   | 'PENDING_CONFIRMATION'
   | 'CONFIRMED'
-  | 'SCHEDULED' 
-  | 'COMPLETED' 
-  | 'CANCELLED' 
+  | 'SCHEDULED'
+  | 'COMPLETED'
+  | 'CANCELLED'
   | 'RESCHEDULED';
 
 export interface AppointmentMessage {
@@ -1100,17 +1100,17 @@ export interface RecycleBinItem {
 // MULTI-TENANT ARCHITECTURE & GLOBAL SERVICE PLATFORM TYPES (PHASE 1)
 // ============================================================================
 
-export type BusinessType = 
-  | 'IT_SOFTWARE' 
-  | 'SALON_SPA' 
-  | 'HEALTHCARE_CLINIC' 
-  | 'HOME_SERVICES_ELECTRICAL_PLUMBING' 
-  | 'APPLIANCE_REPAIR' 
-  | 'AUTOMOTIVE' 
-  | 'TRAVEL_TOURISM' 
-  | 'CLEANING_FACILITY' 
-  | 'CONSULTING_PROFESSIONAL' 
-  | 'GENERAL_SERVICES' 
+export type BusinessType =
+  | 'IT_SOFTWARE'
+  | 'SALON_SPA'
+  | 'HEALTHCARE_CLINIC'
+  | 'HOME_SERVICES_ELECTRICAL_PLUMBING'
+  | 'APPLIANCE_REPAIR'
+  | 'AUTOMOTIVE'
+  | 'TRAVEL_TOURISM'
+  | 'CLEANING_FACILITY'
+  | 'CONSULTING_PROFESSIONAL'
+  | 'GENERAL_SERVICES'
   | (string & {});
 
 export type UserType = 'BUYER' | 'PROVIDER_OWNER' | 'PROVIDER_STAFF' | 'SUPER_ADMIN';
@@ -1271,15 +1271,57 @@ export interface SuperAdminUser {
 // DYNAMIC SERVICE CATALOGUE & PRICING MATRIX TYPES (PHASE 2)
 // ============================================================================
 
-export type ServicePricingType = 
-  | 'FIXED' 
-  | 'HOURLY' 
-  | 'MONTHLY_RETAINER' 
-  | 'CUSTOM_QUOTE' 
+export type ServicePricingType =
+  | 'FIXED'
+  | 'HOURLY'
+  | 'MONTHLY_RETAINER'
+  | 'CUSTOM_QUOTE'
   | 'PER_SESSION';
 
 export type CatalogueItemType = 'SERVICE' | 'RENTAL_PRODUCT';
-export type RentalBillingUnit = 'PER_DAY' | 'PER_EVENT' | 'PER_WEEK';
+export type RentalBillingUnit = 'PER_HOUR' | 'PER_DAY' | 'PER_EVENT' | 'PER_WEEK' | 'PER_MONTH' | 'CUSTOM';
+export type RentalDurationUnit = 'HOURS' | 'DAYS' | 'WEEKS' | 'MONTHS';
+
+export function formatRentalUnitLabel(item: {
+  rentalBillingUnit?: RentalBillingUnit | string;
+  rentalDurationValue?: number;
+  rentalDurationUnit?: RentalDurationUnit | string;
+  rentalBillingLabel?: string;
+}): string {
+  if (item.rentalBillingLabel) return item.rentalBillingLabel;
+  const u = item.rentalBillingUnit;
+  if (u === 'CUSTOM' && item.rentalDurationValue) {
+    const unit = (item.rentalDurationUnit || 'DAYS').toLowerCase();
+    const cleanUnit = item.rentalDurationValue === 1 ? unit.replace(/s$/, '') : unit;
+    return `/ ${item.rentalDurationValue} ${cleanUnit}`;
+  }
+  if (u === 'PER_HOUR') return '/ hour';
+  if (u === 'PER_WEEK') return '/ week';
+  if (u === 'PER_MONTH') return '/ month';
+  if (u === 'PER_EVENT') return item.rentalDurationValue ? `/ event (${item.rentalDurationValue} ${(item.rentalDurationUnit || 'days').toLowerCase()})` : '/ event (3 days)';
+  return '/ day';
+}
+
+export function getRentalUnitDays(item: {
+  rentalBillingUnit?: RentalBillingUnit | string;
+  rentalDurationValue?: number;
+  rentalDurationUnit?: RentalDurationUnit | string;
+}): number {
+  const u = item.rentalBillingUnit;
+  if (u === 'PER_WEEK') return 7;
+  if (u === 'PER_MONTH') return 30;
+  if (u === 'PER_EVENT') {
+    if (item.rentalDurationValue && item.rentalDurationUnit === 'DAYS') return Math.max(1, item.rentalDurationValue);
+    return 3;
+  }
+  if (u === 'CUSTOM' && item.rentalDurationValue) {
+    if (item.rentalDurationUnit === 'WEEKS') return item.rentalDurationValue * 7;
+    if (item.rentalDurationUnit === 'MONTHS') return item.rentalDurationValue * 30;
+    if (item.rentalDurationUnit === 'HOURS') return Math.max(1, Math.ceil(item.rentalDurationValue / 24));
+    return Math.max(1, item.rentalDurationValue);
+  }
+  return 1;
+}
 
 export interface ServiceCatalogueItem {
   id: string; // e.g. "srv-101" or "rnt-101"
@@ -1296,7 +1338,10 @@ export interface ServiceCatalogueItem {
   originalPrice?: number; // e.g. for strike-through discount comparison
   // Rental specific fields
   rentalRate?: number; // Rental rate (e.g. ₹2,500)
-  rentalBillingUnit?: RentalBillingUnit; // 'PER_DAY', 'PER_EVENT', 'PER_WEEK'
+  rentalBillingUnit?: RentalBillingUnit; // 'PER_HOUR', 'PER_DAY', 'PER_EVENT', 'PER_WEEK', 'PER_MONTH', 'CUSTOM'
+  rentalDurationValue?: number; // e.g. 3, 4, 12
+  rentalDurationUnit?: RentalDurationUnit; // 'HOURS', 'DAYS', 'WEEKS', 'MONTHS'
+  rentalBillingLabel?: string; // e.g. '/ 3 days' or '/ 6 hours'
   securityDeposit?: number; // Refundable security deposit in ₹ (e.g. ₹5,000)
   availableStock?: number; // Total available quantity/stock (e.g. 1 or 5)
   termsAndCare?: string; // Care instructions and terms (e.g. "Includes necklace, earrings; ID required at pickup")
@@ -1325,6 +1370,8 @@ export interface RentalReservation {
   sku?: string;
   clientId?: string;
   projectId?: string;
+  taskId?: string;
+  delayReason?: string;
   customerName: string;
   customerPhone: string;
   customerEmail?: string;
@@ -1341,7 +1388,7 @@ export interface RentalReservation {
   refundedAmount?: number;
   paymentMethod?: string;
   settledAt?: string;
-  status: 'RESERVED' | 'PICKED_UP' | 'RETURNED' | 'CANCELLED';
+  status: 'PENDING_APPROVAL' | 'RESERVED' | 'PICKED_UP' | 'RETURNED' | 'CANCELLED';
   depositStatus: 'HELD' | 'REFUNDED' | 'PARTIAL_REFUNDED' | 'FORFEITED';
   notes?: string;
   createdAt: string;

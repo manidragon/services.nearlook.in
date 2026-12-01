@@ -6738,6 +6738,9 @@ const rawDataService = {
       originalPrice: data.originalPrice !== undefined ? Number(data.originalPrice) : undefined,
       rentalRate: data.rentalRate !== undefined ? Number(data.rentalRate) : (isRental ? Number(data.basePrice || 0) : undefined),
       rentalBillingUnit: data.rentalBillingUnit || 'PER_DAY',
+      rentalDurationValue: data.rentalDurationValue !== undefined ? Number(data.rentalDurationValue) : undefined,
+      rentalDurationUnit: data.rentalDurationUnit || undefined,
+      rentalBillingLabel: data.rentalBillingLabel || undefined,
       securityDeposit: data.securityDeposit !== undefined ? Number(data.securityDeposit) : 0,
       availableStock: data.availableStock !== undefined ? Number(data.availableStock) : 1,
       termsAndCare: data.termsAndCare || '',
@@ -6823,6 +6826,8 @@ const rawDataService = {
       sku: data.sku || '',
       clientId: data.clientId || '',
       projectId: data.projectId || '',
+      taskId: data.taskId || '',
+      delayReason: data.delayReason || '',
       customerName: data.customerName || 'Customer',
       customerPhone: data.customerPhone || '',
       customerEmail: data.customerEmail || '',
@@ -6846,6 +6851,23 @@ const rawDataService = {
       updatedAt: new Date().toISOString()
     };
     rentalReservationsList.unshift(newRes);
+    if (newRes.status === 'RESERVED' || newRes.status === 'PICKED_UP') {
+      try {
+        const t = DataService.addTask({
+          organizationId: newRes.organizationId,
+          title: `Rental Return Due: ${newRes.productTitle} (${newRes.customerName})`,
+          description: `Pickup: ${newRes.pickupDate} → Return Due: ${newRes.returnDate} (${newRes.daysCount} days). Phone: ${newRes.customerPhone}. Deposit Held: ₹${newRes.securityDeposit}. ${newRes.notes || ''}`,
+          dueDate: newRes.returnDate,
+          priority: 'HIGH',
+          status: 'TODO',
+          assignedToId: 'staff-1',
+          projectId: newRes.projectId || undefined
+        });
+        if (t?.id) {
+          newRes.taskId = t.id;
+        }
+      } catch {}
+    }
     persistStore();
     return newRes;
   },
@@ -6853,13 +6875,49 @@ const rawDataService = {
   updateRentalReservationStatus: (id: string, updates: Partial<RentalReservation>) => {
     const idx = rentalReservationsList.findIndex(r => r.id === id);
     if (idx !== -1) {
-      rentalReservationsList[idx] = {
-        ...rentalReservationsList[idx],
+      const prev = rentalReservationsList[idx];
+      const next: RentalReservation = {
+        ...prev,
         ...updates,
         updatedAt: new Date().toISOString()
       };
+      // Create Calendar Task if approved from PENDING_APPROVAL
+      if (prev.status === 'PENDING_APPROVAL' && next.status === 'RESERVED' && !next.taskId) {
+        try {
+          const t = DataService.addTask({
+            organizationId: next.organizationId,
+            title: `Rental Return Due: ${next.productTitle} (${next.customerName})`,
+            description: `Pickup: ${next.pickupDate} → Return Due: ${next.returnDate}. Phone: ${next.customerPhone}. Deposit Held: ₹${next.securityDeposit}.`,
+            dueDate: next.returnDate,
+            priority: 'HIGH',
+            status: 'TODO',
+            assignedToId: 'staff-1',
+            projectId: next.projectId || undefined
+          });
+          if (t?.id) next.taskId = t.id;
+        } catch {}
+      }
+      // Sync linked Calendar Task on Return or Delay Reason
+      if (next.taskId) {
+        try {
+          const taskUpdates: any = {};
+          if (next.status === 'RETURNED') {
+            taskUpdates.status = 'COMPLETED';
+            taskUpdates.completedAt = new Date().toISOString();
+          } else if (next.status === 'CANCELLED') {
+            taskUpdates.status = 'COMPLETED';
+          }
+          if (updates.delayReason || updates.notes !== undefined) {
+            taskUpdates.description = `Pickup: ${next.pickupDate} → Return: ${next.returnDate}. ${next.delayReason ? `Delay Reason: ${next.delayReason}. ` : ''}${next.notes || ''}`;
+          }
+          if (Object.keys(taskUpdates).length > 0) {
+            DataService.updateTask(next.taskId, taskUpdates);
+          }
+        } catch {}
+      }
+      rentalReservationsList[idx] = next;
       persistStore();
-      return rentalReservationsList[idx];
+      return next;
     }
     throw new Error(`Rental reservation ${id} not found`);
   }

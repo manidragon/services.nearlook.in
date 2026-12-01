@@ -49,7 +49,7 @@ import {
   GitBranch,
   RefreshCw
 } from 'lucide-react';
-import { Project, Client, ProjectMilestone, Invoice, PaymentReceipt, Task, Vendor } from '@/lib/types';
+import { Project, Client, ProjectMilestone, Invoice, PaymentReceipt, Task, Vendor, getRentalUnitDays, formatRentalUnitLabel } from '@/lib/types';
 import { useAuth } from '@/lib/AuthContext';
 
 const formatINR = (val?: number) => {
@@ -966,7 +966,7 @@ export default function ProjectsPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
         <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-sm text-slate-500 font-medium">Loading Software & IT Projects Directory...</p>
+        <p className="text-sm text-slate-500 font-medium">Please hold on...</p>
       </div>
     );
   }
@@ -2153,7 +2153,7 @@ export default function ProjectsPage() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Software & IT Projects
+              Client Projects & Service Bookings
             </h1>
             <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300">
               {activeOrganization?.category ? activeOrganization.category.replace(/_/g, ' ') : 'Enterprise'}
@@ -2196,7 +2196,7 @@ export default function ProjectsPage() {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search by code, project title, client, or tech stack..."
+            placeholder="Search by code, booking/project title, client, or specifications..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -2242,7 +2242,7 @@ export default function ProjectsPage() {
       {filtered.length === 0 ? (
         <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center text-slate-500">
           <Briefcase className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm font-semibold">No IT projects found</p>
+          <p className="text-sm font-semibold">No bookings or projects found</p>
           <p className="text-xs text-slate-400 mt-1">Try modifying your search or status filter.</p>
         </div>
       ) : viewMode === 'GRID' ? (
@@ -2793,12 +2793,15 @@ export default function ProjectsPage() {
                   if (!selectedRental) return null;
                   const rate = Number(selectedRental.rentalRate ?? selectedRental.basePrice ?? 0);
                   const deposit = Number(selectedRental.securityDeposit ?? 0);
+                  const unitDays = getRentalUnitDays(selectedRental);
+                  const unitLabel = formatRentalUnitLabel(selectedRental);
                   const pDate = formStartDate && /^\d{4}-\d{2}-\d{2}$/.test(formStartDate) ? formStartDate : new Date().toISOString().split('T')[0];
                   const rDate = formDueDate && /^\d{4}-\d{2}-\d{2}$/.test(formDueDate) ? formDueDate : pDate;
                   const daysCount = Math.max(1, Math.round((new Date(rDate).getTime() - new Date(pDate).getTime()) / (1000 * 60 * 60 * 24)));
                   const recalc = (newStart: string, newEnd: string) => {
                     const d = Math.max(1, Math.round((new Date(newEnd).getTime() - new Date(newStart).getTime()) / (1000 * 60 * 60 * 24)));
-                    setFormTotalValue(String(d * rate + deposit));
+                    const unitsCharged = Math.max(1, Math.ceil(d / unitDays));
+                    setFormTotalValue(String(unitsCharged * rate + deposit));
                     setFormAdvanceRequired(String(deposit));
                   };
                   return (
@@ -2806,7 +2809,7 @@ export default function ProjectsPage() {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-black text-purple-900">🏷️ Rental Dates & Deposit Booking ({daysCount} day{daysCount > 1 ? 's' : ''})</span>
                         <span className="text-[11px] font-bold text-purple-700">
-                          ₹{rate.toLocaleString('en-IN')}/day + ₹{deposit.toLocaleString('en-IN')} deposit
+                          ₹{rate.toLocaleString('en-IN')} {unitLabel} + ₹{deposit.toLocaleString('en-IN')} deposit
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-3">

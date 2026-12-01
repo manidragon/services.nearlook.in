@@ -766,7 +766,7 @@ export default function AccountsPage() {
         <div className="space-y-4">
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
             <p className="text-xs text-slate-600 font-medium">
-              Standardized Indian Accounting Heads with Statutory GST & TDS groupings for IT and Digital services.
+              Standardized Indian Accounting Heads with Statutory GST & TDS groupings for Service & Rental Businesses.
             </p>
             <span className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-xl">
               {coa.length} Active Ledgers

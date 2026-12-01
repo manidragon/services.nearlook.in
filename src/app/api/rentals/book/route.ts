@@ -20,6 +20,7 @@ export async function POST(request: Request) {
       rentalAmountOverride,
       securityDepositOverride,
       status,
+      source,
       skipLeadCreation,
       notes
     } = body;
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
       totalPayable,
       advancePaid: advPaid,
       balanceDue,
-      status: status || 'RESERVED',
+      status: status || (source === 'MARKETPLACE' ? 'PENDING_APPROVAL' : 'RESERVED'),
       depositStatus: 'HELD',
       notes: notes || ''
     });

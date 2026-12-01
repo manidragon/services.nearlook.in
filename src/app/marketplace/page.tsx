@@ -2889,6 +2889,7 @@ export default function ServicesMarketplacePage() {
                 customerEmail: rentalCustomerEmail.trim(),
                 pickupDate: rentalPickupDate,
                 returnDate: rentalReturnDate,
+                source: 'MARKETPLACE',
                 notes: rentalCustomerNotes.trim()
               })
             });
