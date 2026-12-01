@@ -783,7 +783,7 @@ export default function OfficePage() {
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="font-bold text-slate-800 text-xs">{st.role.replace(/_/g, ' ')}</span>
+                          <span className="font-bold text-slate-800 text-xs">{st.role === 'DEVELOPER' ? 'STAFF' : st.role.replace(/_/g, ' ')}</span>
                           <div className="text-[10px] text-slate-500 font-medium">{st.team.replace(/_/g, ' ')}</div>
                         </td>
                         <td className="py-3.5 px-4 text-right font-black text-slate-900">
@@ -1259,7 +1259,7 @@ export default function OfficePage() {
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Role & Department</span>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="text-xs font-bold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
-                      {viewingStaff.role ? viewingStaff.role.replace(/_/g, ' ') : 'STAFF'}
+                      {viewingStaff.role === 'DEVELOPER' ? 'STAFF' : viewingStaff.role ? viewingStaff.role.replace(/_/g, ' ') : 'STAFF'}
                     </span>
                     <span className="text-xs font-bold text-slate-600">
                       • {viewingStaff.team ? viewingStaff.team.replace(/_/g, ' ') : 'General'}
