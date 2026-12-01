@@ -6860,7 +6860,12 @@ const rawDataService = {
           dueDate: newRes.returnDate,
           priority: 'HIGH',
           status: 'TO_DO',
-          assignedToId: 'staff-1',
+          clientId: newRes.clientId || '',
+          subTasks: [],
+          serviceCategory: 'RENTAL',
+          estimatedHours: 1,
+          isRecurring: false,
+          recurringRule: 'NONE' as any,
           projectId: newRes.projectId || undefined
         }).then((t) => {
           if (t?.id) {
@@ -6893,7 +6898,12 @@ const rawDataService = {
             dueDate: next.returnDate,
             priority: 'HIGH',
             status: 'TO_DO',
-            assignedToId: 'staff-1',
+            clientId: next.clientId || '',
+            subTasks: [],
+            serviceCategory: 'RENTAL',
+            estimatedHours: 1,
+            isRecurring: false,
+            recurringRule: 'NONE' as any,
             projectId: next.projectId || undefined
           }).then((t) => {
             if (t?.id) {
