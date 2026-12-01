@@ -1251,6 +1251,40 @@ export default function ServicesPage() {
                             Mark Picked Up
                           </button>
                         )}
+                        {(res.status === 'RESERVED' || res.status === 'PICKED_UP') && balDue > 0 && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const input = window.prompt(`Enter balance amount collected from ${res.customerName} (Balance Due: ${currencySymbol}${balDue.toLocaleString()}):`, String(balDue));
+                              if (input === null) return;
+                              const collected = Math.max(0, Number(input) || 0);
+                              if (collected <= 0) return;
+                              const newAdvance = Number(res.advancePaid || 0) + collected;
+                              const newBal = Math.max(0, Number(res.totalPayable || 0) - newAdvance);
+                              const r = await fetch('/api/rentals', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  id: res.id,
+                                  advancePaid: newAdvance,
+                                  balanceDue: newBal,
+                                  collectAmount: collected,
+                                  paymentMethod: 'UPI / Cash'
+                                })
+                              });
+                              const d = await r.json();
+                              if (d.success) {
+                                await loadServices();
+                                setToastMsg(`✅ Collected ${currencySymbol}${collected.toLocaleString()} & recorded receipt!`);
+                                setTimeout(() => setToastMsg(null), 3500);
+                              }
+                            }}
+                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            <span>Collect Balance</span>
+                          </button>
+                        )}
                         {(res.status === 'RESERVED' || res.status === 'PICKED_UP') && (
                           <button
                             type="button"
@@ -1375,11 +1409,23 @@ export default function ServicesPage() {
                     </p>
 
                     {/* Stock & Availability Badges */}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                      <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded border border-emerald-200">
-                        <Check className="w-3 h-3 text-emerald-600" />
-                        <span>In Stock ({service.availableStock || 1} available)</span>
-                      </span>
+                    {(() => {
+                      const totalStock = Number(service.availableStock || 1);
+                      const outCount = rentalReservations.filter(r => r.productId === service.id && r.status === 'PICKED_UP').length;
+                      const remainingStock = Math.max(0, totalStock - outCount);
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                          {remainingStock > 0 ? (
+                            <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded border border-emerald-200">
+                              <Check className="w-3 h-3 text-emerald-600" />
+                              <span>In Stock ({remainingStock} of {totalStock} available)</span>
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 px-2 py-0.5 bg-rose-50 text-rose-700 font-bold rounded border border-rose-200">
+                              <AlertTriangle className="w-3 h-3 text-rose-600" />
+                              <span>Out on Rent (0 of {totalStock} available)</span>
+                            </span>
+                          )}
 
                       <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 font-bold rounded border border-purple-200">
                         <CalendarRange className="w-3 h-3" />
@@ -1391,7 +1437,9 @@ export default function ServicesPage() {
                           Marketplace Live
                         </span>
                       )}
-                    </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Care / Terms Instructions */}
                     {service.termsAndCare && (

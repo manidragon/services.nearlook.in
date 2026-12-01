@@ -28,7 +28,8 @@ export async function PUT(request: Request) {
       refundedAmount,
       paymentMethod,
       settledAt,
-      delayReason
+      delayReason,
+      collectAmount
     } = body;
     if (!id) {
       return NextResponse.json({ success: false, error: 'Reservation ID is required' }, { status: 400 });
@@ -45,6 +46,23 @@ export async function PUT(request: Request) {
       ...(paymentMethod !== undefined ? { paymentMethod } : {}),
       ...(settledAt !== undefined ? { settledAt } : {})
     });
+    if (collectAmount && Number(collectAmount) > 0 && updated) {
+      try {
+        DataService.addPaymentReceipt({
+          organizationId: updated.organizationId,
+          invoiceId: updated.id,
+          projectId: updated.projectId || updated.id,
+          clientId: updated.clientId || updated.id,
+          clientName: updated.customerName,
+          projectTitle: `Rental: ${updated.productTitle}`,
+          milestoneLabel: 'Rental Balance Collection',
+          amount: Number(collectAmount),
+          paymentMethod: paymentMethod || 'UPI / Cash',
+          paymentDate: new Date().toISOString().split('T')[0],
+          notes: `Rental ${updated.pickupDate} to ${updated.returnDate}`
+        } as any);
+      } catch {}
+    }
     return NextResponse.json({ success: true, data: updated });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
