@@ -6853,19 +6853,21 @@ const rawDataService = {
     rentalReservationsList.unshift(newRes);
     if (newRes.status === 'RESERVED' || newRes.status === 'PICKED_UP') {
       try {
-        const t = DataService.createTask({
+        DataService.createTask({
           organizationId: newRes.organizationId,
           title: `Rental Return Due: ${newRes.productTitle} (${newRes.customerName})`,
           description: `Pickup: ${newRes.pickupDate} → Return Due: ${newRes.returnDate} (${newRes.daysCount} days). Phone: ${newRes.customerPhone}. Deposit Held: ₹${newRes.securityDeposit}. ${newRes.notes || ''}`,
           dueDate: newRes.returnDate,
           priority: 'HIGH',
-          status: 'TODO',
+          status: 'TO_DO',
           assignedToId: 'staff-1',
           projectId: newRes.projectId || undefined
-        });
-        if (t?.id) {
-          newRes.taskId = t.id;
-        }
+        }).then((t) => {
+          if (t?.id) {
+            newRes.taskId = t.id;
+            persistStore();
+          }
+        }).catch(() => {});
       } catch {}
     }
     persistStore();
@@ -6884,17 +6886,21 @@ const rawDataService = {
       // Create Calendar Task if approved from PENDING_APPROVAL
       if (prev.status === 'PENDING_APPROVAL' && next.status === 'RESERVED' && !next.taskId) {
         try {
-          const t = DataService.createTask({
+          DataService.createTask({
             organizationId: next.organizationId,
             title: `Rental Return Due: ${next.productTitle} (${next.customerName})`,
             description: `Pickup: ${next.pickupDate} → Return Due: ${next.returnDate}. Phone: ${next.customerPhone}. Deposit Held: ₹${next.securityDeposit}.`,
             dueDate: next.returnDate,
             priority: 'HIGH',
-            status: 'TODO',
+            status: 'TO_DO',
             assignedToId: 'staff-1',
             projectId: next.projectId || undefined
-          });
-          if (t?.id) next.taskId = t.id;
+          }).then((t) => {
+            if (t?.id) {
+              next.taskId = t.id;
+              persistStore();
+            }
+          }).catch(() => {});
         } catch {}
       }
       // Sync linked Calendar Task on Return or Delay Reason
