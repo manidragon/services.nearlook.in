@@ -6853,7 +6853,7 @@ const rawDataService = {
     rentalReservationsList.unshift(newRes);
     if (newRes.status === 'RESERVED' || newRes.status === 'PICKED_UP') {
       try {
-        const t = DataService.addTask({
+        const t = DataService.createTask({
           organizationId: newRes.organizationId,
           title: `Rental Return Due: ${newRes.productTitle} (${newRes.customerName})`,
           description: `Pickup: ${newRes.pickupDate} → Return Due: ${newRes.returnDate} (${newRes.daysCount} days). Phone: ${newRes.customerPhone}. Deposit Held: ₹${newRes.securityDeposit}. ${newRes.notes || ''}`,
@@ -6884,7 +6884,7 @@ const rawDataService = {
       // Create Calendar Task if approved from PENDING_APPROVAL
       if (prev.status === 'PENDING_APPROVAL' && next.status === 'RESERVED' && !next.taskId) {
         try {
-          const t = DataService.addTask({
+          const t = DataService.createTask({
             organizationId: next.organizationId,
             title: `Rental Return Due: ${next.productTitle} (${next.customerName})`,
             description: `Pickup: ${next.pickupDate} → Return Due: ${next.returnDate}. Phone: ${next.customerPhone}. Deposit Held: ₹${next.securityDeposit}.`,

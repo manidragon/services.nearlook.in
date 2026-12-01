@@ -1369,7 +1369,7 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                         : (inv.paidAmount || 0);
                       const receiptsTotalForInv = receipts
                         .filter(r => r.invoiceId === inv.id || (inv.projectId && r.projectId === inv.projectId))
-                        .reduce((acc, r) => acc + Number(r.amountPaid || 0), 0);
+                        .reduce((acc, r: any) => acc + Number(r.amount ?? r.amountPaid ?? 0), 0);
                       const paid = Math.min(Math.max(computedPaidFromInst, receiptsTotalForInv), inv.totalAmount);
                       const balance = Math.max(0, inv.totalAmount - paid);
                       const isSettled = balance === 0 && paid > 0;
