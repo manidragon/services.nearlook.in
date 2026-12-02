@@ -46,7 +46,7 @@ export default function WorkflowCalendarPage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>('ALL');
 
   // Calendar Date Navigation
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 10, 1)); // Nov 2026
+  const [currentDate, setCurrentDate] = useState(() => new Date());
 
   // Selected Day Drawer / Modal
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
@@ -149,7 +149,7 @@ export default function WorkflowCalendarPage() {
   };
 
   const handleToday = () => {
-    setCurrentDate(new Date(2026, 10, 1));
+    setCurrentDate(new Date());
   };
 
   const handleProofFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -414,7 +414,8 @@ export default function WorkflowCalendarPage() {
             const dayApts = appointments.filter(a => a.date === dateStr);
             const dayRentalPickups = rentals.filter(r => r.status !== 'CANCELLED' && r.pickupDate === dateStr);
             const dayRentalReturns = rentals.filter(r => r.status !== 'CANCELLED' && r.returnDate === dateStr);
-            const isToday = dayNum === 18 && month === 10; // 18 Nov 2026
+            const now = new Date();
+            const isToday = dayNum === now.getDate() && month === now.getMonth() && year === now.getFullYear();
 
             return (
               <div
