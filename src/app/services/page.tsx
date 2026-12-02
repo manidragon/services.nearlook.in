@@ -972,8 +972,8 @@ export default function ServicesPage() {
               type="button"
               onClick={() => setTypeFilter('ALL')}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'ALL'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -983,8 +983,8 @@ export default function ServicesPage() {
               type="button"
               onClick={() => setTypeFilter('SERVICES')}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'SERVICES'
-                  ? 'bg-orange-500 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-orange-500 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -994,8 +994,8 @@ export default function ServicesPage() {
               type="button"
               onClick={() => setTypeFilter('RENTALS')}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'RENTALS'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+                ? 'bg-purple-600 text-white shadow-xs'
+                : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
                 }`}
             >
               <Package className="w-3.5 h-3.5" />
@@ -1005,8 +1005,8 @@ export default function ServicesPage() {
               type="button"
               onClick={() => setTypeFilter('BOOKINGS')}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${typeFilter === 'BOOKINGS'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
                 }`}
             >
               <CalendarRange className="w-3.5 h-3.5" />
@@ -1029,8 +1029,8 @@ export default function ServicesPage() {
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${selectedCategory === cat
-                    ? 'bg-orange-500 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-orange-500 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
               >
                 {cat === 'ALL' ? 'All Categories' : cat}
@@ -1096,8 +1096,8 @@ export default function ServicesPage() {
                   type="button"
                   onClick={() => setBookingStatusFilter(st)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${bookingStatusFilter === st
-                      ? st === 'OVERDUE' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? st === 'OVERDUE' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                 >
                   {st === 'ALL' ? 'All Bookings' : st === 'PICKED_UP' ? 'Out on Rent' : st === 'RESERVED' ? 'Reserved' : st === 'OVERDUE' ? 'Overdue' : 'Returned & Settled'}
@@ -1159,9 +1159,9 @@ export default function ServicesPage() {
                           </span>
                         )}
                         <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${res.status === 'RETURNED' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
-                            res.status === 'PICKED_UP' ? 'bg-amber-100 text-amber-800 border-amber-200' :
-                              res.status === 'CANCELLED' ? 'bg-slate-100 text-slate-500 border-slate-200' :
-                                'bg-indigo-100 text-indigo-800 border-indigo-200'
+                          res.status === 'PICKED_UP' ? 'bg-amber-100 text-amber-800 border-amber-200' :
+                            res.status === 'CANCELLED' ? 'bg-slate-100 text-slate-500 border-slate-200' :
+                              'bg-indigo-100 text-indigo-800 border-indigo-200'
                           }`}>
                           {res.status === 'PICKED_UP' ? 'OUT ON RENT' : res.status}
                         </span>
@@ -1427,16 +1427,16 @@ export default function ServicesPage() {
                             </span>
                           )}
 
-                      <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 font-bold rounded border border-purple-200">
-                        <CalendarRange className="w-3 h-3" />
-                        <span>{service.rentalBillingUnit === 'PER_WEEK' ? 'Weekly Hire' : service.rentalBillingUnit === 'PER_EVENT' ? 'Event Hire (3 Days)' : 'Daily Hire'}</span>
-                      </span>
+                          <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 font-bold rounded border border-purple-200">
+                            <CalendarRange className="w-3 h-3" />
+                            <span>{service.rentalBillingUnit === 'PER_WEEK' ? 'Weekly Hire' : service.rentalBillingUnit === 'PER_EVENT' ? 'Event Hire (3 Days)' : 'Daily Hire'}</span>
+                          </span>
 
-                      {service.featuredOnMarketplace && (
-                        <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded border border-blue-200">
-                          Marketplace Live
-                        </span>
-                      )}
+                          {service.featuredOnMarketplace && (
+                            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded border border-blue-200">
+                              Marketplace Live
+                            </span>
+                          )}
                         </div>
                       );
                     })()}
@@ -1600,8 +1600,8 @@ export default function ServicesPage() {
                   </div>
 
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${service.status === 'ACTIVE'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-slate-100 text-slate-500'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-slate-100 text-slate-500'
                     }`}>
                     {service.status}
                   </span>
@@ -1656,8 +1656,8 @@ export default function ServicesPage() {
                   type="button"
                   onClick={() => setModalTab('SUGGESTIONS')}
                   className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${modalTab === 'SUGGESTIONS'
-                      ? 'bg-white text-orange-600 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-orange-600 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -1667,8 +1667,8 @@ export default function ServicesPage() {
                   type="button"
                   onClick={() => setModalTab('CUSTOM')}
                   className={`py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${modalTab === 'CUSTOM'
-                      ? 'bg-white text-orange-600 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-orange-600 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -1691,8 +1691,8 @@ export default function ServicesPage() {
                     type="button"
                     onClick={() => setSuggestionSubcatFilter('ALL')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition cursor-pointer ${suggestionSubcatFilter === 'ALL'
-                        ? 'bg-orange-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                   >
                     All Sub-Categories
@@ -1703,8 +1703,8 @@ export default function ServicesPage() {
                       type="button"
                       onClick={() => setSuggestionSubcatFilter(sub.id)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition cursor-pointer ${suggestionSubcatFilter === sub.id
-                          ? 'bg-orange-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-orange-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                     >
                       {sub.icon || '📌'} {sub.name}
@@ -1726,8 +1726,8 @@ export default function ServicesPage() {
                         <div
                           key={s.id}
                           className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${isSelected
-                              ? 'bg-orange-50/80 border-orange-400 ring-1 ring-orange-400/30'
-                              : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100/60'
+                            ? 'bg-orange-50/80 border-orange-400 ring-1 ring-orange-400/30'
+                            : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100/60'
                             }`}
                         >
                           <div className="flex items-start gap-3 flex-1">
@@ -2523,6 +2523,76 @@ export default function ServicesPage() {
                   />
                 </div>
               </div>
+
+              {/* Mini Availability Calendar */}
+              {selectedBookingProduct && (() => {
+                const totalStock = Math.max(1, Number(selectedBookingProduct.availableStock || 1));
+                const activeForProduct = rentalReservations.filter(
+                  r => r.productId === selectedBookingProduct.id && (r.status === 'RESERVED' || r.status === 'PICKED_UP')
+                );
+                const refDate = bookingPickupDate ? new Date(bookingPickupDate) : new Date();
+                const calYear = refDate.getFullYear();
+                const calMonth = refDate.getMonth();
+                const daysInCalMonth = new Date(calYear, calMonth + 1, 0).getDate();
+                const monthLabel = refDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                const overlapCount = bookingPickupDate && bookingReturnDate
+                  ? activeForProduct.filter(r => r.pickupDate <= bookingReturnDate && r.returnDate >= bookingPickupDate).length
+                  : 0;
+                const isConflict = overlapCount >= totalStock;
+
+                return (
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-black text-slate-800">
+                        📅 Availability Calendar ({monthLabel}) • {totalStock} Unit{totalStock > 1 ? 's' : ''} Total
+                      </span>
+                      <div className="flex items-center gap-2 text-[10px] font-bold">
+                        <span className="flex items-center gap-1 text-emerald-700"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>Available</span>
+                        <span className="flex items-center gap-1 text-rose-700"><span className="w-2 h-2 rounded-full bg-rose-500"></span>Booked</span>
+                        <span className="flex items-center gap-1 text-indigo-700"><span className="w-2 h-2 rounded-full bg-indigo-600"></span>Selected</span>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 text-center">
+                      {Array.from({ length: daysInCalMonth }).map((_, idx) => {
+                        const dNum = idx + 1;
+                        const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+                        const bookedOnDay = activeForProduct.filter(r => r.pickupDate <= dStr && r.returnDate >= dStr).length;
+                        const fullOnDay = bookedOnDay >= totalStock;
+                        const inSelected = bookingPickupDate && bookingReturnDate && dStr >= bookingPickupDate && dStr <= bookingReturnDate;
+                        return (
+                          <button
+                            key={dStr}
+                            type="button"
+                            disabled={fullOnDay}
+                            onClick={() => {
+                              setBookingPickupDate(dStr);
+                              const nextRet = new Date(dStr);
+                              nextRet.setDate(nextRet.getDate() + (bookingCalc.unitDays || 3));
+                              setBookingReturnDate(nextRet.toISOString().split('T')[0]);
+                            }}
+                            className={`py-1 rounded-lg text-[10px] font-bold transition ${
+                              fullOnDay
+                                ? 'bg-rose-100 text-rose-700 border border-rose-200 cursor-not-allowed line-through'
+                                : inSelected
+                                  ? 'bg-indigo-600 text-white shadow-xs cursor-pointer'
+                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
+                            }`}
+                            title={fullOnDay ? `Booked (${bookedOnDay}/${totalStock})` : `Available — click to pick ${dStr}`}
+                          >
+                            {dNum}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {isConflict && (
+                      <div className="p-2 bg-rose-100 border border-rose-300 rounded-xl text-[11px] font-bold text-rose-800 flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>Selected dates overlap with an existing booking ({activeForProduct.map(r => `${r.pickupDate} → ${r.returnDate}`).join(', ')}). Please pick available green dates.</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

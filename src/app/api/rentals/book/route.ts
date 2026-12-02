@@ -43,6 +43,26 @@ export async function POST(request: Request) {
 
     const targetOrgId = organizationId || product.organizationId || getRequestOrgId(request);
 
+    // Check date-wise stock availability against active reservations
+    const totalStock = Math.max(1, Number(product.availableStock || 1));
+    const existingReservations = DataService.getRentalReservations(targetOrgId);
+    const overlapping = existingReservations.filter((r: any) =>
+      r.productId === product.id &&
+      (r.status === 'RESERVED' || r.status === 'PICKED_UP') &&
+      r.pickupDate <= returnDate &&
+      r.returnDate >= pickupDate
+    );
+    if (overlapping.length >= totalStock) {
+      const conflictDates = overlapping.map((r: any) => `${r.pickupDate} to ${r.returnDate}`).join(', ');
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Fully booked on selected dates (${conflictDates}). All ${totalStock} unit(s) are already reserved or out on rent.`
+        },
+        { status: 400 }
+      );
+    }
+
     // Calculate days count
     const pDate = new Date(pickupDate);
     const rDate = new Date(returnDate);
