@@ -951,15 +951,18 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
   // Aggregate Metrics - Strictly derived from active client master invoices for 100% mathematical integrity
   const totalContractValue = invoices.reduce((s, i) => s + (i.totalAmount || 0), 0);
   const totalPaidAmount = invoices.reduce((s, i) => {
+    const receiptsForInv = receipts
+      .filter((r: any) => r.invoiceId === i.id || (i.projectId && r.projectId === i.projectId))
+      .reduce((acc, r: any) => acc + Number(r.amount ?? r.amountPaid ?? 0), 0);
+    let instPaid = Number(i.paidAmount || 0);
     if (i.installments && i.installments.length > 0) {
-      const p = i.installments.reduce((sum, inst) => {
+      instPaid = i.installments.reduce((sum, inst) => {
         if (inst.status === 'PAID') return sum + Number(inst.paidAmount || inst.amount || 0);
         if (inst.status === 'PARTIALLY_PAID') return sum + Number(inst.paidAmount || 0);
         return sum;
       }, 0);
-      return s + Math.min(p, i.totalAmount || 0);
     }
-    return s + Math.min(i.paidAmount || 0, i.totalAmount || 0);
+    return s + Math.min(Math.max(instPaid, receiptsForInv), i.totalAmount || 0);
   }, 0);
   const totalBalanceDue = Math.max(0, totalContractValue - totalPaidAmount);
 
