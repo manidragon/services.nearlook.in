@@ -73,10 +73,10 @@ function QuotationContent() {
   const [lineItems, setLineItems] = useState<QuotationLineItem[]>([
     {
       id: 'item-1',
-      description: 'Web Application Architecture & Responsive Frontend Development',
+      description: '',
       quantity: 1,
-      unitPrice: Number(searchParams.get('dealValue')) || 150000,
-      amount: Number(searchParams.get('dealValue')) || 150000
+      unitPrice: Number(searchParams.get('dealValue')) || 0,
+      amount: Number(searchParams.get('dealValue')) || 0
     }
   ]);
 

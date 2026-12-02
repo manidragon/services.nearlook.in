@@ -35,6 +35,7 @@ export default function WorkflowCalendarPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [rentals, setRentals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState<string | null>(null);
 
@@ -86,10 +87,11 @@ export default function WorkflowCalendarPage() {
       const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
       const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
 
-      const [tasksRes, projectsRes, aptsRes] = await Promise.all([
+      const [tasksRes, projectsRes, aptsRes, rentalsRes] = await Promise.all([
         fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()),
         fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()),
-        fetch(`/api/calendar${query}`, { headers: reqHeaders }).then(r => r.json())
+        fetch(`/api/calendar${query}`, { headers: reqHeaders }).then(r => r.json()),
+        fetch(`/api/rentals${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false }))
       ]);
 
       if (tasksRes.success) {
@@ -100,6 +102,9 @@ export default function WorkflowCalendarPage() {
       }
       if (aptsRes.success) {
         setAppointments(aptsRes.data || []);
+      }
+      if (rentalsRes?.success) {
+        setRentals(rentalsRes.data || []);
       }
     } catch (e) {
       console.error(e);
@@ -407,6 +412,8 @@ export default function WorkflowCalendarPage() {
             const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
             const dayTasks = filteredTasks.filter(t => t.dueDate === dateStr);
             const dayApts = appointments.filter(a => a.date === dateStr);
+            const dayRentalPickups = rentals.filter(r => r.status !== 'CANCELLED' && r.pickupDate === dateStr);
+            const dayRentalReturns = rentals.filter(r => r.status !== 'CANCELLED' && r.returnDate === dateStr);
             const isToday = dayNum === 18 && month === 10; // 18 Nov 2026
 
             return (
@@ -430,8 +437,30 @@ export default function WorkflowCalendarPage() {
                   )}
                 </div>
 
-                {/* Day Tasks & Appointments Badges */}
+                {/* Day Tasks, Appointments & Rental Badges */}
                 <div className="space-y-1 my-1 overflow-hidden">
+                  {dayRentalPickups.slice(0, 2).map((r) => (
+                    <div
+                      key={`rp-${r.id}`}
+                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200 truncate"
+                      title={`Rental Pickup: ${r.productTitle} (${r.customerName})`}
+                    >
+                      📦 Pickup: {r.productTitle} ({r.customerName})
+                    </div>
+                  ))}
+                  {dayRentalReturns.slice(0, 2).map((r) => (
+                    <div
+                      key={`rr-${r.id}`}
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border truncate ${
+                        r.status === 'RETURNED'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-rose-100 text-rose-900 border-rose-200'
+                      }`}
+                      title={`Rental Return Due: ${r.productTitle} (${r.customerName})`}
+                    >
+                      🔄 Return: {r.productTitle} ({r.customerName})
+                    </div>
+                  ))}
                   {dayApts.slice(0, 1).map((a) => (
                     <div
                       key={a.id}
