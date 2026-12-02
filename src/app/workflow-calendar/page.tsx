@@ -115,7 +115,7 @@ export default function WorkflowCalendarPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [activeOrganization?.id]);
 
   const showToast = (msg: string) => {
     setNotification(msg);
