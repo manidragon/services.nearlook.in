@@ -132,6 +132,7 @@ export default function ServicesPage() {
   const [rentalGalleryImages, setRentalGalleryImages] = useState<string[]>([]);
   const [rentalCoverImage, setRentalCoverImage] = useState<string>('');
   const [rentalNewImageUrl, setRentalNewImageUrl] = useState('');
+  const [cardSlideIndex, setCardSlideIndex] = useState<Record<string, number>>({});
 
   const currencySymbol = activeOrganization?.currencySymbol || '₹';
   const currencyCode = activeOrganization?.currency || 'INR';
@@ -1341,27 +1342,65 @@ export default function ServicesPage() {
                     <span>Rental Product</span>
                   </div>
 
-                  {/* Cover Image & Gallery Count Banner */}
-                  {(service.coverImage || service.imageUrl) ? (
-                    <div className="relative h-44 -mx-5 -mt-5 mb-1 rounded-t-2xl overflow-hidden bg-purple-50">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={service.coverImage || service.imageUrl}
-                        alt={service.name}
-                        className="w-full h-full object-cover"
-                      />
-                      {service.galleryImages && service.galleryImages.length > 1 && (
-                        <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow">
-                          <ImageIcon className="w-3 h-3 text-purple-300" />
-                          {service.galleryImages.length} Photos
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="h-28 -mx-5 -mt-5 mb-1 rounded-t-2xl bg-gradient-to-br from-purple-50 to-indigo-100 flex items-center justify-center text-purple-400">
-                      <Package className="w-10 h-10" />
-                    </div>
-                  )}
+                  {/* Cover Image & Sliding Gallery */}
+                  {(() => {
+                    const imgs = service.galleryImages && service.galleryImages.length > 0
+                      ? service.galleryImages
+                      : (service.coverImage || service.imageUrl ? [service.coverImage || service.imageUrl!] : []);
+                    const currentIdx = Math.min(cardSlideIndex[service.id] || 0, Math.max(0, imgs.length - 1));
+                    if (imgs.length === 0) {
+                      return (
+                        <div className="h-28 -mx-5 -mt-5 mb-1 rounded-t-2xl bg-gradient-to-br from-purple-50 to-indigo-100 flex items-center justify-center text-purple-400">
+                          <Package className="w-10 h-10" />
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="relative h-44 -mx-5 -mt-5 mb-1 rounded-t-2xl overflow-hidden bg-purple-50 group">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={imgs[currentIdx]}
+                          alt={service.name}
+                          className="w-full h-full object-cover transition-all duration-300"
+                        />
+                        {imgs.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCardSlideIndex(prev => ({ ...prev, [service.id]: (currentIdx - 1 + imgs.length) % imgs.length }));
+                              }}
+                              className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white font-black text-sm flex items-center justify-center opacity-80 group-hover:opacity-100 transition cursor-pointer"
+                              title="Previous photo"
+                            >
+                              ‹
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCardSlideIndex(prev => ({ ...prev, [service.id]: (currentIdx + 1) % imgs.length }));
+                              }}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white font-black text-sm flex items-center justify-center opacity-80 group-hover:opacity-100 transition cursor-pointer"
+                              title="Next photo"
+                            >
+                              ›
+                            </button>
+                            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-black/50 px-2 py-0.5 rounded-full">
+                              {imgs.map((_, i) => (
+                                <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === currentIdx ? 'bg-white' : 'bg-white/40'}`} />
+                              ))}
+                            </div>
+                            <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow">
+                              <ImageIcon className="w-3 h-3 text-purple-300" />
+                              {currentIdx + 1}/{imgs.length}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -2198,20 +2237,48 @@ export default function ServicesPage() {
                   </span>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <label className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer transition shrink-0 flex items-center gap-1.5 text-xs">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Upload Photos</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        files.forEach((file) => {
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              const dataUrl = reader.result;
+                              setRentalGalleryImages((prev) => {
+                                const updated = [...prev, dataUrl];
+                                if (updated.length === 1) setRentalCoverImage(dataUrl);
+                                return updated;
+                              });
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        });
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
                   <input
                     type="url"
                     value={rentalNewImageUrl}
                     onChange={(e) => setRentalNewImageUrl(e.target.value)}
-                    placeholder="Paste image URL (https://... or unsplash/cloudinary/direct link)"
-                    className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    placeholder="Or paste image URL (https://...)"
+                    className="flex-1 min-w-[180px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                   <button
                     type="button"
                     onClick={handleAddRentalImage}
                     className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold cursor-pointer transition shrink-0"
                   >
-                    + Add Photo
+                    + Add URL
                   </button>
                 </div>
 
