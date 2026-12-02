@@ -48,19 +48,34 @@ export async function PUT(request: Request) {
     });
     if (collectAmount && Number(collectAmount) > 0 && updated) {
       try {
-        DataService.addPaymentReceipt({
+        const allClients = DataService.getClients(updated.organizationId);
+        let matchedClient: any = allClients.find(
+          (c: any) => (updated.clientId && c.id === updated.clientId) || (c.businessName && c.businessName.toLowerCase() === updated.customerName.toLowerCase())
+        );
+        if (!matchedClient) {
+          matchedClient = DataService.addClient({
+            organizationId: updated.organizationId,
+            businessName: updated.customerName,
+            contactName: updated.customerName,
+            whatsappNumber: updated.customerPhone || '9999999999',
+            email: updated.customerEmail || `${updated.customerName.toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
+            clientType: 'ONE_TIME_PROJECT',
+            status: 'ACTIVE',
+            monthlyRetainerAmount: 0,
+            billingCycleDay: 1
+          });
+        }
+        await DataService.recordClientPayment({
           organizationId: updated.organizationId,
           invoiceId: updated.id,
           projectId: updated.projectId || updated.id,
-          clientId: updated.clientId || updated.id,
-          clientName: updated.customerName,
-          projectTitle: `Rental: ${updated.productTitle}`,
+          clientId: matchedClient.id,
           milestoneLabel: 'Rental Balance Collection',
           amount: Number(collectAmount),
           paymentMethod: paymentMethod || 'UPI / Cash',
           paymentDate: new Date().toISOString().split('T')[0],
           notes: `Rental ${updated.pickupDate} to ${updated.returnDate}`
-        } as any);
+        });
       } catch {}
     }
     return NextResponse.json({ success: true, data: updated });

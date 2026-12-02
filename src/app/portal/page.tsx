@@ -64,6 +64,10 @@ export default function StaffPortalPage() {
     fileSize: '1.5 MB'
   });
 
+  const [attendanceMonth, setAttendanceMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [monthlyMarks, setMonthlyMarks] = useState<Record<string, Record<string, 'P' | 'HD' | 'PL' | 'A' | 'H'>>>({});
+  const [monthlyIncentives, setMonthlyIncentives] = useState<Record<string, number>>({});
+
   // Task Completion & WhatsApp Share Modal State
   const [completionModal, setCompletionModal] = useState<{
     task: Task;
@@ -543,41 +547,11 @@ export default function StaffPortalPage() {
             </select>
           </div>
 
-          {/* Dynamic Clock-In / Clock-Out Widget */}
-          {!todayAttendance ? (
-            <button
-              onClick={handleClockIn}
-              className="flex items-center space-x-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-md transition"
-            >
-              <Clock className="w-4 h-4" />
-              <span>Clock In Today</span>
-            </button>
-          ) : todayAttendance.clockInTime && !todayAttendance.clockOutTime ? (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-950/80 border border-emerald-500/50 rounded-xl text-emerald-400 text-xs font-mono font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                <span>ON SHIFT: {formatElapsed(liveShiftSeconds)}</span>
-                <span className="text-[10px] text-emerald-500/80 font-normal">({todayAttendance.clockInTime})</span>
-              </div>
-              <button
-                onClick={handleClockOut}
-                className="flex items-center space-x-1.5 px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs rounded-xl shadow-md transition cursor-pointer"
-              >
-                <Square className="w-3.5 h-3.5 fill-current" />
-                <span>Clock Out</span>
-              </button>
-            </div>
-          ) : todayAttendance.clockOutTime ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-950/80 border border-blue-500/50 rounded-xl text-blue-400 text-xs font-mono font-bold">
-              <CheckCircle2 className="w-4 h-4 text-blue-400" />
-              <span>Shift Ended ({todayAttendance.clockInTime || '—'} - {todayAttendance.clockOutTime})</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-300 text-xs font-bold">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>{todayAttendance.status.replace(/_/g, ' ')}</span>
-            </div>
-          )}
+          {/* Admin Attendance Register badge (Clock-In removed) */}
+          <div className="flex items-center space-x-2 text-[11px] font-bold text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
+            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+            <span>Admin Attendance Register</span>
+          </div>
         </div>
       </div>
 
@@ -855,26 +829,166 @@ export default function StaffPortalPage() {
             </div>
           </div>
 
-          {/* Attendance History Table */}
+          {/* Owner / Admin Monthly Attendance & Leave Register (All Real Staff) */}
+          {(() => {
+            const [yrStr, moStr] = attendanceMonth.split('-');
+            const yr = Number(yrStr) || new Date().getFullYear();
+            const mo = (Number(moStr) || (new Date().getMonth() + 1)) - 1;
+            const daysInMo = new Date(yr, mo + 1, 0).getDate();
+            const cycleOrder: Array<'P' | 'HD' | 'PL' | 'A' | 'H' | ''> = ['P', 'HD', 'PL', 'A', 'H', ''];
+            const badgeStyle: Record<string, string> = {
+              P: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+              HD: 'bg-amber-100 text-amber-800 border-amber-300',
+              PL: 'bg-blue-100 text-blue-800 border-blue-300',
+              A: 'bg-rose-100 text-rose-800 border-rose-300',
+              H: 'bg-purple-100 text-purple-800 border-purple-300'
+            };
+
+            return (
+              <div className="space-y-3">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-amber-600" />
+                      <span>Monthly Attendance, Leave Deduction & Performance Incentives</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Mark daily attendance for all staff (P → HD → PL → A → H). Enter end-of-month incentives separately.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-600">Month:</span>
+                    <input
+                      type="month"
+                      value={attendanceMonth}
+                      onChange={(e) => setAttendanceMonth(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                  <span className="text-slate-500 mr-1">Click any date cell to update:</span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">P - Present (8h)</span>
+                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">HD - Half Day (4h)</span>
+                  <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200">PL - Paid Leave (0 deduction)</span>
+                  <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">A - Absent (LOP)</span>
+                  <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">H - Holiday / Sunday</span>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                        <th className="py-3 px-3 sticky left-0 bg-slate-900 z-10 min-w-[140px]">Staff Member</th>
+                        <th className="py-3 px-2 text-right whitespace-nowrap">Fixed CTC</th>
+                        {Array.from({ length: daysInMo }).map((_, i) => (
+                          <th key={i} className="py-2 px-1.5 text-center min-w-[28px]">{i + 1}</th>
+                        ))}
+                        <th className="py-3 px-2 text-center">Present</th>
+                        <th className="py-3 px-2 text-center">Absent</th>
+                        <th className="py-3 px-2 text-right whitespace-nowrap">Leave Deduction</th>
+                        <th className="py-3 px-2 text-right whitespace-nowrap">Payable Salary</th>
+                        <th className="py-3 px-2 text-right whitespace-nowrap">Incentive (₹)</th>
+                        <th className="py-3 px-3 text-right whitespace-nowrap bg-amber-500 text-slate-950 font-black">Total for Month</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {allProfiles
+                        .filter(p => !activeOrganization || (p.organizationId || 'org-nearlook-01') === activeOrganization.id)
+                        .map((st) => {
+                        const stMap = monthlyMarks[st.id] || {};
+                        let presentDays = 0;
+                        let lopDays = 0;
+                        for (let d = 1; d <= daysInMo; d++) {
+                          const key = `${attendanceMonth}-${String(d).padStart(2, '0')}`;
+                          const mark = stMap[key];
+                          if (mark === 'P' || mark === 'PL' || mark === 'H') presentDays += 1;
+                          else if (mark === 'HD') {
+                            presentDays += 0.5;
+                            lopDays += 0.5;
+                          } else if (mark === 'A') {
+                            lopDays += 1;
+                          }
+                        }
+                        const baseSal = Number((st as any).baseMonthlySalary || st.monthlySalary || 0);
+                        const workDays = Number((st as any).workingDaysPerMonth || 26);
+                        const deduction = Math.round((baseSal / Math.max(1, workDays)) * lopDays);
+                        const payableSalary = Math.max(0, baseSal - deduction);
+                        const incentive = Number(monthlyIncentives[st.id] || 0);
+                        const totalForMonth = payableSalary + incentive;
+
+                        return (
+                          <tr key={st.id} className="hover:bg-slate-50">
+                            <td className="py-2.5 px-3 sticky left-0 bg-white z-10 border-r border-slate-100">
+                              <div className="font-bold text-slate-900">{st.name}</div>
+                              <div className="text-[10px] text-slate-400 font-mono">{st.role === 'DEVELOPER' ? 'STAFF' : st.role}</div>
+                            </td>
+                            <td className="py-2.5 px-2 text-right font-mono font-bold text-slate-700 whitespace-nowrap">
+                              ₹{baseSal.toLocaleString('en-IN')}
+                            </td>
+                            {Array.from({ length: daysInMo }).map((_, i) => {
+                              const d = i + 1;
+                              const key = `${attendanceMonth}-${String(d).padStart(2, '0')}`;
+                              const mark = stMap[key] || '';
+                              return (
+                                <td key={key} className="py-1.5 px-0.5 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextIdx = (cycleOrder.indexOf(mark as any) + 1) % cycleOrder.length;
+                                      const nextMark = cycleOrder[nextIdx];
+                                      setMonthlyMarks(prev => {
+                                        const cur = { ...(prev[st.id] || {}) };
+                                        if (!nextMark) delete cur[key];
+                                        else cur[key] = nextMark as any;
+                                        return { ...prev, [st.id]: cur };
+                                      });
+                                    }}
+                                    className={`w-6 h-6 rounded text-[10px] font-black border transition cursor-pointer ${
+                                      mark ? badgeStyle[mark] : 'bg-slate-50 text-slate-300 border-slate-200 hover:border-slate-400'
+                                    }`}
+                                  >
+                                    {mark || '—'}
+                                  </button>
+                                </td>
+                              );
+                            })}
+                            <td className="py-2.5 px-2 text-center font-bold text-emerald-700">{presentDays}d</td>
+                            <td className="py-2.5 px-2 text-center font-bold text-rose-600">{lopDays}d</td>
+                            <td className="py-2.5 px-2 text-right font-mono font-bold text-rose-600 whitespace-nowrap">
+                              -₹{deduction.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                              ₹{payableSalary.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-2.5 px-2 text-right">
+                              <input
+                                type="number"
+                                min={0}
+                                value={incentive || ''}
+                                placeholder="0"
+                                onChange={(e) => setMonthlyIncentives(prev => ({ ...prev, [st.id]: Math.max(0, Number(e.target.value) || 0) }))}
+                                className="w-20 px-2 py-1 bg-amber-50 border border-amber-200 rounded-lg text-right font-mono font-bold text-slate-900 text-xs"
+                              />
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700 bg-amber-50/40 whitespace-nowrap">
+                              ₹{totalForMonth.toLocaleString('en-IN')}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Attendance History Table (No Check In for Today button) */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 className="font-black text-sm text-slate-900">Attendance Log History</h3>
-              {!todayAttendance ? (
-                <button
-                  onClick={handleClockIn}
-                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-sm transition"
-                >
-                  + Check In for Today
-                </button>
-              ) : todayAttendance.clockInTime && !todayAttendance.clockOutTime ? (
-                <button
-                  onClick={handleClockOut}
-                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1 cursor-pointer"
-                >
-                  <Square className="w-3 h-3 fill-current" />
-                  Clock Out (End Shift)
-                </button>
-              ) : null}
             </div>
 
             {attendance.length === 0 ? (

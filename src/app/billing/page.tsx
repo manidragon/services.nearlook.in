@@ -1541,9 +1541,8 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                                       });
                                       const d = await res.json();
                                       if (d.success) {
-                                        await loadData();
-                                        setToastMsg(`✅ Collected ${formatINR(amt)} & generated receipt!`);
-                                        setTimeout(() => setToastMsg(null), 3500);
+                                        await loadBillingData(false);
+                                        showNotification(`✅ Collected ${formatINR(amt)} & generated receipt!`, 'success');
                                       } else {
                                         alert(d.error || 'Failed to record payment');
                                       }

@@ -111,14 +111,29 @@ export async function POST(request: Request) {
 
     // 2. Automatically create Master Invoice (Rental Amount ONLY, excluding refundable deposit) & Receipt if paid
     try {
-      const inv = DataService.addInvoice({
+      const allClients = DataService.getClients(targetOrgId);
+      let matchedClient: any = allClients.find(
+        (c: any) => (clientId && c.id === clientId) || (c.businessName && c.businessName.toLowerCase() === customerName.trim().toLowerCase())
+      );
+      if (!matchedClient) {
+        matchedClient = DataService.addClient({
+          organizationId: targetOrgId,
+          businessName: customerName.trim(),
+          contactName: customerName.trim(),
+          whatsappNumber: customerPhone.trim() || '9999999999',
+          email: (customerEmail || '').trim() || `${customerName.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
+          clientType: 'ONE_TIME_PROJECT',
+          status: 'ACTIVE',
+          monthlyRetainerAmount: 0,
+          billingCycleDay: 1
+        });
+      }
+      const inv = DataService.createInvoice({
         organizationId: targetOrgId,
         projectId: projectId || reservation.id,
-        clientId: clientId || reservation.id,
-        clientName: customerName.trim(),
-        clientPhone: customerPhone.trim(),
+        clientId: matchedClient.id,
         projectTitle: `Rental: ${product.name} (${pickupDate} → ${returnDate})`,
-        type: 'RENTAL_BOOKING' as any,
+        type: 'MILESTONE_WEB_DEV',
         totalAmount: rentalAmount,
         paidAmount: Math.min(advPaid, rentalAmount),
         gstType: 'NO_GST',
@@ -137,19 +152,17 @@ export async function POST(request: Request) {
       } as any);
 
       if (advPaid > 0) {
-        DataService.addPaymentReceipt({
+        await DataService.recordClientPayment({
           organizationId: targetOrgId,
           invoiceId: inv?.id || reservation.id,
           projectId: projectId || reservation.id,
-          clientId: clientId || reservation.id,
-          clientName: customerName.trim(),
-          projectTitle: `Rental: ${product.name}`,
+          clientId: matchedClient.id,
           milestoneLabel: securityDeposit > 0 && advPaid <= securityDeposit ? 'Refundable Security Deposit' : 'Rental Advance / Deposit',
           amount: advPaid,
           paymentMethod: 'UPI / Cash',
           paymentDate: new Date().toISOString().split('T')[0],
           notes: `Rental ${pickupDate} to ${returnDate} (Deposit: ₹${securityDeposit})`
-        } as any);
+        });
       }
     } catch (invErr) {
       console.warn('Could not auto-create rental invoice/receipt:', invErr);
