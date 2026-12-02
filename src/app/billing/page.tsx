@@ -1506,6 +1506,56 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                           </td>
                           <td className="py-3.5 px-4 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                              {/* Collect Payment button for any invoice with Balance Due */}
+                              {balance > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const amtStr = window.prompt(
+                                      `Collect payment for ${inv.invoiceNumber} (${inv.clientName}).\nBalance Due: ${formatINR(balance)}\nEnter amount collected (₹):`,
+                                      String(balance)
+                                    );
+                                    if (amtStr === null) return;
+                                    const amt = Math.max(0, Number(amtStr) || 0);
+                                    if (amt <= 0) return;
+                                    try {
+                                      const res = await fetch('/api/receipts', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                          organizationId: activeOrganization?.id,
+                                          invoiceId: inv.id,
+                                          projectId: inv.projectId,
+                                          clientId: inv.clientId,
+                                          clientName: inv.clientName,
+                                          projectTitle: inv.projectTitle || inv.invoiceNumber,
+                                          milestoneLabel: amt >= balance ? 'Final Balance Settlement' : 'Split Payment Installment',
+                                          amount: amt,
+                                          paymentMethod: 'UPI / Bank Transfer',
+                                          paymentDate: new Date().toISOString().split('T')[0],
+                                          notes: `Collected against ${inv.invoiceNumber}`
+                                        })
+                                      });
+                                      const d = await res.json();
+                                      if (d.success) {
+                                        await loadData();
+                                        setToastMsg(`✅ Collected ${formatINR(amt)} & generated receipt!`);
+                                        setTimeout(() => setToastMsg(null), 3500);
+                                      } else {
+                                        alert(d.error || 'Failed to record payment');
+                                      }
+                                    } catch (err: any) {
+                                      alert('Error recording payment: ' + (err.message || 'Network error'));
+                                    }
+                                  }}
+                                  className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-[10px] flex items-center gap-1 shadow-sm cursor-pointer"
+                                  title="Collect partial or full balance payment and generate receipt"
+                                >
+                                  <DollarSign className="w-3 h-3" />
+                                  Collect Payment
+                                </button>
+                              )}
+
                               {/* Requirement 4: Paid in Full Invoice Generation & Sharing */}
                               {(balance === 0 || inv.status === 'PAID' || inv.status === 'CLOSED') ? (
                                 <button
@@ -2950,31 +3000,50 @@ Accounts Desk: +91 98765 43208 • ${activeOrganization?.name || 'Customer Opera
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Contract Scope</span>
-                    <strong className="text-slate-900 text-sm block mt-0.5">{paidInFullModalInvoice.projectTitle || 'Software Development Deliverables'}</strong>
-                    <span className="text-slate-500 block text-[11px]">Domain: {paidInFullModalInvoice.type ? paidInFullModalInvoice.type.replace(/_/g, ' ') : 'Professional Services'}</span>
+                    <strong className="text-slate-900 text-sm block mt-0.5">{paidInFullModalInvoice.projectTitle || 'Service Deliverables'}</strong>
+                    <span className="text-slate-500 block text-[11px]">Category: {paidInFullModalInvoice.type && paidInFullModalInvoice.type !== 'MILESTONE_WEB_DEV' ? paidInFullModalInvoice.type.replace(/_/g, ' ') : 'Service Booking'}</span>
                     <span className="text-slate-500 block text-[11px]">Commercial Terms: Verified Full Settlement</span>
                   </div>
                 </div>
 
                 {/* Milestone Settlements Cleared Ledger */}
                 <div>
-                  <span className="text-xs font-bold text-slate-800 uppercase block mb-2">Milestone Payments Cleared</span>
+                  <span className="text-xs font-bold text-slate-800 uppercase block mb-2">Payments Cleared</span>
                   <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 text-xs">
-                    {(paidInFullModalInvoice.installments && paidInFullModalInvoice.installments.length > 0
-                      ? paidInFullModalInvoice.installments
-                      : [{ id: 'inst-1', label: '100% Contract Clearance', amount: paidInFullModalInvoice.totalAmount, paidAmount: paidInFullModalInvoice.totalAmount, status: 'PAID', dueDate: paidInFullModalInvoice.dueDate, paidDate: '2026-11-20', paymentMethod: 'Bank Transfer / NEFT' }]
-                    ).map((inst, idx) => (
-                      <div key={idx} className="p-3 flex items-center justify-between bg-slate-50/50">
-                        <div>
-                          <span className="font-bold text-slate-900 block">{inst.label}</span>
-                          <span className="text-[10px] text-slate-500">Credited: {inst.paidDate || inst.dueDate} • Mode: {inst.paymentMethod || 'Bank Transfer'}</span>
+                    {(() => {
+                      const linkedReceipts = receipts.filter(
+                        (r: any) => r.invoiceId === paidInFullModalInvoice.id || (paidInFullModalInvoice.projectId && r.projectId === paidInFullModalInvoice.projectId)
+                      );
+                      if (linkedReceipts.length > 0) {
+                        return linkedReceipts.map((r: any, idx: number) => (
+                          <div key={r.id || idx} className="p-3 flex items-center justify-between bg-slate-50/50">
+                            <div>
+                              <span className="font-bold text-slate-900 block">{r.milestoneLabel || 'Payment Received'} ({r.receiptNumber || 'RCP'})</span>
+                              <span className="text-[10px] text-slate-500">Credited: {r.paymentDate || '-'} • Mode: {r.paymentMethod || 'UPI / Bank Transfer'}</span>
+                            </div>
+                            <div className="text-right">
+                              <span className="font-mono font-bold text-emerald-600 block">{formatINR(r.amount ?? r.amountPaid ?? 0)}</span>
+                              <span className="text-[10px] font-bold text-emerald-700">Settled ✓</span>
+                            </div>
+                          </div>
+                        ));
+                      }
+                      const list = paidInFullModalInvoice.installments && paidInFullModalInvoice.installments.length > 0
+                        ? paidInFullModalInvoice.installments
+                        : [{ id: 'inst-1', label: '100% Contract Clearance', amount: paidInFullModalInvoice.totalAmount, paidAmount: paidInFullModalInvoice.totalAmount, status: 'PAID', dueDate: paidInFullModalInvoice.dueDate, paidDate: new Date().toISOString().split('T')[0], paymentMethod: 'Bank Transfer / NEFT' }];
+                      return list.map((inst, idx) => (
+                        <div key={idx} className="p-3 flex items-center justify-between bg-slate-50/50">
+                          <div>
+                            <span className="font-bold text-slate-900 block">{inst.label}</span>
+                            <span className="text-[10px] text-slate-500">Credited: {inst.paidDate || inst.dueDate} • Mode: {inst.paymentMethod || 'Bank Transfer'}</span>
+                          </div>
+                          <div className="text-right">
+                            <span className="font-mono font-bold text-emerald-600 block">{formatINR(inst.paidAmount || inst.amount)}</span>
+                            <span className="text-[10px] font-bold text-emerald-700">Settled ✓</span>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <span className="font-mono font-bold text-emerald-600 block">{formatINR(inst.paidAmount || inst.amount)}</span>
-                          <span className="text-[10px] font-bold text-emerald-700">Settled ✓</span>
-                        </div>
-                      </div>
-                    ))}
+                      ));
+                    })()}
                   </div>
                 </div>
 

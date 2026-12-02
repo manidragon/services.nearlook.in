@@ -109,7 +109,53 @@ export async function POST(request: Request) {
       notes: notes || ''
     });
 
-    // 2. Automatically create Lead in CRM for the provider unless skipped
+    // 2. Automatically create Master Invoice (Rental Amount ONLY, excluding refundable deposit) & Receipt if paid
+    try {
+      const inv = DataService.addInvoice({
+        organizationId: targetOrgId,
+        projectId: projectId || reservation.id,
+        clientId: clientId || reservation.id,
+        clientName: customerName.trim(),
+        clientPhone: customerPhone.trim(),
+        projectTitle: `Rental: ${product.name} (${pickupDate} → ${returnDate})`,
+        type: 'RENTAL_BOOKING' as any,
+        totalAmount: rentalAmount,
+        paidAmount: Math.min(advPaid, rentalAmount),
+        gstType: 'NO_GST',
+        dueDate: returnDate,
+        status: advPaid >= rentalAmount ? 'PAID' : advPaid > 0 ? 'PARTIALLY_PAID' : 'PENDING',
+        installments: [
+          {
+            id: `inst-${Date.now()}`,
+            label: `Rental Charge (${daysCount} day${daysCount > 1 ? 's' : ''})`,
+            amount: rentalAmount,
+            paidAmount: Math.min(advPaid, rentalAmount),
+            dueDate: returnDate,
+            status: advPaid >= rentalAmount ? 'PAID' : 'PENDING'
+          }
+        ]
+      } as any);
+
+      if (advPaid > 0) {
+        DataService.addPaymentReceipt({
+          organizationId: targetOrgId,
+          invoiceId: inv?.id || reservation.id,
+          projectId: projectId || reservation.id,
+          clientId: clientId || reservation.id,
+          clientName: customerName.trim(),
+          projectTitle: `Rental: ${product.name}`,
+          milestoneLabel: securityDeposit > 0 && advPaid <= securityDeposit ? 'Refundable Security Deposit' : 'Rental Advance / Deposit',
+          amount: advPaid,
+          paymentMethod: 'UPI / Cash',
+          paymentDate: new Date().toISOString().split('T')[0],
+          notes: `Rental ${pickupDate} to ${returnDate} (Deposit: ₹${securityDeposit})`
+        } as any);
+      }
+    } catch (invErr) {
+      console.warn('Could not auto-create rental invoice/receipt:', invErr);
+    }
+
+    // 3. Automatically create Lead in CRM for the provider unless skipped
     if (!skipLeadCreation) {
       try {
         DataService.addLead({
