@@ -2571,17 +2571,29 @@ export default function ProjectsPage() {
                       defaultValue=""
                       className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs"
                     >
-                      <option value="">-- Pick an Unconverted Won Quotation or Lead --</option>
-                      {quotations.filter((q: any) => q.status === 'ACCEPTED' || q.status === 'SENT').map((q: any) => (
-                        <option key={`quote-${q.id}`} value={`quote-${q.id}`}>
-                          📄 Quotation: {q.quotationNumber} - {q.clientBusiness} ({formatINR(q.totalAmount)})
-                        </option>
-                      ))}
-                      {leads.filter((l: any) => l.leadStage === 'WON').map((l: any) => (
-                        <option key={`lead-${l.id}`} value={`lead-${l.id}`}>
-                          🏆 Won Lead: {l.businessName} - {l.leadName} ({formatINR(l.estimatedDealValue)})
-                        </option>
-                      ))}
+                      <option value="">-- Pick an Unconverted Won Lead / Quotation --</option>
+                      {leads.filter((l: any) => l.leadStage === 'WON').map((l: any) => {
+                        const matchedQuote = quotations.find((q: any) => q.leadId === l.id || (q.clientBusiness && l.businessName && q.clientBusiness.toLowerCase() === l.businessName.toLowerCase()));
+                        const displayName = l.leadName && l.businessName && l.leadName.toLowerCase() !== l.businessName.toLowerCase()
+                          ? `${l.leadName} (${l.businessName})`
+                          : (l.leadName || l.businessName);
+                        const val = matchedQuote ? matchedQuote.totalAmount : l.estimatedDealValue;
+                        return (
+                          <option
+                            key={`won-lead-${l.id}`}
+                            value={matchedQuote ? `quote-${matchedQuote.id}` : `lead-${l.id}`}
+                          >
+                            🏆 {displayName} — {matchedQuote ? matchedQuote.quotationNumber : 'Won Lead'} ({formatINR(val)})
+                          </option>
+                        );
+                      })}
+                      {quotations
+                        .filter((q: any) => (q.status === 'ACCEPTED' || q.status === 'SENT') && !leads.some((l: any) => l.leadStage === 'WON' && (q.leadId === l.id || (q.clientBusiness && l.businessName && q.clientBusiness.toLowerCase() === l.businessName.toLowerCase()))))
+                        .map((q: any) => (
+                          <option key={`quote-${q.id}`} value={`quote-${q.id}`}>
+                            📄 {q.clientContact || q.clientBusiness} — {q.quotationNumber} ({formatINR(q.totalAmount)})
+                          </option>
+                        ))}
                     </select>
                     <p className="text-[11px] text-amber-900/80 italic">
                       💡 Selecting a won proposal or lead automatically populates the client, project title, agreed contract value, advance milestones, and scope specifications.
