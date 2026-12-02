@@ -16,7 +16,9 @@ export async function POST(request: Request) {
       customerPhone,
       customerEmail,
       pickupDate,
+      pickupTime,
       returnDate,
+      returnTime,
       advancePaid,
       rentalAmountOverride,
       securityDepositOverride,
@@ -43,15 +45,17 @@ export async function POST(request: Request) {
 
     const targetOrgId = organizationId || product.organizationId || getRequestOrgId(request);
 
-    // Check date-wise stock availability against active reservations
+    // Check date+time-wise stock availability against active reservations
+    const reqStart = `${pickupDate}T${pickupTime || '10:00'}`;
+    const reqEnd = `${returnDate}T${returnTime || '18:00'}`;
     const totalStock = Math.max(1, Number(product.availableStock || 1));
     const existingReservations = DataService.getRentalReservations(targetOrgId);
-    const overlapping = existingReservations.filter((r: any) =>
-      r.productId === product.id &&
-      (r.status === 'RESERVED' || r.status === 'PICKED_UP') &&
-      r.pickupDate <= returnDate &&
-      r.returnDate >= pickupDate
-    );
+    const overlapping = existingReservations.filter((r: any) => {
+      if (r.productId !== product.id || (r.status !== 'RESERVED' && r.status !== 'PICKED_UP')) return false;
+      const exStart = `${r.pickupDate}T${r.pickupTime || '10:00'}`;
+      const exEnd = `${r.returnDate}T${r.returnTime || '18:00'}`;
+      return exStart < reqEnd && exEnd > reqStart;
+    });
     if (overlapping.length >= totalStock) {
       const conflictDates = overlapping.map((r: any) => `${r.pickupDate} to ${r.returnDate}`).join(', ');
       return NextResponse.json(
@@ -90,7 +94,9 @@ export async function POST(request: Request) {
       customerPhone: customerPhone.trim(),
       customerEmail: (customerEmail || '').trim(),
       pickupDate,
+      pickupTime,
       returnDate,
+      returnTime,
       daysCount,
       dailyRate,
       rentalAmount,

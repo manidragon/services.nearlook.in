@@ -1376,7 +1376,9 @@ export interface RentalReservation {
   customerPhone: string;
   customerEmail?: string;
   pickupDate: string; // YYYY-MM-DD
+  pickupTime?: string; // HH:mm
   returnDate: string; // YYYY-MM-DD
+  returnTime?: string; // HH:mm
   daysCount: number;
   dailyRate: number;
   rentalAmount: number;

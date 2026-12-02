@@ -446,7 +446,7 @@ export default function WorkflowCalendarPage() {
                       className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200 truncate"
                       title={`Rental Pickup: ${r.productTitle} (${r.customerName})`}
                     >
-                      📦 Pickup: {r.productTitle} ({r.customerName})
+                      📦 Pickup{r.pickupTime ? ` (${r.pickupTime})` : ''}: {r.productTitle} ({r.customerName})
                     </div>
                   ))}
                   {dayRentalReturns.slice(0, 2).map((r) => (
@@ -459,7 +459,7 @@ export default function WorkflowCalendarPage() {
                       }`}
                       title={`Rental Return Due: ${r.productTitle} (${r.customerName})`}
                     >
-                      🔄 Return: {r.productTitle} ({r.customerName})
+                      🔄 Return{r.returnTime ? ` (${r.returnTime})` : ''}: {r.productTitle} ({r.customerName})
                     </div>
                   ))}
                   {dayApts.slice(0, 1).map((a) => (

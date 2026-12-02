@@ -100,7 +100,9 @@ export default function ServicesPage() {
   const [bookingCustomerPhone, setBookingCustomerPhone] = useState('');
   const [bookingCustomerEmail, setBookingCustomerEmail] = useState('');
   const [bookingPickupDate, setBookingPickupDate] = useState('');
+  const [bookingPickupTime, setBookingPickupTime] = useState('10:00');
   const [bookingReturnDate, setBookingReturnDate] = useState('');
+  const [bookingReturnTime, setBookingReturnTime] = useState('18:00');
   const [bookingAdvancePaid, setBookingAdvancePaid] = useState<number>(0);
   const [bookingNotes, setBookingNotes] = useState('');
   const [bookingSaving, setBookingSaving] = useState(false);
@@ -710,7 +712,9 @@ export default function ServicesPage() {
           customerPhone: bookingCustomerPhone.trim(),
           customerEmail: bookingCustomerEmail.trim(),
           pickupDate: bookingPickupDate,
+          pickupTime: bookingPickupTime,
           returnDate: bookingReturnDate,
+          returnTime: bookingReturnTime,
           advancePaid: Number(bookingAdvancePaid || 0),
           notes: bookingNotes
         })
@@ -1182,7 +1186,7 @@ export default function ServicesPage() {
                         </span>
                         <span className="flex items-center gap-1 font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">
                           <Calendar className="w-3.5 h-3.5" />
-                          Pickup: {res.pickupDate} → Return: {res.returnDate} ({res.daysCount} day{res.daysCount > 1 ? 's' : ''})
+                          Pickup: {res.pickupDate} {res.pickupTime ? `(${res.pickupTime})` : ''} → Return: {res.returnDate} {res.returnTime ? `(${res.returnTime})` : ''} ({res.daysCount} day{res.daysCount > 1 ? 's' : ''})
                         </span>
                       </div>
 
@@ -2637,13 +2641,12 @@ export default function ServicesPage() {
                               nextRet.setDate(nextRet.getDate() + (bookingCalc.unitDays || 3));
                               setBookingReturnDate(nextRet.toISOString().split('T')[0]);
                             }}
-                            className={`py-1 rounded-lg text-[10px] font-bold transition ${
-                              fullOnDay
+                            className={`py-1 rounded-lg text-[10px] font-bold transition ${fullOnDay
                                 ? 'bg-rose-100 text-rose-700 border border-rose-200 cursor-not-allowed line-through'
                                 : inSelected
                                   ? 'bg-indigo-600 text-white shadow-xs cursor-pointer'
                                   : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
-                            }`}
+                              }`}
                             title={fullOnDay ? `Booked (${bookedOnDay}/${totalStock})` : `Available — click to pick ${dStr}`}
                           >
                             {dNum}
@@ -2662,26 +2665,50 @@ export default function ServicesPage() {
               })()}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Pickup Date (From) *</label>
-                  <input
-                    type="date"
-                    required
-                    value={bookingPickupDate}
-                    onChange={(e) => setBookingPickupDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Pickup Date *</label>
+                    <input
+                      type="date"
+                      required
+                      value={bookingPickupDate}
+                      onChange={(e) => setBookingPickupDate(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Pickup Time *</label>
+                    <input
+                      type="time"
+                      required
+                      value={bookingPickupTime}
+                      onChange={(e) => setBookingPickupTime(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Return Date (Due Back) *</label>
-                  <input
-                    type="date"
-                    required
-                    min={bookingPickupDate}
-                    value={bookingReturnDate}
-                    onChange={(e) => setBookingReturnDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Return Date *</label>
+                    <input
+                      type="date"
+                      required
+                      min={bookingPickupDate}
+                      value={bookingReturnDate}
+                      onChange={(e) => setBookingReturnDate(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Return Time *</label>
+                    <input
+                      type="time"
+                      required
+                      value={bookingReturnTime}
+                      onChange={(e) => setBookingReturnTime(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
                 </div>
               </div>
 
