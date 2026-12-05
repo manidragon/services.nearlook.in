@@ -18,10 +18,10 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const targetOrgId = body.organizationId || getRequestOrgId(req);
-    const { 
-      clientId, title, description, status, priority, 
-      serviceCategory, assignedStaffId, dueDate, estimatedHours, 
-      isRecurring, recurringRule, subTasks, taskType, internalDepartment 
+    const {
+      clientId, title, description, status, priority,
+      serviceCategory, assignedStaffId, dueDate, estimatedHours,
+      isRecurring, recurringRule, subTasks, taskType, internalDepartment
     } = body;
 
     if (!title) {
