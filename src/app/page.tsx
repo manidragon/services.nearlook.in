@@ -405,6 +405,8 @@ export default function Dashboard() {
   const nowDate = new Date();
   const currentYM = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
   const todayYMD = `${currentYM}-${String(nowDate.getDate()).padStart(2, '0')}`;
+  const twoDaysLaterDate = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + 2);
+  const twoDaysLaterYMD = `${twoDaysLaterDate.getFullYear()}-${String(twoDaysLaterDate.getMonth() + 1).padStart(2, '0')}-${String(twoDaysLaterDate.getDate()).padStart(2, '0')}`;
   const nextYM = shiftYM(currentYM, 1);
   const lastYM = shiftYM(currentYM, -1);
   const availableMonthSet = new Set<string>();
@@ -874,13 +876,22 @@ export default function Dashboard() {
   });
 
   const dueTodayExactItems = scheduledDueEntries.filter(d => d.dueDate === todayYMD);
+  const twoDayUpcomingItems = scheduledDueEntries.filter(d => d.dueDate === twoDaysLaterYMD);
   const overdueDueItems = scheduledDueEntries.filter(d => d.overdueDays !== null && d.overdueDays > 0);
   const dueThisMonthItems = scheduledDueEntries.filter(d => d.dueDate.startsWith(currentYM));
   const dueNextMonthItems = scheduledDueEntries.filter(d => d.dueDate.startsWith(nextYM));
 
   const dueTodayTotal = dueTodayExactItems.reduce((s, d) => s + d.installmentAmount, 0);
+  const twoDayUpcomingTotal = twoDayUpcomingItems.reduce((s, d) => s + d.installmentAmount, 0);
   const dueThisMonthTotal = dueThisMonthItems.reduce((s, d) => s + d.installmentAmount, 0);
   const dueNextMonthTotal = dueNextMonthItems.reduce((s, d) => s + d.installmentAmount, 0);
+
+  const overdueHoldInvoices = activeInvoicesList.filter(i => {
+    const isSettled = i.status === 'PAID' || i.status === 'CLOSED';
+    const bal = i.balanceDue !== undefined ? i.balanceDue : (isSettled ? 0 : (i.totalAmount || 0));
+    const dueYMD = extractYMD(i.nextScheduledDueDate || i.dueDate);
+    return !isSettled && bal > 0 && dueYMD !== '' && dueYMD < todayYMD;
+  });
 
   const allSettledInvoices = activeInvoicesList.filter(i => i.status === 'PAID' || i.status === 'CLOSED');
   const closedPaidMonthInvoices = allSettledInvoices.filter(i =>
@@ -1676,32 +1687,39 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Card A: Payments Due in 2 Days (e.g. Nov 22) */}
-          <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/30 flex flex-col justify-between">
+          {/* Card A: Payments Due in 2 Days */}
+          <div className="p-3.5 sm:p-4 rounded-xl border border-amber-200 bg-amber-50/30 flex flex-col justify-between min-w-0">
             <div>
-              <div className="flex items-center justify-between pb-2 border-b border-amber-200/60">
-                <span className="font-bold text-amber-900 text-xs flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-amber-600" />
-                  Upcoming Dues in 2 Days ({metrics?.twoDayUpcomingDuesCount || 0})
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-amber-200/60">
+                <span className="font-bold text-amber-900 text-xs flex items-center gap-1.5 min-w-0">
+                  <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span className="leading-snug">Upcoming Dues in 2 Days ({twoDayUpcomingItems.length})</span>
                 </span>
-                <span className="font-mono font-black text-amber-900 text-sm">
-                  {formatINR(metrics?.twoDayUpcomingDuesAmount || 100000)}
+                <span className="font-mono font-black text-amber-900 text-sm shrink-0">
+                  {formatINR(twoDayUpcomingTotal)}
                 </span>
               </div>
 
               <div className="mt-3 space-y-2.5">
-                {metrics?.twoDayUpcomingDuesList && metrics.twoDayUpcomingDuesList.length > 0 ? (
-                  metrics.twoDayUpcomingDuesList.map((item, idx) => (
-                    <div key={idx} className="p-3 bg-white rounded-lg border border-amber-200 shadow-xs flex items-center justify-between gap-2">
-                      <div>
-                        <span className="font-bold text-slate-900 text-xs block">{item.clientName}</span>
-                        <span className="text-[11px] text-blue-700 font-semibold block">{item.projectTitle}</span>
-                        <span className="text-[10px] text-slate-500 font-mono">Installment Due: {item.dueDate}</span>
+                {twoDayUpcomingItems.length > 0 ? (
+                  twoDayUpcomingItems.map((item) => (
+                    <div key={item.id} className="p-3 bg-white rounded-lg border border-amber-200 shadow-xs flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900 text-xs block truncate">{item.clientName}</span>
+                        <span className="text-[11px] text-blue-700 font-semibold block truncate">{item.projectName}</span>
+                        <span className="text-[10px] text-slate-500 font-mono">Due: {item.dueDate} • {item.invNum}</span>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-mono font-black text-slate-900 text-xs block">{formatINR(item.amount)}</span>
+                        <span className="font-mono font-black text-slate-900 text-xs block">{formatINR(item.installmentAmount)}</span>
                         <a
-                          href={get2DayReminderWhatsAppUrl(item)}
+                          href={get2DayReminderWhatsAppUrl({
+                            id: item.id,
+                            clientName: item.clientName,
+                            clientPhone: item.clientPhone,
+                            projectTitle: item.projectName,
+                            amount: item.installmentAmount,
+                            dueDate: item.dueDate
+                          })}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="mt-1 px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-lg text-[10px] inline-flex items-center gap-1 shadow-xs transition"
@@ -1722,40 +1740,28 @@ export default function Dashboard() {
           </div>
 
           {/* Card B: Overdue Accounts & Service Hold (On Hold) Queue */}
-          <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/30 flex flex-col justify-between">
+          <div className="p-3.5 sm:p-4 rounded-xl border border-rose-200 bg-rose-50/30 flex flex-col justify-between min-w-0">
             <div>
-              <div className="flex items-center justify-between pb-2 border-b border-rose-200/60">
-                <span className="font-bold text-rose-900 text-xs flex items-center gap-1.5">
-                  <PauseCircle className="w-4 h-4 text-rose-600" />
-                  Overdue Accounts & Service On-Hold Notice Queue
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-rose-200/60">
+                <span className="font-bold text-rose-900 text-xs flex items-center gap-1.5 min-w-0">
+                  <PauseCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span className="leading-snug">Overdue Accounts &amp; On-Hold Queue</span>
                 </span>
-                <span className="font-mono font-black text-rose-700 text-sm">
-                  {invoices.filter(i => {
-                    const isSettled = i.status === 'PAID' || i.status === 'CLOSED';
-                    const bal = i.balanceDue !== undefined ? i.balanceDue : (isSettled ? 0 : i.totalAmount);
-                    return bal > 0 && i.dueDate && i.dueDate < '2026-11-20';
-                  }).length} Accounts
+                <span className="font-mono font-black text-rose-700 text-xs sm:text-sm shrink-0 whitespace-nowrap">
+                  {overdueHoldInvoices.length} {overdueHoldInvoices.length === 1 ? 'Account' : 'Accounts'}
                 </span>
               </div>
 
               <div className="mt-3 space-y-2.5">
-                {invoices.filter(i => {
-                  const isSettled = i.status === 'PAID' || i.status === 'CLOSED';
-                  const bal = i.balanceDue !== undefined ? i.balanceDue : (isSettled ? 0 : i.totalAmount);
-                  return bal > 0 && i.dueDate && i.dueDate < '2026-11-20';
-                }).length === 0 ? (
+                {overdueHoldInvoices.length === 0 ? (
                   <div className="p-3 bg-white rounded-lg border border-slate-200 text-center text-xs text-slate-500">
                     No overdue client accounts. All scheduled client services active.
                   </div>
                 ) : (
-                  invoices.filter(i => {
-                    const isSettled = i.status === 'PAID' || i.status === 'CLOSED';
-                    const bal = i.balanceDue !== undefined ? i.balanceDue : (isSettled ? 0 : i.totalAmount);
-                    return bal > 0 && i.dueDate && i.dueDate < '2026-11-20';
-                  }).map(inv => (
+                  overdueHoldInvoices.map(inv => (
                     <div key={inv.id} className="p-3 bg-white rounded-lg border border-rose-200 shadow-xs flex items-center justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-slate-900 text-xs">{inv.clientName}</span>
                           {inv.delayReason === 'OUR_MISTAKE_PROJECT_DELAY' && (
                             <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300">
@@ -1763,7 +1769,7 @@ export default function Dashboard() {
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-slate-600 block">{inv.projectTitle || inv.invoiceNumber}</span>
+                        <span className="text-[11px] text-slate-600 block truncate">{inv.projectTitle || inv.invoiceNumber}</span>
                         <span className="text-[10px] text-rose-600 font-mono font-semibold">Overdue since {inv.dueDate}</span>
                       </div>
                       <div className="text-right shrink-0">
