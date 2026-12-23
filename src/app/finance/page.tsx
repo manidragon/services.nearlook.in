@@ -756,7 +756,7 @@ export default function FinancePage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Invoiced</span>
                 <div className="mt-1.5 text-2xl font-black text-slate-900 font-mono">
@@ -1024,7 +1024,7 @@ export default function FinancePage() {
             </div>
 
             {/* Metric KPI cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Contract Portfolio</span>
                 <div className="mt-1.5 text-2xl font-black text-slate-900 font-mono">
@@ -1362,7 +1362,7 @@ export default function FinancePage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Monthly Burn</span>
                 <div className="mt-1.5 text-2xl font-black text-slate-900 font-mono">
@@ -1551,7 +1551,7 @@ export default function FinancePage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
               <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Commitments</span>
                 <div className="mt-1.5 text-2xl font-black text-slate-900 font-mono">

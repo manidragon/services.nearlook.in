@@ -902,67 +902,67 @@ export default function ServicesPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 sm:flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {isRentalEnabled && (
             <button
               type="button"
               onClick={handleOpenAddRentalModal}
-              className="py-2.5 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
+              className="py-1.5 px-2.5 sm:py-2 sm:px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-xl text-[11px] sm:text-xs shadow-md shadow-purple-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer min-w-0"
             >
-              <Package className="w-4 h-4" />
-              <span>+ Add Rental Product</span>
+              <Package className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">+ Rental Product</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={handleOpenAddModal}
-            className="py-2.5 px-4 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold rounded-xl text-xs shadow-lg shadow-orange-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
+            className="py-1.5 px-2.5 sm:py-2 sm:px-4 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold rounded-xl text-[11px] sm:text-xs shadow-md shadow-orange-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer min-w-0"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Service Offering</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">+ Add Service</span>
           </button>
         </div>
       </div>
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Catalogue Offerings</span>
-            <Layers className="w-4 h-4 text-orange-500" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="p-3 sm:p-5 bg-white border border-slate-200 rounded-xl sm:rounded-2xl shadow-xs space-y-0.5 min-w-0">
+          <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 font-semibold gap-1">
+            <span className="truncate">Catalogue Items</span>
+            <Layers className="w-3.5 h-3.5 text-orange-500 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{totalServices}</div>
-          <div className="text-[11px] text-emerald-600 font-medium">{activeCount} active in lead forms & marketplace</div>
+          <div className="text-base sm:text-2xl font-black text-slate-900">{totalServices}</div>
+          <div className="text-[10px] sm:text-[11px] text-emerald-600 font-medium truncate">{activeCount} active</div>
         </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Slot Booking Duration</span>
-            <Clock className="w-4 h-4 text-blue-500" />
+        <div className="p-3 sm:p-5 bg-white border border-slate-200 rounded-xl sm:rounded-2xl shadow-xs space-y-0.5 min-w-0">
+          <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 font-semibold gap-1">
+            <span className="truncate">Slot Timings</span>
+            <Clock className="w-3.5 h-3.5 text-blue-500 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{timedServicesCount}</div>
-          <div className="text-[11px] text-blue-600 font-medium">Enforced appointment timing</div>
+          <div className="text-base sm:text-2xl font-black text-slate-900">{timedServicesCount}</div>
+          <div className="text-[10px] sm:text-[11px] text-blue-600 font-medium truncate">Appointment slots</div>
         </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Avg. Starting Rate</span>
-            <DollarSign className="w-4 h-4 text-emerald-500" />
+        <div className="p-3 sm:p-5 bg-white border border-slate-200 rounded-xl sm:rounded-2xl shadow-xs space-y-0.5 min-w-0">
+          <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 font-semibold gap-1">
+            <span className="truncate">Avg. Starting</span>
+            <DollarSign className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
           </div>
-          <div className="text-2xl font-black text-slate-900">{currencySymbol}{avgStartingPrice.toLocaleString()}</div>
-          <div className="text-[11px] text-slate-500 font-medium">Starting Price At base</div>
+          <div className="text-base sm:text-2xl font-black text-slate-900">{currencySymbol}{avgStartingPrice.toLocaleString()}</div>
+          <div className="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">Base price</div>
         </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Workspace Code</span>
-            <Building className="w-4 h-4 text-purple-500" />
+        <div className="p-3 sm:p-5 bg-white border border-slate-200 rounded-xl sm:rounded-2xl shadow-xs space-y-0.5 min-w-0">
+          <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 font-semibold gap-1">
+            <span className="truncate">Workspace</span>
+            <Building className="w-3.5 h-3.5 text-purple-500 shrink-0" />
           </div>
-          <div className="text-base font-black text-slate-900 font-mono truncate">
+          <div className="text-sm sm:text-base font-black text-slate-900 font-mono truncate">
             {activeOrganization?.companyCode || activeOrganization?.id || 'SP-1024'}
           </div>
-          <div className="text-[11px] text-purple-600 font-bold uppercase tracking-wider truncate">
+          <div className="text-[10px] sm:text-[11px] text-purple-600 font-bold uppercase tracking-wider truncate">
             {providerCategoryObj.name}
           </div>
         </div>

@@ -389,7 +389,7 @@ export default function Dashboard() {
         </div>
 
         {/* 4 Operational KPI Cards (Employee-Relevant, 0 financials) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">My Active Tasks</span>
@@ -718,7 +718,7 @@ export default function Dashboard() {
       {/* =========================================================================
           TOP 5 CORE KPI CARDS (Executive Agency Overview)
          ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
         {/* KPI 1: Total Contract Value */}
         <div
           onClick={() => { setActiveDrillDown('CONTRACT_VALUE'); setDrillDownSearch(''); }}
@@ -813,7 +813,7 @@ export default function Dashboard() {
       {/* =========================================================================
           MODULE: COLLECTION FORECASTS & MONTHLY CLOSED BUSINESS (Requirement 3 & 7)
          ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
         {/* Forecast 1: To Be Collected Today */}
         <div className="bg-gradient-to-br from-amber-500/10 via-white to-amber-500/5 p-4 rounded-xl border border-amber-200 shadow-sm hover:border-amber-400 transition">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
@@ -1241,7 +1241,7 @@ export default function Dashboard() {
       {/* =========================================================================
           DYNAMIC INDUSTRY SERVICE OFFERINGS & CAPABILITIES
          ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {catalogServices.length > 0 ? (
           catalogServices.slice(0, 4).map((svc, idx) => {
             const colors = [

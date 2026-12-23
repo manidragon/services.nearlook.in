@@ -548,45 +548,45 @@ function QuotationContent() {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all self-start sm:self-auto"
+          className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-md shadow-orange-500/20 transition-all self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           <span>Generate New Quotation</span>
         </button>
       </div>
 
       {/* Action Banner */}
       {actionAlert && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
+        <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>{actionAlert}</span>
         </div>
       )}
 
       {/* Engine Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Quotations Issued</span>
-          <div className="mt-1 text-2xl font-black text-slate-900">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block truncate">Quotations Issued</span>
+          <div className="mt-1 text-base sm:text-2xl font-black text-slate-900">
             {quotations.length} Proposals
           </div>
-          <span className="text-[11px] text-orange-600 font-bold">Sequential auto-increment active</span>
+          <span className="text-[10px] sm:text-[11px] text-orange-600 font-bold block truncate">Auto-increment active</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Quoted Pipeline (₹)</span>
-          <div className="mt-1 text-2xl font-black text-slate-900">
+        <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block truncate">Quoted Pipeline</span>
+          <div className="mt-1 text-base sm:text-2xl font-black text-slate-900">
             ₹{quotations.reduce((sum, q) => sum + q.totalAmount, 0).toLocaleString('en-IN')}
           </div>
-          <span className="text-[11px] text-slate-500 font-medium">All active proposals in INR</span>
+          <span className="text-[10px] sm:text-[11px] text-slate-500 font-medium block truncate">Active proposals in INR</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">GST Liability Reserved</span>
-          <div className="mt-1 text-2xl font-black text-emerald-600">
+        <div className="col-span-2 sm:col-span-1 p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block truncate">GST Liability Reserved</span>
+          <div className="mt-1 text-base sm:text-2xl font-black text-emerald-600">
             ₹{quotations.reduce((sum, q) => sum + (q.internalTaxCalculated || 0), 0).toLocaleString('en-IN')}
           </div>
-          <span className="text-[11px] text-emerald-700 font-bold">18% GST tax liability component</span>
+          <span className="text-[10px] sm:text-[11px] text-emerald-700 font-bold block truncate">18% GST tax liability component</span>
         </div>
       </div>
 

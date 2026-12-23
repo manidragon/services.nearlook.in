@@ -498,61 +498,51 @@ export default function OfficePage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Total Operational Expenses</span>
-            <Receipt className="w-4 h-4 text-slate-500" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm min-w-0">
+          <div className="flex items-center justify-between text-slate-500 text-[10px] sm:text-xs font-medium gap-1">
+            <span className="truncate">Expenses</span>
+            <Receipt className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           </div>
-          <p className="text-xl font-black text-slate-900 mt-2">{formatINR(totalOfficeExpenses)}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Logged in FY 2026-27</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-slate-900 mt-1.5">{formatINR(totalOfficeExpenses)}</p>
+          <div className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">FY 2026-27</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Monthly Payroll Liability</span>
-            <DollarSign className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm min-w-0">
+          <div className="flex items-center justify-between text-slate-500 text-[10px] sm:text-xs font-medium gap-1">
+            <span className="truncate">Payroll</span>
+            <DollarSign className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           </div>
-          <p className="text-xl font-black text-emerald-600 mt-2">{formatINR(totalPayroll)}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Across {staff.length} team members</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-emerald-600 mt-1.5">{formatINR(totalPayroll)}</p>
+          <div className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">{staff.length} team</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Office Facility Rent</span>
-            <Building className="w-4 h-4 text-blue-500" />
+        <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm min-w-0">
+          <div className="flex items-center justify-between text-slate-500 text-[10px] sm:text-xs font-medium gap-1">
+            <span className="truncate">Facility Rent</span>
+            <Building className="w-3.5 h-3.5 text-blue-500 shrink-0" />
           </div>
-          <p className="text-xl font-black text-blue-600 mt-2">{formatINR(rentExpenses)}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Commercial lease committed</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-blue-600 mt-1.5">{formatINR(rentExpenses)}</p>
+          <div className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">Lease</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>EB Power & Snacks</span>
-            <Zap className="w-4 h-4 text-amber-500" />
+        <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm min-w-0">
+          <div className="flex items-center justify-between text-slate-500 text-[10px] sm:text-xs font-medium gap-1">
+            <span className="truncate">Utilities</span>
+            <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           </div>
-          <p className="text-xl font-black text-amber-600 mt-2">{formatINR(utilityExpenses)}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Electricity & pantry facility</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-amber-600 mt-1.5">{formatINR(utilityExpenses)}</p>
+          <div className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">Power & pantry</div>
         </div>
 
         {/* Requirement 7: Internal 18% GST Statutory Liability Card */}
-        <div className="bg-gradient-to-br from-purple-50 via-white to-indigo-50/40 p-4 rounded-xl border border-purple-200 shadow-sm hover:border-purple-300 transition">
-          <div className="flex items-center justify-between text-purple-700 text-xs font-semibold">
-            <span>Internal 18% GST Statutory Liability</span>
-            <Landmark className="w-4 h-4 text-purple-600" />
+        <div className="col-span-2 sm:col-span-1 bg-gradient-to-br from-purple-50 via-white to-indigo-50/40 p-3 sm:p-4 rounded-xl border border-purple-200 shadow-sm hover:border-purple-300 transition min-w-0">
+          <div className="flex items-center justify-between text-purple-700 text-[10px] sm:text-xs font-semibold gap-1">
+            <span className="truncate">18% GST Liability</span>
+            <Landmark className="w-3.5 h-3.5 text-purple-600 shrink-0" />
           </div>
-          <p className="text-xl font-black text-purple-900 mt-2 font-mono">{formatINR(gstLiability)}</p>
-          <div className="text-[11px] text-purple-700 mt-1 font-medium">
-            <span>Monthly statutory provision (Nov 1-30)</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-purple-900 mt-1.5 font-mono">{formatINR(gstLiability)}</p>
+          <div className="text-[10px] sm:text-[11px] text-purple-700 mt-0.5 font-medium truncate">Statutory provision</div>
         </div>
       </div>
 

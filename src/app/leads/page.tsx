@@ -1042,61 +1042,61 @@ export default function LeadsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => setIsAnalyticsModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 border border-slate-200 hover:border-orange-300 rounded-xl text-xs font-bold shadow-xs transition-all"
+            className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 border border-slate-200 hover:border-orange-300 rounded-xl text-[11px] sm:text-xs font-bold shadow-xs transition-all min-w-0"
           >
-            <BarChart3 className="w-4 h-4 text-orange-600" />
-            <span>Lead Acquisition Sources & Origin Analytics</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-black">
+            <BarChart3 className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+            <span className="truncate">Origin Analytics</span>
+            <span className="px-1.5 py-0.2 rounded-full bg-orange-100 text-orange-800 text-[10px] font-black shrink-0">
               {leads.length}
             </span>
           </button>
 
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all"
+            className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-md shadow-orange-500/20 transition-all min-w-0"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add New Lead (+ Auto-WhatsApp)</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Add New Lead</span>
           </button>
         </div>
       </div>
 
       {/* Action Alert Banner */}
       {actionAlert && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
+        <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>{actionAlert}</span>
         </div>
       )}
 
       {/* Pipeline Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active Pipeline Value</span>
-          <div className="mt-1 text-2xl font-black text-slate-900">
-            {canViewFinancials ? `₹${totalPipeline.toLocaleString('en-IN')}` : '₹••••••••'}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block truncate">Active Pipeline</span>
+          <div className="mt-1 text-base sm:text-2xl font-black text-slate-900">
+            {canViewFinancials ? `₹${totalPipeline.toLocaleString('en-IN')}` : '₹••••••'}
           </div>
-          <span className="text-[11px] text-orange-600 font-bold">{leads.filter(l => l.leadStage !== 'LOST').length} live opportunities</span>
+          <span className="text-[10px] sm:text-[11px] text-orange-600 font-bold block truncate">{leads.filter(l => l.leadStage !== 'LOST').length} opportunities</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Converted (Won Clients)</span>
-          <div className="mt-1 text-2xl font-black text-emerald-600">
-            {canViewFinancials ? `₹${wonTotal.toLocaleString('en-IN')}` : '₹••••••••'}
+        <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block truncate">Won Clients</span>
+          <div className="mt-1 text-base sm:text-2xl font-black text-emerald-600">
+            {canViewFinancials ? `₹${wonTotal.toLocaleString('en-IN')}` : '₹••••••'}
           </div>
-          <span className="text-[11px] text-emerald-700 font-bold">Successfully closed contracts</span>
+          <span className="text-[10px] sm:text-[11px] text-emerald-700 font-bold block truncate">Closed contracts</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Assigned Team Routing</span>
-          <div className="mt-1 text-base font-bold text-slate-900 flex items-center gap-2">
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div className="col-span-2 sm:col-span-1 p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-sm min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block truncate">Assigned Team Routing</span>
+          <div className="mt-1 text-xs sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
+            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
             Dynamic Staff Filter
           </div>
-          <span className="text-[11px] text-slate-500 font-medium">Automatic lead allocation by department</span>
+          <span className="text-[10px] sm:text-[11px] text-slate-500 font-medium block truncate">Automatic lead allocation by department</span>
         </div>
       </div>
 

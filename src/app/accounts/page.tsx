@@ -501,71 +501,71 @@ export default function AccountsPage() {
       </div>
 
       {/* Accounting KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Total Assets */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Assets</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Building2 className="w-4 h-4" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Total Assets</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-slate-900">
             ₹{coa.filter(a => a.type === 'ASSET').reduce((s, a) => s + a.balance, 0).toLocaleString('en-IN')}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Bank accounts, client receivables, fixed hardware</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">Bank, receivables &amp; assets</p>
         </div>
 
         {/* Total Liabilities & Equity */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Liabilities & Equity</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Scale className="w-4 h-4" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Liabilities</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-slate-900">
             ₹{coa.filter(a => a.type === 'LIABILITY' || a.type === 'EQUITY').reduce((s, a) => s + a.balance, 0).toLocaleString('en-IN')}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Vendor payables, GST liability & equity capital</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">Payables, GST &amp; equity</p>
         </div>
 
         {/* Net Profit & Margin */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Net Profit (P&L)</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Net Profit</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-emerald-600">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-emerald-600">
             ₹{(pnl?.netProfit || 0).toLocaleString('en-IN')}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">
-            Operating Net Margin: <span className="font-bold text-emerald-700">{pnl?.margin || 0}%</span>
+          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">
+            Margin: <span className="font-bold text-emerald-700">{pnl?.margin || 0}%</span>
           </p>
         </div>
 
         {/* Double-Entry Verification Status */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Trial Balance Audit</span>
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Trial Balance</span>
+            <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 ${
               trialBalance?.isBalanced ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
             }`}>
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className={`text-xl font-black ${trialBalance?.isBalanced ? 'text-emerald-700' : 'text-rose-600'}`}>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-1">
+            <span className={`text-sm sm:text-xl font-black ${trialBalance?.isBalanced ? 'text-emerald-700' : 'text-rose-600'}`}>
               {trialBalance?.isBalanced ? 'BALANCED' : 'IMBALANCE'}
             </span>
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-500 truncate">
               (₹{(trialBalance?.totalDebit || 0).toLocaleString('en-IN')})
             </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">
-            Debits = Credits: {trialBalance?.isBalanced ? '100% In Equilibrium' : `Diff: ₹${trialBalance?.difference}`}
+          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 truncate">
+            {trialBalance?.isBalanced ? 'Debits = Credits ✓' : `Diff: ₹${trialBalance?.difference}`}
           </p>
         </div>
       </div>

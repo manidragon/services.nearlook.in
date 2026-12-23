@@ -1139,84 +1139,84 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
       </div>
 
       {/* Top 5 Billing Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
         {/* Total Project / Contract Value */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-blue-300 transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Contract Value</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <FolderKanban className="w-4 h-4" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm hover:border-blue-300 transition min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Total Value</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <FolderKanban className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-slate-900">
             {formatINR(totalContractValue)}
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Across {invoices.length} signed project master contracts
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">
+            {invoices.length} master invoices
           </p>
         </div>
 
         {/* Total Amount Paid */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-emerald-300 transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Amount Paid (Collected)</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <DollarSign className="w-4 h-4" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm hover:border-emerald-300 transition min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Paid</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-emerald-600">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-emerald-600">
             {formatINR(totalPaidAmount)}
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            {invoices.reduce((cnt, i) => cnt + (i.installments?.filter(inst => inst.status === 'PAID').length || (i.paidAmount ? 1 : 0)), 0)} split payment transactions credited
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">
+            {invoices.reduce((cnt, i) => cnt + (i.installments?.filter(inst => inst.status === 'PAID').length || (i.paidAmount ? 1 : 0)), 0)} receipts credited
           </p>
         </div>
 
         {/* Balance Due */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-rose-300 transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Balance Due</span>
-            <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm hover:border-rose-300 transition min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Balance Due</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-rose-600">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-rose-600">
             {formatINR(totalBalanceDue)}
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Outstanding receivables from active clients
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">
+            Receivables
           </p>
         </div>
 
         {/* Expected Inflows This Month */}
-        <div className="bg-white p-5 rounded-2xl border border-indigo-200/80 shadow-sm hover:border-indigo-400 transition bg-gradient-to-br from-indigo-50/40 via-white to-blue-50/20">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-indigo-700 uppercase tracking-wider">Inflows Due This Month</span>
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-indigo-200/80 shadow-sm hover:border-indigo-400 transition bg-gradient-to-br from-indigo-50/40 via-white to-blue-50/20 min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-indigo-700 uppercase tracking-wider truncate">Due Month</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-indigo-900 font-mono">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-indigo-900 font-mono">
             {formatINR(expectedInflowsThisMonth)}
           </div>
-          <p className="text-[11px] text-indigo-600 mt-1 font-semibold">
-            Due for clearance in Nov 2026
+          <p className="text-[10px] sm:text-[11px] text-indigo-600 mt-0.5 font-semibold truncate">
+            Due this month
           </p>
         </div>
 
         {/* Accrued 2% Weekly Late Fee */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-300 transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">2% / Wk Late Fees</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Percent className="w-4 h-4" />
+        <div className="col-span-2 sm:col-span-1 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-300 transition min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">2% / Wk Late Fees</span>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <Percent className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-black text-amber-600">
+          <div className="mt-1.5 text-base sm:text-2xl font-black text-amber-600">
             {formatINR(totalLateFeeAssigned)}
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Zero penalty if marked Our Mistake / Delay
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 truncate">
+            Zero penalty if Our Mistake
           </p>
         </div>
       </div>

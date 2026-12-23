@@ -176,7 +176,7 @@ export default function WhatsAppCenterPage() {
       </div>
 
       {/* Meta API Status Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Engine Status</span>
           <div className="mt-1 flex items-center gap-2">
