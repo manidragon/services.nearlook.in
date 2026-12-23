@@ -1215,14 +1215,14 @@ export default function LeadsPage() {
           return (
             <div
               key={lead.id}
-              className="bg-white border border-slate-200 hover:border-orange-400 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
+              className="bg-white border border-slate-200 hover:border-orange-400 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group overflow-hidden min-w-0"
             >
-              <div>
+              <div className="min-w-0">
                 {/* Top Row: Business Name, Quick Actions, and Deal Value */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-black text-slate-900 truncate tracking-tight" title={lead.businessName}>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="text-base font-black text-slate-900 truncate max-w-full tracking-tight" title={lead.businessName}>
                         {lead.businessName}
                       </h3>
                       {/* Interactive Stage / Status Pop-down Selector */}
@@ -1296,12 +1296,12 @@ export default function LeadsPage() {
               </div>
 
               {/* Bottom Actions Row: View Details + Quick Controls */}
-              <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5">
+              <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5 w-full">
                 {/* Primary "View Details" Button */}
                 <button
                   type="button"
                   onClick={() => setSelectedDetailLead(lead)}
-                  className="flex-1 py-1.5 px-2.5 bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-200 hover:border-orange-200 cursor-pointer"
+                  className="py-1.5 px-2.5 bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-orange-200 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Eye className="w-3.5 h-3.5 text-orange-600" />
                   <span>View Details</span>
@@ -1311,7 +1311,7 @@ export default function LeadsPage() {
                 {matchedProj ? (
                   <Link
                     href={`/projects?viewProjectId=${matchedProj.id}`}
-                    className="py-1 px-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-[11px] font-black shadow-xs transition-all flex items-center justify-center gap-1 shrink-0"
+                    className="py-1.5 px-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-[11px] font-black shadow-xs transition-all flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
                     title={`Project active: ${matchedProj.title}`}
                   >
                     <span>📁 Project Created</span>
@@ -1319,7 +1319,7 @@ export default function LeadsPage() {
                 ) : lead.leadStage === 'WON' ? (
                   <Link
                     href={`/projects?createFromLead=${lead.id}`}
-                    className="py-1 px-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-black shadow-xs transition-all flex items-center justify-center gap-1 shrink-0"
+                    className="py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-black shadow-xs transition-all flex items-center justify-center gap-1 whitespace-nowrap shrink-0"
                     title="Directly Create Active Project"
                   >
                     <span>🚀 Create Project</span>
@@ -1330,7 +1330,7 @@ export default function LeadsPage() {
                 {matchedQuote ? (
                   <Link
                     href={`/quotations?editId=${matchedQuote.id}`}
-                    className="py-1 px-2 bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white border border-amber-300 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 shrink-0"
+                    className="py-1.5 px-2.5 bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white border border-amber-300 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0"
                     title={`Edit Existing Quotation (${matchedQuote.quotationNumber})`}
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -1346,34 +1346,36 @@ export default function LeadsPage() {
                   </Link>
                 )}
 
-                {/* Quick WhatsApp */}
-                <a
-                  href={waChatUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white border border-emerald-200 transition-colors"
-                  title="Direct WhatsApp Chat"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                </a>
+                <div className="flex items-center gap-1 shrink-0 ml-auto">
+                  {/* Quick WhatsApp */}
+                  <a
+                    href={waChatUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white border border-emerald-200 transition-colors"
+                    title="Direct WhatsApp Chat"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                  </a>
 
-                {/* Quick Edit */}
-                <button
-                  onClick={() => openEditModal(lead)}
-                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
-                  title="Edit Lead"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
+                  {/* Quick Edit */}
+                  <button
+                    onClick={() => openEditModal(lead)}
+                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                    title="Edit Lead"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
 
-                {/* Quick Delete */}
-                <button
-                  onClick={() => handleDeleteLead(lead)}
-                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 transition-colors"
-                  title="Delete Lead"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                  {/* Quick Delete */}
+                  <button
+                    onClick={() => handleDeleteLead(lead)}
+                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 transition-colors"
+                    title="Delete Lead"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           );
