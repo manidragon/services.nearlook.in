@@ -786,21 +786,21 @@ export default function ServicesMarketplacePage() {
   }, [selectedProviderProfile, providers, services, modalProviderServices]);
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#FAFAFA] text-[#111827] flex flex-col font-sans">
       {/* MAIN HEADER & ZONE SEARCH BAR */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col gap-2.5">
           {/* Top Row: Logo on Left + Profile Icon in Top-Right Corner (Desktop also shows Location, Bookings & Search inline) */}
           <div className="flex items-center justify-between gap-2 sm:gap-4 min-w-0">
-            <Link href="/marketplace" className="flex items-center gap-2 min-w-0 shrink-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-orange-500/20 font-black shrink-0">
+            <Link href="/marketplace" className="flex items-center gap-2.5 min-w-0 shrink-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#FFF7ED] border border-[#FED7AA] text-[#C2410C] flex items-center justify-center font-black shrink-0">
                 <Store className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm sm:text-base font-black text-slate-950 tracking-tight leading-tight truncate">
-                  Nearlook<span className="text-orange-600">Marketplace</span>
+                <div className="text-sm sm:text-base font-black text-[#111827] tracking-tight leading-tight truncate">
+                  Nearlook<span className="text-[#C2410C]">Marketplace</span>
                 </div>
-                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none truncate">
+                <div className="text-[9px] sm:text-[10px] font-bold text-[#6B7280] uppercase tracking-widest leading-none truncate">
                   Global Services & Booking
                 </div>
               </div>
@@ -808,16 +808,16 @@ export default function ServicesMarketplacePage() {
 
             {/* Desktop Location + My Bookings right next to it */}
             <div className="hidden md:flex items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-xs font-bold text-slate-800 transition cursor-pointer border border-slate-200">
-                <MapPin className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#F8F9FA] hover:bg-[#FFF7ED] rounded-xl text-xs font-bold text-[#111827] transition cursor-pointer border border-[#E5E7EB] hover:border-[#FED7AA]">
+                <MapPin className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                 <select
                   value={selectedZone}
                   onChange={(e) => setSelectedZone(e.target.value)}
                   aria-label="Select Zone"
-                  className="bg-transparent outline-none cursor-pointer text-xs font-bold text-slate-800 truncate"
+                  className="bg-transparent outline-none cursor-pointer text-xs font-bold text-[#111827] truncate"
                 >
                   {MARKETPLACE_ZONES.map(z => (
-                    <option key={z.id} value={z.id} className="bg-white text-slate-800">
+                    <option key={z.id} value={z.id} className="bg-white text-[#111827]">
                       {z.icon} {z.name}
                     </option>
                   ))}
@@ -826,9 +826,9 @@ export default function ServicesMarketplacePage() {
               <button
                 type="button"
                 onClick={openMyBookingsModal}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 transition cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#F8F9FA] hover:bg-[#FFF7ED] text-[#4B5563] hover:text-[#C2410C] rounded-xl text-xs font-bold border border-[#E5E7EB] hover:border-[#FED7AA] transition cursor-pointer whitespace-nowrap"
               >
-                <Calendar className="w-3.5 h-3.5 text-orange-600" />
+                <Calendar className="w-3.5 h-3.5 text-[#D97706]" />
                 <span>My Bookings</span>
               </button>
             </div>
@@ -836,26 +836,26 @@ export default function ServicesMarketplacePage() {
             {/* Desktop Search */}
             <form onSubmit={handleSearchSubmit} className="hidden md:block flex-1 max-w-md relative">
               <div className="relative flex items-center">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#6B7280] absolute left-3.5 pointer-events-none" />
                 <input
                   type="text"
                   placeholder='Search "bridal makeup", "ac service", "rentals"...'
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 rounded-2xl pl-9 pr-20 py-2 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none transition"
+                  className="w-full bg-[#F8F9FA] border border-[#E5E7EB] focus:border-[#FED7AA] focus:bg-white focus:ring-2 focus:ring-[#FFF3E8] rounded-2xl pl-9 pr-20 py-2 text-xs font-semibold text-[#111827] placeholder:text-[#6B7280] outline-none transition"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => { setSearchQuery(''); fetchMarketplaceData(); }}
-                    className="absolute right-16 p-1 text-slate-400 hover:text-slate-700"
+                    className="absolute right-16 p-1 text-[#6B7280] hover:text-[#111827]"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
                 <button
                   type="submit"
-                  className="absolute right-1.5 px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+                  className="absolute right-1.5 px-3 py-1 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-xl text-xs font-bold transition cursor-pointer"
                 >
                   Search
                 </button>
@@ -869,10 +869,10 @@ export default function ServicesMarketplacePage() {
                   <button
                     type="button"
                     onClick={() => setIsProfileMenuOpen(prev => !prev)}
-                    className="flex items-center gap-1.5 p-0.5 sm:px-2 sm:py-1 rounded-full sm:rounded-xl hover:bg-slate-100 border border-transparent hover:border-slate-200 transition cursor-pointer"
+                    className="flex items-center gap-1.5 p-0.5 sm:px-2 sm:py-1 rounded-full sm:rounded-xl hover:bg-[#F8F9FA] border border-transparent hover:border-[#E5E7EB] transition cursor-pointer"
                     title="Profile & Account Options"
                   >
-                    <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-amber-600 border-2 border-orange-500 flex items-center justify-center shrink-0 text-white font-black text-xs">
+                    <div className="w-8 h-8 rounded-full overflow-hidden bg-[#FFF7ED] border border-[#FED7AA] flex items-center justify-center shrink-0 text-[#C2410C] font-black text-xs">
                       {currentCustomer.avatar ? (
                         <img src={currentCustomer.avatar} alt={currentCustomer.name} className="w-full h-full object-cover" />
                       ) : (
@@ -880,10 +880,10 @@ export default function ServicesMarketplacePage() {
                       )}
                     </div>
                     <div className="hidden lg:block text-left">
-                      <div className="text-xs font-black text-slate-900 leading-tight">{currentCustomer.name}</div>
-                      <div className="text-[10px] text-orange-600 font-bold leading-tight">Profile ▾</div>
+                      <div className="text-xs font-bold text-[#111827] leading-tight">{currentCustomer.name}</div>
+                      <div className="text-[10px] text-[#C2410C] font-semibold leading-tight">Profile ▾</div>
                     </div>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-500 hidden sm:block md:hidden lg:hidden" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[#6B7280] hidden sm:block md:hidden lg:hidden" />
                   </button>
 
                   {isProfileMenuOpen && (
@@ -892,11 +892,11 @@ export default function ServicesMarketplacePage() {
                         className="fixed inset-0 z-40"
                         onClick={() => setIsProfileMenuOpen(false)}
                       />
-                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50 animate-fadeIn">
-                        <div className="px-3.5 py-2 border-b border-slate-100">
-                          <div className="text-xs font-black text-slate-900 truncate">{currentCustomer.name}</div>
-                          <div className="text-[10px] text-slate-500 truncate">{currentCustomer.phone || currentCustomer.email}</div>
-                          <span className="inline-block mt-1 text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200">
+                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-[#E5E7EB] shadow-lg py-2 z-50 animate-fadeIn">
+                        <div className="px-3.5 py-2 border-b border-[#E5E7EB]">
+                          <div className="text-xs font-bold text-[#111827] truncate">{currentCustomer.name}</div>
+                          <div className="text-[10px] text-[#6B7280] truncate">{currentCustomer.phone || currentCustomer.email}</div>
+                          <span className="inline-block mt-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]">
                             Verified Customer
                           </span>
                         </div>
@@ -907,9 +907,9 @@ export default function ServicesMarketplacePage() {
                             setProfileSaveMsg(null);
                             setIsEditProfileOpen(true);
                           }}
-                          className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-700 flex items-center gap-2 transition cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#4B5563] hover:bg-[#FFF7ED] hover:text-[#C2410C] flex items-center gap-2 transition cursor-pointer"
                         >
-                          <Pencil className="w-3.5 h-3.5 text-orange-600" />
+                          <Pencil className="w-3.5 h-3.5 text-[#D97706]" />
                           <span>Edit Profile</span>
                         </button>
                         <button
@@ -918,19 +918,19 @@ export default function ServicesMarketplacePage() {
                             setIsProfileMenuOpen(false);
                             openMyBookingsModal();
                           }}
-                          className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#4B5563] hover:bg-[#F8F9FA] hover:text-[#111827] flex items-center gap-2 transition cursor-pointer"
                         >
-                          <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                          <Calendar className="w-3.5 h-3.5 text-[#6B7280]" />
                           <span>My Bookings</span>
                         </button>
-                        <div className="my-1 border-t border-slate-100" />
+                        <div className="my-1 border-t border-[#E5E7EB]" />
                         <button
                           type="button"
                           onClick={() => {
                             setIsProfileMenuOpen(false);
                             logout();
                           }}
-                          className="w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition cursor-pointer"
                         >
                           <LogOut className="w-3.5 h-3.5" />
                           <span>Logout</span>
@@ -942,7 +942,7 @@ export default function ServicesMarketplacePage() {
               ) : (
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-gradient-to-r from-orange-600 to-amber-600 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-md shadow-orange-500/20 hover:from-orange-700 hover:to-amber-700 transition whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-xl text-[11px] sm:text-xs font-bold transition whitespace-nowrap"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>Sign In</span>
@@ -953,16 +953,16 @@ export default function ServicesMarketplacePage() {
 
           {/* Mobile Row 2: Location Dropdown + My Bookings Button right next to its right side */}
           <div className="flex md:hidden items-center justify-between gap-2 min-w-0">
-            <div className="flex-1 min-w-0 flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-xs font-bold text-slate-800 transition cursor-pointer border border-slate-200">
-              <MapPin className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+            <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2.5 py-1.5 bg-[#F8F9FA] hover:bg-[#FFF7ED] rounded-xl text-xs font-bold text-[#111827] transition cursor-pointer border border-[#E5E7EB]">
+              <MapPin className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
               <select
                 value={selectedZone}
                 onChange={(e) => setSelectedZone(e.target.value)}
                 aria-label="Select Zone"
-                className="bg-transparent outline-none cursor-pointer text-[11px] font-bold text-slate-800 w-full truncate"
+                className="bg-transparent outline-none cursor-pointer text-[11px] font-bold text-[#111827] w-full truncate"
               >
                 {MARKETPLACE_ZONES.map(z => (
-                  <option key={z.id} value={z.id} className="bg-white text-slate-800">
+                  <option key={z.id} value={z.id} className="bg-white text-[#111827]">
                     {z.icon} {z.name}
                   </option>
                 ))}
@@ -972,9 +972,9 @@ export default function ServicesMarketplacePage() {
             <button
               type="button"
               onClick={openMyBookingsModal}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-[11px] font-bold border border-slate-200 transition cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#F8F9FA] hover:bg-[#FFF7ED] text-[#4B5563] hover:text-[#C2410C] rounded-xl text-[11px] font-bold border border-[#E5E7EB] hover:border-[#FED7AA] transition cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Calendar className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+              <Calendar className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
               <span>My Bookings</span>
             </button>
           </div>
@@ -982,26 +982,26 @@ export default function ServicesMarketplacePage() {
           {/* Mobile Row 3: Search Bar */}
           <form onSubmit={handleSearchSubmit} className="md:hidden relative">
             <div className="relative flex items-center">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[#6B7280] absolute left-3 pointer-events-none" />
               <input
                 type="text"
                 placeholder='Search services, products, providers...'
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 rounded-xl pl-8 pr-20 py-2 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none transition"
+                className="w-full bg-[#F8F9FA] border border-[#E5E7EB] focus:border-[#FED7AA] focus:bg-white focus:ring-2 focus:ring-[#FFF3E8] rounded-xl pl-8 pr-20 py-2 text-xs font-semibold text-[#111827] placeholder:text-[#6B7280] outline-none transition"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => { setSearchQuery(''); fetchMarketplaceData(); }}
-                  className="absolute right-16 p-1 text-slate-400 hover:text-slate-700"
+                  className="absolute right-16 p-1 text-[#6B7280] hover:text-[#111827]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
               <button
                 type="submit"
-                className="absolute right-1 px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-[11px] font-bold transition shadow-xs cursor-pointer"
+                className="absolute right-1 px-2.5 py-1 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-lg text-[11px] font-bold transition cursor-pointer"
               >
                 Search
               </button>
@@ -1011,35 +1011,35 @@ export default function ServicesMarketplacePage() {
       </header>
 
       {/* SERVICE CATEGORIES & SELECTED CATEGORY DRILL-DOWN */}
-      <section className="border-b border-slate-200 bg-white py-3 sm:py-4 px-3 sm:px-6 lg:px-8">
+      <section className="border-b border-[#E5E7EB] bg-white py-3.5 sm:py-4 px-3 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-3">
           {selectedCategory === 'ALL' ? (
             <>
               {/* Domain Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-slate-100 pb-2.5">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-[#E5E7EB]/80 pb-2.5">
                 <button
                   onClick={() => { setSelectedDomain('ALL'); setSelectedCategory('ALL'); setSelectedSubcategory('ALL'); }}
-                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition cursor-pointer ${selectedDomain === 'ALL'
-                    ? 'bg-orange-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:text-slate-950 hover:bg-slate-200 border border-slate-200'
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer ${selectedDomain === 'ALL'
+                    ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
+                    : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
                     }`}
                 >
                   All Categories
                 </button>
                 <button
                   onClick={() => setSelectedDomain('SERVICES')}
-                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition cursor-pointer ${selectedDomain === 'SERVICES'
-                    ? 'bg-orange-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:text-slate-950 hover:bg-slate-200 border border-slate-200'
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer ${selectedDomain === 'SERVICES'
+                    ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
+                    : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
                     }`}
                 >
                   Services
                 </button>
                 <button
                   onClick={() => setSelectedDomain('SHOPS_PRODUCTS')}
-                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition cursor-pointer ${selectedDomain === 'SHOPS_PRODUCTS'
-                    ? 'bg-orange-600 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:text-slate-950 hover:bg-slate-200 border border-slate-200'
+                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer ${selectedDomain === 'SHOPS_PRODUCTS'
+                    ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
+                    : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
                     }`}
                 >
                   Shops &amp; Rentals
@@ -1047,7 +1047,7 @@ export default function ServicesMarketplacePage() {
               </div>
 
               {/* Categories Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
                 {MARKETPLACE_CATEGORIES
                   .filter(cat => selectedDomain === 'ALL' || cat.domain === selectedDomain)
                   .map((cat) => (
@@ -1058,19 +1058,19 @@ export default function ServicesMarketplacePage() {
                         setSelectedSubcategory('ALL');
                         setSelectedProviderId('ALL');
                       }}
-                      className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border bg-white border-slate-200 hover:border-orange-400 hover:shadow-sm hover:bg-orange-50/40 transition-all cursor-pointer flex flex-col justify-between min-w-0"
+                      className="p-2.5 sm:p-3 rounded-2xl border bg-white border-[#E5E7EB] hover:border-[#FED7AA] hover:shadow-sm hover:bg-[#FFF7ED]/40 transition-all cursor-pointer flex flex-col justify-between min-w-0 shadow-[0_1px_2px_rgba(17,24,39,0.03)]"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xl sm:text-2xl">{cat.icon}</span>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-8 h-8 rounded-xl bg-[#FFF7ED] border border-[#FED7AA]/70 flex items-center justify-center text-base sm:text-lg shrink-0">{cat.icon}</span>
                           {cat.badge && (
-                            <span className="text-[8px] sm:text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 truncate">
+                            <span className="text-[8px] sm:text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-[#FFF3E8] text-[#C2410C] border border-[#FED7AA] truncate">
                               {cat.badge}
                             </span>
                           )}
                         </div>
-                        <h4 className="font-black text-[11px] sm:text-xs text-slate-900 leading-tight mt-1 truncate">{cat.name}</h4>
-                        <p className="text-[9px] sm:text-[10px] text-slate-500 line-clamp-1 mt-0.5">{cat.description}</p>
+                        <h4 className="font-bold text-[11px] sm:text-xs text-[#111827] leading-tight mt-2 truncate">{cat.name}</h4>
+                        <p className="text-[9px] sm:text-[10px] text-[#6B7280] line-clamp-1 mt-0.5">{cat.description}</p>
                       </div>
                     </div>
                   ))}
@@ -1086,18 +1086,18 @@ export default function ServicesMarketplacePage() {
                     setSelectedSubcategory('ALL');
                     setSelectedProviderId('ALL');
                   }}
-                  className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] sm:text-xs font-black border border-slate-200 transition cursor-pointer shrink-0"
+                  className="px-2.5 py-1 rounded-xl bg-[#F8F9FA] hover:bg-[#FFF7ED] text-[#111827] text-[11px] sm:text-xs font-bold border border-[#E5E7EB] hover:border-[#FED7AA] transition cursor-pointer shrink-0"
                 >
                   ← All Categories
                 </button>
                 {activeCategoryObj && (
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-base sm:text-lg shrink-0">{activeCategoryObj.icon}</span>
-                    <span className="font-black text-xs sm:text-sm text-slate-900 truncate">{activeCategoryObj.name}</span>
+                    <span className="font-bold text-xs sm:text-sm text-[#111827] truncate">{activeCategoryObj.name}</span>
                   </div>
                 )}
               </div>
-              <span className="text-[10px] sm:text-xs font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200 shrink-0">
+              <span className="text-[10px] sm:text-xs font-bold text-[#C2410C] bg-[#FFF7ED] px-2.5 py-0.5 rounded-full border border-[#FED7AA] shrink-0">
                 {providers.length} Provider{providers.length === 1 ? '' : 's'} • {displayedServices.length} Offering{displayedServices.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -1105,13 +1105,13 @@ export default function ServicesMarketplacePage() {
 
           {/* Subcategories Pills Ribbon */}
           {activeCategoryObj && (
-            <div className="pt-2 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-              <span className="text-[11px] font-bold text-slate-500 shrink-0">Subcategories:</span>
+            <div className="pt-2 border-t border-[#E5E7EB]/80 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              <span className="text-[11px] font-semibold text-[#6B7280] shrink-0">Subcategories:</span>
               <button
                 onClick={() => setSelectedSubcategory('ALL')}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition cursor-pointer ${selectedSubcategory === 'ALL'
-                  ? 'bg-orange-600 text-white font-black shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
+                  ? 'bg-[#FFF3E8] text-[#C2410C] border border-[#FED7AA]'
+                  : 'bg-[#F8F9FA] text-[#4B5563] hover:bg-gray-100 border border-[#E5E7EB]'
                   }`}
               >
                 All {activeCategoryObj.name}
@@ -1124,8 +1124,8 @@ export default function ServicesMarketplacePage() {
                     setActiveCatalogTab('PACKAGES');
                   }}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1 transition cursor-pointer ${selectedSubcategory === sub.name
-                    ? 'bg-orange-600 text-white font-black shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
+                    ? 'bg-[#FFF3E8] text-[#C2410C] border border-[#FED7AA]'
+                    : 'bg-[#F8F9FA] text-[#4B5563] hover:bg-gray-100 border border-[#E5E7EB]'
                     }`}
                 >
                   {sub.icon && <span>{sub.icon}</span>}
@@ -1135,27 +1135,27 @@ export default function ServicesMarketplacePage() {
             </div>
           )}
           {/* View Switcher Right Below Categories & Subcategories (Service Packages First) */}
-          <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+          <div className="pt-2 border-t border-[#E5E7EB]/80 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setActiveCatalogTab('PACKAGES')}
-              className={`py-2 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer border whitespace-nowrap ${activeCatalogTab === 'PACKAGES'
-                ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              className={`py-2 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer border whitespace-nowrap ${activeCatalogTab === 'PACKAGES'
+                ? 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]'
+                : 'bg-[#F8F9FA] text-[#4B5563] border-[#E5E7EB] hover:bg-gray-100'
                 }`}
             >
-              <ShoppingBag className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${activeCatalogTab === 'PACKAGES' ? 'text-orange-100' : 'text-orange-600'}`} />
+              <ShoppingBag className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${activeCatalogTab === 'PACKAGES' ? 'text-[#C2410C]' : 'text-[#D97706]'}`} />
               <span>Service Packages</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveCatalogTab('PROVIDERS')}
-              className={`py-2 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer border whitespace-nowrap ${activeCatalogTab === 'PROVIDERS'
-                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              className={`py-2 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer border whitespace-nowrap ${activeCatalogTab === 'PROVIDERS'
+                ? 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]'
+                : 'bg-[#F8F9FA] text-[#4B5563] border-[#E5E7EB] hover:bg-gray-100'
                 }`}
             >
-              <ShieldCheck className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${activeCatalogTab === 'PROVIDERS' ? 'text-orange-400' : 'text-orange-600'}`} />
+              <ShieldCheck className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${activeCatalogTab === 'PROVIDERS' ? 'text-[#C2410C]' : 'text-[#D97706]'}`} />
               <span>Service Providers</span>
             </button>
           </div>
@@ -1167,16 +1167,16 @@ export default function ServicesMarketplacePage() {
       <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 w-full flex-1">
         <div className="flex items-center justify-between mb-3 sm:mb-4">
           <div>
-            <h2 className="text-sm sm:text-lg font-black text-slate-950 tracking-tight flex items-center gap-1.5 sm:gap-2">
-              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+            <h2 className="text-sm sm:text-lg font-black text-[#111827] tracking-tight flex items-center gap-1.5 sm:gap-2">
+              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#D97706] shrink-0" />
               <span>Verified Service Providers &amp; Studios in {selectedZone === 'ALL' ? 'All Zones' : selectedZone}</span>
             </h2>
-            <p className="text-[11px] sm:text-xs text-slate-500">Tap any provider to view their profile and full service &amp; rental menu.</p>
+            <p className="text-[11px] sm:text-xs text-[#6B7280]">Tap any provider to view their profile and full service &amp; rental menu.</p>
           </div>
           {selectedProviderId !== 'ALL' && (
             <button
               onClick={() => setSelectedProviderId('ALL')}
-              className="text-xs font-bold text-orange-600 hover:text-orange-700 underline cursor-pointer"
+              className="text-xs font-bold text-[#C2410C] hover:underline cursor-pointer"
             >
               Show All Providers
             </button>
@@ -1184,10 +1184,10 @@ export default function ServicesMarketplacePage() {
         </div>
 
         {providers.length === 0 ? (
-          <div className="py-12 text-center bg-white rounded-2xl border border-dashed border-slate-200 p-6 shadow-xs">
-            <Building className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-            <h3 className="font-black text-sm text-slate-900">No Matching Providers Found</h3>
-            <p className="text-xs text-slate-500 mt-1">Try switching zone/category or check Service Packages.</p>
+          <div className="py-12 text-center bg-white rounded-2xl border border-[#E5E7EB] p-6">
+            <Building className="w-10 h-10 mx-auto text-[#6B7280]/50 mb-2" />
+            <h3 className="font-bold text-sm text-[#111827]">No Matching Providers Found</h3>
+            <p className="text-xs text-[#6B7280] mt-1">Try switching zone/category or check Service Packages.</p>
           </div>
         ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -1196,49 +1196,49 @@ export default function ServicesMarketplacePage() {
             return (
               <div
                 key={prov.id}
-                className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all flex flex-col justify-between min-w-0 overflow-hidden ${isSelected
-                  ? 'bg-orange-50/60 border-orange-500 shadow-md ring-2 ring-orange-500/20'
-                  : 'bg-white border-slate-200 hover:border-orange-300 hover:shadow-sm'
+                className={`p-2.5 sm:p-4 rounded-2xl border transition-all flex flex-col justify-between min-w-0 overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.03)] hover:shadow-[0_6px_16px_rgba(17,24,39,0.06)] ${isSelected
+                  ? 'bg-[#FFF7ED]/50 border-[#FED7AA] ring-1 ring-[#FED7AA]'
+                  : 'bg-white border-[#E5E7EB] hover:border-[#FED7AA]'
                   }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center justify-between gap-1 mb-2">
-                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-[#F8F9FA] border border-[#E5E7EB] flex items-center justify-center shrink-0">
                       {prov.logoUrl ? (
                         <img src={prov.logoUrl} alt={prov.name} className="w-full h-full object-cover" />
                       ) : (
-                        <Building className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+                        <Building className="w-4 h-4 sm:w-5 sm:h-5 text-[#6B7280]" />
                       )}
                     </div>
-                    <span className="px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-800 border border-orange-200 flex items-center gap-0.5 shrink-0">
-                      <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-orange-600" />
+                    <span className="px-1.5 py-0.5 rounded-full text-[8px] sm:text-[10px] font-bold uppercase tracking-wider bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA] flex items-center gap-0.5 shrink-0">
+                      <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#D97706]" />
                       <span>Verified</span>
                     </span>
                   </div>
 
                   <h3
                     onClick={() => openProviderProfile(prov)}
-                    className="font-black text-[11px] sm:text-xs text-slate-900 hover:text-orange-700 transition cursor-pointer line-clamp-1"
+                    className="font-bold text-[11px] sm:text-xs text-[#111827] hover:text-[#C2410C] transition cursor-pointer line-clamp-1"
                   >
                     {prov.name}
                   </h3>
-                  <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{prov.tagline || prov.businessType}</p>
+                  <p className="text-[10px] text-[#6B7280] mt-0.5 line-clamp-1">{prov.tagline || prov.businessType}</p>
 
-                  <div className="flex items-center gap-1 mt-1.5 text-[10px] text-slate-600 min-w-0">
-                    <MapPin className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-orange-600 shrink-0" />
+                  <div className="flex items-center gap-1 mt-1.5 text-[10px] text-[#4B5563] min-w-0">
+                    <MapPin className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#D97706] shrink-0" />
                     <span className="truncate">{prov.zone || prov.city}{prov.state ? `, ${prov.state}` : ''}</span>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs font-bold">
+                <div className="pt-2 border-t border-[#E5E7EB]/80 mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs font-bold">
                   <div className="flex items-center gap-1 text-amber-500">
                     <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                    <span className="text-slate-900 font-black text-[11px] sm:text-xs">{prov.rating || 4.9}</span>
-                    <span className="text-slate-400 text-[9px] sm:text-[10px]">({prov.reviewsCount || 40})</span>
+                    <span className="text-[#111827] font-bold text-[11px] sm:text-xs">{prov.rating || 4.9}</span>
+                    <span className="text-[#6B7280] text-[9px] sm:text-[10px]">({prov.reviewsCount || 40})</span>
                   </div>
                   <button
                     onClick={() => openProviderProfile(prov)}
-                    className="w-full sm:w-auto py-1 px-2 rounded-lg bg-orange-50 hover:bg-orange-100 text-[10px] sm:text-[11px] font-extrabold text-orange-700 border border-orange-200 transition cursor-pointer whitespace-nowrap text-center"
+                    className="w-full sm:w-auto py-1 px-2.5 rounded-lg bg-[#FFF7ED] hover:bg-[#FFF3E8] text-[10px] sm:text-[11px] font-bold text-[#C2410C] border border-[#FED7AA] transition cursor-pointer whitespace-nowrap text-center"
                   >
                     View Menu →
                   </button>
@@ -1253,71 +1253,71 @@ export default function ServicesMarketplacePage() {
 
       {/* 6. MAIN SERVICE COMPARISON VIEW */}
       {activeCatalogTab === 'PACKAGES' && (
-      <section id="marketplace-services-grid" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 pb-16 w-full flex-1">
+      <section id="marketplace-services-grid" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-5 pb-16 w-full flex-1">
         {/* Comparison Header & Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 mb-4 sm:mb-6 border-b border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 mb-4 sm:mb-6 border-b border-[#E5E7EB]">
           <div className="flex items-center justify-between sm:justify-start gap-2">
-            <h2 className="text-sm sm:text-lg font-black text-slate-950 tracking-tight">
+            <h2 className="text-sm sm:text-lg font-black text-[#111827] tracking-tight">
               Service Packages &amp; Rentals
             </h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA] whitespace-nowrap">
               {displayedServices.length} Results
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Offerings Type Filter (All, Services, Rentals) */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[10px] sm:text-xs font-bold">
+            <div className="flex items-center gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB] text-[10px] sm:text-xs font-bold">
               <button
                 onClick={() => setMarketplaceItemTypeFilter('ALL')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'ALL' ? 'bg-white text-slate-900 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'ALL' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
               >
                 All Items
               </button>
               <button
                 onClick={() => setMarketplaceItemTypeFilter('SERVICES')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'SERVICES' ? 'bg-white text-orange-700 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'SERVICES' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
               >
                 ✨ Services
               </button>
               <button
                 onClick={() => setMarketplaceItemTypeFilter('RENTALS')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'RENTALS' ? 'bg-white text-purple-700 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'RENTALS' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
               >
                 🏷️ Rentals
               </button>
             </div>
 
             {/* Service Mode Filter */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[10px] sm:text-xs font-bold">
+            <div className="flex items-center gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB] text-[10px] sm:text-xs font-bold">
               <button
                 onClick={() => setServiceModeFilter('ALL')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'ALL' ? 'bg-white text-slate-900 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'ALL' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
               >
                 All Modes
               </button>
               <button
                 onClick={() => setServiceModeFilter('IN_STORE')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'IN_STORE' ? 'bg-white text-slate-900 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'IN_STORE' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
               >
                 🏢 In-Office
               </button>
               <button
                 onClick={() => setServiceModeFilter('AT_HOME')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'AT_HOME' ? 'bg-white text-slate-900 shadow-2xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'AT_HOME' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
               >
                 🏠 Doorstep
               </button>
             </div>
 
             {/* Sort Dropdown */}
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-slate-600">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#4B5563]">
               <span>Sort:</span>
               <select
                 value={priceSort}
                 onChange={(e) => setPriceSort(e.target.value as any)}
                 aria-label="Sort by price"
-                className="bg-white border border-slate-200 rounded-xl px-2 py-1 text-[11px] sm:text-xs font-bold text-slate-800 outline-none cursor-pointer shadow-2xs"
+                className="bg-white border border-[#E5E7EB] rounded-xl px-2 py-1 text-[11px] sm:text-xs font-bold text-[#111827] outline-none cursor-pointer"
               >
                 <option value="NONE">Recommended</option>
                 <option value="LOW_TO_HIGH">Price: Low to High</option>
@@ -1330,15 +1330,15 @@ export default function ServicesMarketplacePage() {
 
         {/* Comparison Services Grid */}
         {loading ? (
-          <div className="py-24 text-center text-slate-400">
-            <RefreshCw className="w-8 h-8 mx-auto animate-spin text-orange-600 mb-2" />
+          <div className="py-24 text-center text-[#6B7280]">
+            <RefreshCw className="w-8 h-8 mx-auto animate-spin text-[#D97706] mb-2" />
             <p className="text-xs font-bold">Loading live catalogues and pricing from verified providers...</p>
           </div>
         ) : displayedServices.length === 0 ? (
-          <div className="py-20 text-center bg-white rounded-2xl border border-dashed border-slate-200 p-8 shadow-xs">
-            <ShoppingBag className="w-12 h-12 mx-auto text-slate-300 mb-2" />
-            <h3 className="font-black text-sm text-slate-900">No Matching Services Found</h3>
-            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+          <div className="py-20 text-center bg-white rounded-2xl border border-[#E5E7EB] p-8">
+            <ShoppingBag className="w-12 h-12 mx-auto text-[#6B7280]/40 mb-2" />
+            <h3 className="font-bold text-sm text-[#111827]">No Matching Services Found</h3>
+            <p className="text-xs text-[#6B7280] mt-1 max-w-sm mx-auto">
               No services match your active filters. Try searching "web development", "ac service", "ai automation" or reset filters.
             </p>
             <button
@@ -1349,7 +1349,7 @@ export default function ServicesMarketplacePage() {
                 setSearchQuery('');
                 setSelectedProviderId('ALL');
               }}
-              className="mt-4 px-4 py-2 bg-orange-600 text-white rounded-xl text-xs font-bold hover:bg-orange-700 transition cursor-pointer shadow-xs"
+              className="mt-4 px-4 py-2 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-xl text-xs font-bold transition cursor-pointer"
             >
               Reset All Filters
             </button>
@@ -1374,19 +1374,19 @@ export default function ServicesMarketplacePage() {
                 return (
                   <div
                     key={service.id}
-                    className="bg-white rounded-xl sm:rounded-2xl border-2 border-purple-200/80 overflow-hidden shadow-xs hover:border-purple-400 hover:shadow-lg transition-all flex flex-col justify-between group min-w-0"
+                    className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.03)] hover:border-[#FED7AA] hover:shadow-[0_6px_16px_rgba(17,24,39,0.06)] transition-all flex flex-col justify-between group min-w-0"
                   >
                     <div>
                       {/* Cover Photo with Lightbox trigger & Rental Badge */}
-                      <div className="relative h-28 sm:h-44 w-full bg-slate-100 overflow-hidden cursor-pointer" onClick={() => openLightbox(service)}>
+                      <div className="relative h-28 sm:h-44 w-full bg-[#F8F9FA] overflow-hidden cursor-pointer" onClick={() => openLightbox(service)}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={service.coverImage || service.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800'}
                           alt={service.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                         />
-                        <div className="absolute top-2 left-2 px-1.5 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[9px] font-black rounded-md uppercase tracking-wider flex items-center gap-1 shadow">
-                          <Package className="w-2.5 h-2.5 text-purple-200" />
+                        <div className="absolute top-2 left-2 px-2 py-0.5 bg-white/95 backdrop-blur-xs text-[#C2410C] border border-[#FED7AA] text-[9px] font-bold rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                          <Package className="w-2.5 h-2.5 text-[#D97706]" />
                           <span>Rent</span>
                         </div>
                         {photosCount > 0 && (
@@ -1396,9 +1396,9 @@ export default function ServicesMarketplacePage() {
                               e.stopPropagation();
                               openLightbox(service);
                             }}
-                            className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/75 hover:bg-black/90 backdrop-blur-xs text-white text-[9px] font-mono font-bold rounded flex items-center gap-1 shadow cursor-pointer transition"
+                            className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-white/95 hover:bg-white text-[#111827] border border-[#E5E7EB] text-[9px] font-mono font-bold rounded-md flex items-center gap-1 shadow-xs cursor-pointer transition"
                           >
-                            <Camera className="w-2.5 h-2.5 text-purple-300" />
+                            <Camera className="w-2.5 h-2.5 text-[#D97706]" />
                             <span>{photosCount}</span>
                           </button>
                         )}
@@ -1406,25 +1406,25 @@ export default function ServicesMarketplacePage() {
 
                       <div className="p-2.5 sm:p-4 min-w-0">
                         {/* Provider Header */}
-                        <div className="flex flex-col gap-1 pb-2 border-b border-slate-100 min-w-0">
+                        <div className="flex flex-col gap-1 pb-2 border-b border-[#E5E7EB]/80 min-w-0">
                           <button
                             onClick={() => openProviderProfile(service)}
                             className="flex items-center gap-1.5 text-left group/prov cursor-pointer min-w-0"
                             title="Click to view provider storefront"
                           >
-                            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg overflow-hidden bg-purple-50 border border-purple-200 flex items-center justify-center shrink-0">
+                            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg overflow-hidden bg-[#F8F9FA] border border-[#E5E7EB] flex items-center justify-center shrink-0">
                               {service.providerLogo ? (
                                 <img src={service.providerLogo} alt={service.providerName} className="w-full h-full object-cover" />
                               ) : (
-                                <Building className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-purple-600" />
+                                <Building className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6B7280]" />
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <div className="text-[10px] sm:text-xs font-black text-slate-900 group-hover/prov:text-purple-700 transition truncate underline decoration-dotted">
+                              <div className="text-[10px] sm:text-xs font-bold text-[#111827] group-hover/prov:text-[#C2410C] transition truncate underline decoration-dotted">
                                 {service.providerName}
                               </div>
-                              <div className="text-[9px] text-slate-500 flex items-center gap-0.5 truncate">
-                                <MapPin className="w-2.5 h-2.5 text-purple-600 shrink-0" />
+                              <div className="text-[9px] text-[#6B7280] flex items-center gap-0.5 truncate">
+                                <MapPin className="w-2.5 h-2.5 text-[#D97706] shrink-0" />
                                 <span className="truncate">{service.providerZone || service.providerCity}</span>
                               </div>
                             </div>
@@ -1435,11 +1435,11 @@ export default function ServicesMarketplacePage() {
                         <div className="pt-2 min-w-0">
                           <h3
                             onClick={() => openLightbox(service)}
-                            className="font-black text-xs sm:text-sm text-slate-950 group-hover:text-purple-700 transition cursor-pointer line-clamp-2 leading-snug"
+                            className="font-bold text-xs sm:text-sm text-[#111827] group-hover:text-[#C2410C] transition cursor-pointer line-clamp-2 leading-snug"
                           >
                             {service.name}
                           </h3>
-                          <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                          <p className="text-[10px] sm:text-xs text-[#6B7280] mt-0.5 line-clamp-2 leading-relaxed">
                             {service.description || 'Flexible rental product booking.'}
                           </p>
                         </div>
@@ -1447,19 +1447,19 @@ export default function ServicesMarketplacePage() {
                     </div>
 
                     {/* Rental Card Footer */}
-                    <div className="p-2.5 sm:px-4 sm:pb-4 sm:pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="p-2.5 sm:px-4 sm:pb-4 sm:pt-3 bg-[#FAFAFA] border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs sm:text-base font-black text-slate-950 font-mono truncate">
-                          {service.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()} <span className="text-[9px] sm:text-xs font-normal text-slate-500">/{unitText}</span>
+                        <div className="text-xs sm:text-base font-black text-[#111827] font-mono truncate">
+                          {service.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()} <span className="text-[9px] sm:text-xs font-normal text-[#6B7280]">/{unitText}</span>
                         </div>
-                        <span className="text-[9px] sm:text-[10px] text-slate-500 block font-medium truncate">
+                        <span className="text-[9px] sm:text-[10px] text-[#6B7280] block font-medium truncate">
                           + {service.providerCurrencySymbol || '₹'}{(service.securityDeposit || 0).toLocaleString()} deposit
                         </span>
                       </div>
 
                       <button
                         onClick={() => startRentalBooking(service)}
-                        className="w-full sm:w-auto px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition shadow-sm cursor-pointer shrink-0"
+                        className="w-full sm:w-auto px-3 py-1.5 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer shrink-0"
                       >
                         <CalendarRange className="w-3 h-3" />
                         <span>Book</span>
@@ -1472,45 +1472,45 @@ export default function ServicesMarketplacePage() {
               return (
                 <div
                   key={service.id}
-                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:border-orange-300 hover:shadow-md transition-all flex flex-col justify-between"
+                  className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.03)] hover:border-[#FED7AA] hover:shadow-[0_6px_16px_rgba(17,24,39,0.06)] transition-all flex flex-col justify-between group"
                 >
                   {/* Card Header & Provider Profile Link */}
                   <div className="p-2.5 sm:p-5 min-w-0">
-                    <div className="flex flex-col gap-1.5 pb-2 sm:pb-3 border-b border-slate-100 min-w-0">
+                    <div className="flex flex-col gap-1.5 pb-2 sm:pb-3 border-b border-[#E5E7EB]/80 min-w-0">
                       <button
                         onClick={() => openProviderProfile(service)}
-                        className="flex items-center gap-1.5 sm:gap-2 text-left group cursor-pointer min-w-0"
+                        className="flex items-center gap-1.5 sm:gap-2 text-left group/prov cursor-pointer min-w-0"
                         title="Click to view full provider profile and packages"
                       >
-                        <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg overflow-hidden bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+                        <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg overflow-hidden bg-[#F8F9FA] border border-[#E5E7EB] flex items-center justify-center shrink-0">
                           {service.providerLogo ? (
                             <img src={service.providerLogo} alt={service.providerName} className="w-full h-full object-cover" />
                           ) : (
-                            <Building className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400" />
+                            <Building className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#6B7280]" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[10px] sm:text-xs font-black text-slate-900 group-hover:text-orange-700 transition truncate underline decoration-dotted">
+                          <div className="text-[10px] sm:text-xs font-bold text-[#111827] group-hover/prov:text-[#C2410C] transition truncate underline decoration-dotted">
                             {service.providerName}
                           </div>
-                          <div className="text-[9px] sm:text-[10px] text-slate-500 flex items-center gap-0.5 truncate">
-                            <MapPin className="w-2.5 h-2.5 text-orange-600 shrink-0" />
+                          <div className="text-[9px] sm:text-[10px] text-[#6B7280] flex items-center gap-0.5 truncate">
+                            <MapPin className="w-2.5 h-2.5 text-[#D97706] shrink-0" />
                             <span className="truncate">{service.providerZone || service.providerCity}</span>
                           </div>
                         </div>
                       </button>
 
-                      <span className="self-start px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-full">
+                      <span className="self-start px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB] truncate max-w-full">
                         {service.serviceMode === 'IN_STORE' ? '🏢 In-Office' : '🏠 Doorstep'}
                       </span>
                     </div>
 
                     {/* Title & Description */}
-                    <div className="pt-2 sm:pt-3 min-w-0">
-                      <h3 className="font-black text-xs sm:text-sm text-slate-950 group-hover:text-orange-700 transition line-clamp-2 leading-snug">
+                    <div className="pt-2.5 sm:pt-3 min-w-0">
+                      <h3 className="font-bold text-xs sm:text-sm text-[#111827] group-hover:text-[#C2410C] transition line-clamp-2 leading-snug">
                         {service.name}
                       </h3>
-                      <p className="text-[10px] sm:text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-[10px] sm:text-xs text-[#6B7280] mt-1 line-clamp-2 leading-relaxed">
                         {service.description || 'Professional service delivered with guaranteed satisfaction.'}
                       </p>
                     </div>
@@ -1521,7 +1521,7 @@ export default function ServicesMarketplacePage() {
                         {service.serviceDeliverables.slice(0, 3).map((del, i) => (
                           <span
                             key={i}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200"
+                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB]"
                           >
                             ✓ {del}
                           </span>
@@ -1530,34 +1530,34 @@ export default function ServicesMarketplacePage() {
                     )}
 
                     {/* Meta info: duration & rating */}
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 sm:mt-4 text-[10px] sm:text-xs font-bold text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 sm:mt-4 text-[10px] sm:text-xs font-semibold text-[#6B7280]">
                       <div className="flex items-center gap-1 shrink-0">
-                        <Clock className="w-3 h-3 text-slate-400" />
+                        <Clock className="w-3 h-3 text-[#6B7280]" />
                         <span>{service.durationMinutes || 60}m</span>
                       </div>
                       <div className="flex items-center gap-0.5 text-amber-500 shrink-0">
                         <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                        <span className="text-slate-900 font-black">{service.rating || 4.9}</span>
-                        <span className="text-slate-400 text-[9px] sm:text-[10px]">({service.reviewsCount || 40})</span>
+                        <span className="text-[#111827] font-bold">{service.rating || 4.9}</span>
+                        <span className="text-[#6B7280] text-[9px] sm:text-[10px]">({service.reviewsCount || 40})</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Card Footer: Pricing Comparison & Actions */}
-                  <div className="p-2.5 sm:p-4 bg-slate-50/80 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="p-2.5 sm:p-4 bg-[#FAFAFA] border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400">Starting at</div>
+                      <div className="text-[9px] sm:text-[10px] uppercase font-semibold text-[#6B7280]">Starting at</div>
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-sm sm:text-base font-black text-slate-950">
+                        <span className="text-sm sm:text-base font-black text-[#111827]">
                           {service.providerCurrencySymbol || '₹'}{(service.startingPriceAt || service.basePrice).toLocaleString()}
                         </span>
                         {service.originalPrice && service.originalPrice > (service.startingPriceAt || service.basePrice) && (
-                          <span className="text-[10px] sm:text-xs text-slate-400 line-through font-semibold">
+                          <span className="text-[10px] sm:text-xs text-[#6B7280] line-through font-medium">
                             ₹{service.originalPrice.toLocaleString()}
                           </span>
                         )}
                         {discountPercent && (
-                          <span className="px-1 py-0.2 rounded text-[8px] sm:text-[9px] font-black bg-orange-100 text-orange-800">
+                          <span className="px-1.5 py-0.2 rounded-full text-[8px] sm:text-[9px] font-bold bg-[#FFF3E8] text-[#C2410C] border border-[#FED7AA]">
                             {discountPercent}% OFF
                           </span>
                         )}
@@ -1567,14 +1567,14 @@ export default function ServicesMarketplacePage() {
                     <div className="grid grid-cols-2 sm:flex items-center gap-1.5 w-full sm:w-auto">
                       <button
                         onClick={() => openProviderProfile(service)}
-                        className="px-2 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold transition cursor-pointer shadow-2xs text-center truncate"
+                        className="px-2 py-1.5 bg-white hover:bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB] rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold transition cursor-pointer text-center truncate"
                         title="View Provider Profile & Complete Menu"
                       >
                         Profile
                       </button>
                       <button
                         onClick={() => startBooking(service)}
-                        className="px-2 sm:px-3 py-1.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 shadow-sm transition-all cursor-pointer truncate"
+                        className="px-2 sm:px-3 py-1.5 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer truncate"
                       >
                         <span>Book</span>
                       </button>
@@ -2464,11 +2464,11 @@ export default function ServicesMarketplacePage() {
         const statusStyleMap = (status?: string) => {
           const s = (status || '').toUpperCase();
           if (s === 'CONFIRMED') return { label: 'Confirmed', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-          if (s === 'PENDING_CONFIRMATION' || s === 'PENDING') return { label: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+          if (s === 'PENDING_CONFIRMATION' || s === 'PENDING') return { label: 'Pending', cls: 'bg-[#FFF7ED] text-[#D97706] border-[#FED7AA]' };
           if (s === 'COMPLETED') return { label: 'Completed', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
           if (s === 'CANCELLED') return { label: 'Cancelled', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
           if (s === 'RESCHEDULED') return { label: 'Rescheduled', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
-          return { label: status ? status.replace(/_/g, ' ') : 'Scheduled', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+          return { label: status ? status.replace(/_/g, ' ') : 'Scheduled', cls: 'bg-[#F8F9FA] text-[#4B5563] border-[#E5E7EB]' };
         };
 
         return (
@@ -2476,27 +2476,27 @@ export default function ServicesMarketplacePage() {
             {/* Backdrop Blur Overlay */}
             <div
               onClick={() => setIsMyBookingsOpen(false)}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn"
+              className="fixed inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn"
             />
 
             {/* Right Slide-Over Panel (Full-width on mobile, max-w-[440px] on desktop) */}
             <div className="fixed inset-0 sm:inset-y-0 sm:left-auto sm:right-0 w-full sm:max-w-[440px] flex pointer-events-none">
-              <div className="pointer-events-auto w-full h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col text-slate-900 overflow-hidden animate-slideInRight">
+              <div className="pointer-events-auto w-full h-full bg-white shadow-2xl border-l border-[#E5E7EB] flex flex-col text-[#111827] overflow-hidden animate-slideInRight">
                 {/* Sticky Brand Header + Filter Tabs */}
-                <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 shrink-0">
+                <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB] px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 shrink-0">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm shadow-orange-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-9 h-9 rounded-xl bg-[#FFF7ED] border border-[#FED7AA] text-[#C2410C] flex items-center justify-center shrink-0 mt-0.5">
                         <CalendarCheck2 className="w-4.5 h-4.5" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">My Service Bookings</h3>
-                          <span className="px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200/80 text-[10px] font-black shrink-0">
+                          <h3 className="text-sm sm:text-base font-black text-[#111827] tracking-tight">My Service Bookings</h3>
+                          <span className="px-2 py-0.5 rounded-full bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA] text-[10px] font-bold shrink-0">
                             {upcomingBookings.length} {upcomingBookings.length === 1 ? 'Active' : 'Upcoming'}
                           </span>
                         </div>
-                        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">
+                        <p className="text-[11px] sm:text-xs text-[#6B7280] mt-0.5 leading-snug">
                           Manage, reschedule, or chat with your service providers.
                         </p>
                       </div>
@@ -2506,14 +2506,14 @@ export default function ServicesMarketplacePage() {
                       type="button"
                       onClick={() => setIsMyBookingsOpen(false)}
                       aria-label="Close bookings drawer"
-                      className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition cursor-pointer shrink-0"
+                      className="w-8 h-8 rounded-full bg-[#F8F9FA] hover:bg-gray-200 border border-[#E5E7EB] text-[#4B5563] hover:text-[#111827] flex items-center justify-center transition cursor-pointer shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
 
                   {/* Segmented Pill Filter Tabs */}
-                  <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                  <div className="grid grid-cols-3 gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB]">
                     {[
                       { id: 'UPCOMING' as const, label: 'Upcoming', count: upcomingBookings.length },
                       { id: 'COMPLETED' as const, label: 'Completed', count: completedBookings.length },
@@ -2527,13 +2527,13 @@ export default function ServicesMarketplacePage() {
                           onClick={() => setBookingFilterTab(tab.id)}
                           className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer truncate ${
                             active
-                              ? 'bg-white text-orange-700 shadow-xs font-black border border-orange-200/70'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-white text-[#C2410C] shadow-[0_1px_2px_rgba(17,24,39,0.04)] border border-[#FED7AA]'
+                              : 'text-[#4B5563] hover:text-[#111827]'
                           }`}
                         >
                           <span>{tab.label}</span>
                           {tab.count > 0 && (
-                            <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${active ? 'bg-orange-100 text-orange-800' : 'bg-slate-200/80 text-slate-600'}`}>
+                            <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold ${active ? 'bg-[#FFF3E8] text-[#C2410C]' : 'bg-gray-200/80 text-[#4B5563]'}`}>
                               {tab.count}
                             </span>
                           )}
@@ -2544,65 +2544,65 @@ export default function ServicesMarketplacePage() {
                 </div>
 
                 {/* Drawer Body */}
-                <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50/50 space-y-3">
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-[#FAFAFA] space-y-3">
                   {loadingBookings ? (
-                    <div className="py-16 text-center text-slate-400">
-                      <RefreshCw className="w-6 h-6 mx-auto animate-spin text-orange-600 mb-2.5" />
-                      <p className="text-xs font-bold text-slate-600">Loading your bookings...</p>
+                    <div className="py-16 text-center text-[#6B7280]">
+                      <RefreshCw className="w-6 h-6 mx-auto animate-spin text-[#D97706] mb-2.5" />
+                      <p className="text-xs font-bold text-[#4B5563]">Loading your bookings...</p>
                     </div>
                   ) : filteredBookings.length === 0 ? (
-                    <div className="py-10 px-4 text-center flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-                      <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-orange-100 via-amber-50 to-orange-50 border border-orange-200/80 shadow-sm flex items-center justify-center mb-4">
-                        <Calendar className="w-7 h-7 text-orange-600" />
-                        <span className="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-white border border-orange-200 shadow-xs flex items-center justify-center">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <div className="py-10 px-4 text-center flex flex-col items-center justify-center bg-white rounded-2xl border border-[#E5E7EB]">
+                      <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-white border border-[#FED7AA] flex items-center justify-center mb-4">
+                        <Calendar className="w-7 h-7 text-[#C2410C]" />
+                        <span className="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-white border border-[#FED7AA] flex items-center justify-center">
+                          <Sparkles className="w-3.5 h-3.5 text-[#D97706]" />
                         </span>
                       </div>
 
-                      <h4 className="font-black text-sm sm:text-base text-slate-900">
+                      <h4 className="font-bold text-sm sm:text-base text-[#111827]">
                         {bookingFilterTab === 'UPCOMING'
                           ? 'No bookings yet'
                           : bookingFilterTab === 'COMPLETED'
                             ? 'No completed bookings yet'
                             : 'No cancelled bookings'}
                       </h4>
-                      <p className="text-xs text-slate-500 max-w-[260px] mt-1.5 leading-relaxed">
+                      <p className="text-xs text-[#6B7280] max-w-[260px] mt-1.5 leading-relaxed">
                         Book your first doorstep or in-office service and track everything right here.
                       </p>
 
                       <button
                         type="button"
                         onClick={() => navigateFromBookingsToCatalog('ALL', 'ALL')}
-                        className="mt-5 px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white font-black text-xs rounded-xl shadow-md shadow-orange-500/20 inline-flex items-center gap-1.5 transition cursor-pointer"
+                        className="mt-5 px-5 py-2.5 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 transition cursor-pointer"
                       >
                         <span>Explore Services</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
 
                       {/* Quick-Pick Service Chips */}
-                      <div className="mt-5 pt-4 border-t border-slate-100 w-full">
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                      <div className="mt-5 pt-4 border-t border-[#E5E7EB] w-full">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6B7280] mb-2">
                           Quick Categories
                         </span>
                         <div className="flex flex-wrap items-center justify-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => navigateFromBookingsToCatalog('ELECTRONICS_APPLIANCE', 'ALL')}
-                            className="px-3 py-1 rounded-full bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-[11px] font-bold text-slate-700 hover:text-orange-700 transition cursor-pointer"
+                            className="px-3 py-1 rounded-full bg-[#F8F9FA] hover:bg-[#FFF7ED] border border-[#E5E7EB] hover:border-[#FED7AA] text-[11px] font-semibold text-[#4B5563] hover:text-[#C2410C] transition cursor-pointer"
                           >
                             Home Repair
                           </button>
                           <button
                             type="button"
                             onClick={() => navigateFromBookingsToCatalog('SALON_SPA', 'ALL')}
-                            className="px-3 py-1 rounded-full bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-[11px] font-bold text-slate-700 hover:text-orange-700 transition cursor-pointer"
+                            className="px-3 py-1 rounded-full bg-[#F8F9FA] hover:bg-[#FFF7ED] border border-[#E5E7EB] hover:border-[#FED7AA] text-[11px] font-semibold text-[#4B5563] hover:text-[#C2410C] transition cursor-pointer"
                           >
                             Salon &amp; Spa
                           </button>
                           <button
                             type="button"
                             onClick={() => navigateFromBookingsToCatalog('SALON_SPA', 'Bridal & Groom Makeup')}
-                            className="px-3 py-1 rounded-full bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-[11px] font-bold text-slate-700 hover:text-orange-700 transition cursor-pointer"
+                            className="px-3 py-1 rounded-full bg-[#F8F9FA] hover:bg-[#FFF7ED] border border-[#E5E7EB] hover:border-[#FED7AA] text-[11px] font-semibold text-[#4B5563] hover:text-[#C2410C] transition cursor-pointer"
                           >
                             Bridal
                           </button>
@@ -2622,12 +2622,12 @@ export default function ServicesMarketplacePage() {
                         <div
                           key={bkg.id}
                           onClick={() => setSelectedBookingDetail(bkg)}
-                          className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 bg-white hover:border-orange-300 hover:shadow-md transition-all cursor-pointer space-y-3"
+                          className="p-3.5 sm:p-4 rounded-2xl border border-[#E5E7EB] bg-white hover:border-[#FED7AA] hover:shadow-[0_4px_12px_rgba(17,24,39,0.06)] transition-all cursor-pointer space-y-3"
                         >
                           {/* Top Row: Provider Avatar, Service Name & Status Pill */}
                           <div className="flex items-start justify-between gap-2.5">
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-orange-50 border border-orange-200/70 flex items-center justify-center shrink-0">
+                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#FFF7ED] border border-[#FED7AA] flex items-center justify-center shrink-0">
                                 {matchedProvider?.logoUrl ? (
                                   <img
                                     src={matchedProvider.logoUrl}
@@ -2635,51 +2635,51 @@ export default function ServicesMarketplacePage() {
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <span className="text-xs font-black text-orange-700">{providerInitial}</span>
+                                  <span className="text-xs font-bold text-[#C2410C]">{providerInitial}</span>
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <h4 className="font-black text-xs sm:text-sm text-slate-900 truncate">
+                                <h4 className="font-bold text-xs sm:text-sm text-[#111827] truncate">
                                   {bkg.title || bkg.serviceName}
                                 </h4>
-                                <p className="text-[11px] text-slate-500 font-medium truncate">
+                                <p className="text-[11px] text-[#6B7280] font-medium truncate">
                                   {bkg.providerName || 'Verified Provider'}
                                 </p>
                               </div>
                             </div>
 
-                            <span className={`shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full border ${statusMeta.cls}`}>
+                            <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusMeta.cls}`}>
                               {statusMeta.label}
                             </span>
                           </div>
 
                           {/* Middle Row: Date, Time Slot, Mode Badge & Price */}
-                          <div className="bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-700 font-semibold min-w-0">
+                          <div className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#4B5563] font-semibold min-w-0">
                               <span className="inline-flex items-center gap-1">
-                                <Calendar className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                                <Calendar className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                                 <span>{bkg.date}</span>
                               </span>
                               <span className="inline-flex items-center gap-1">
-                                <Clock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                                <Clock className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                                 <span>{bkg.startTime} - {bkg.endTime}</span>
                               </span>
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${isDoorstep
-                                ? 'bg-orange-50 text-orange-700 border-orange-200/80'
-                                : 'bg-slate-100 text-slate-700 border-slate-200'
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${isDoorstep
+                                ? 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]'
+                                : 'bg-white text-[#4B5563] border-[#E5E7EB]'
                                 }`}>
                                 {isDoorstep ? <Home className="w-3 h-3 shrink-0" /> : <Building className="w-3 h-3 shrink-0" />}
                                 <span>{isDoorstep ? 'Doorstep' : 'In-Office'}</span>
                               </span>
                             </div>
 
-                            <div className="font-mono font-black text-xs sm:text-sm text-slate-900 shrink-0 ml-auto">
+                            <div className="font-mono font-black text-xs sm:text-sm text-[#111827] shrink-0 ml-auto">
                               {bkg.bookingPrice ? `₹${bkg.bookingPrice.toLocaleString()}` : 'Free'}
                             </div>
                           </div>
 
                           {/* Bottom Action Row */}
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                          <div className="pt-2 border-t border-[#E5E7EB] flex items-center justify-between gap-1.5">
                             {isActionable ? (
                               <>
                                 <div className="flex items-center gap-1.5 min-w-0">
@@ -2690,7 +2690,7 @@ export default function ServicesMarketplacePage() {
                                       setSelectedBookingDetail(bkg);
                                       startRescheduleFlow(bkg);
                                     }}
-                                    className="px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                                    className="px-2.5 py-1.5 bg-[#FFF7ED] hover:bg-[#FFF3E8] text-[#C2410C] border border-[#FED7AA] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
                                   >
                                     <CalendarCheck2 className="w-3 h-3 shrink-0" />
                                     <span>Reschedule</span>
@@ -2701,7 +2701,7 @@ export default function ServicesMarketplacePage() {
                                       e.stopPropagation();
                                       setSelectedBookingDetail(bkg);
                                     }}
-                                    className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                                    className="px-2.5 py-1.5 bg-[#F8F9FA] hover:bg-gray-100 text-[#4B5563] border border-[#E5E7EB] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
                                   >
                                     <MessageSquare className="w-3 h-3 shrink-0" />
                                     <span>Chat</span>
@@ -2729,12 +2729,12 @@ export default function ServicesMarketplacePage() {
                                     e.stopPropagation();
                                     setSelectedBookingDetail(bkg);
                                   }}
-                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                                  className="px-2.5 py-1.5 bg-[#F8F9FA] hover:bg-gray-100 text-[#4B5563] border border-[#E5E7EB] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
                                 >
                                   <MessageSquare className="w-3 h-3 shrink-0" />
                                   <span>Chat / History</span>
                                 </button>
-                                <span className="text-[11px] font-bold text-orange-600 inline-flex items-center gap-0.5">
+                                <span className="text-[11px] font-bold text-[#C2410C] inline-flex items-center gap-0.5">
                                   <span>View Details</span>
                                   <ChevronRight className="w-3.5 h-3.5" />
                                 </span>
@@ -3737,20 +3737,20 @@ export default function ServicesMarketplacePage() {
         </div>
       )}
 
-      {/* 13. MARKETPLACE FOOTER (ORANGE ACCENTS) */}
-      <footer className="bg-white border-t border-slate-200 py-8 px-4 sm:px-6 lg:px-8 mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-slate-500">
+      {/* 13. MARKETPLACE FOOTER */}
+      <footer className="bg-white border-t border-[#E5E7EB] py-8 px-4 sm:px-6 lg:px-8 mt-auto">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-[#6B7280]">
           <div>
-            <span className="font-black text-slate-900">Nearlook Global Services Platform</span> • Connects verified service providers with end customers worldwide.
+            <span className="font-bold text-[#111827]">Nearlook Global Services Platform</span> • Connects verified service providers with end customers worldwide.
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/" className="hover:text-orange-600 font-bold transition">
+            <Link href="/" className="hover:text-[#C2410C] font-semibold transition">
               Provider CRM Portal
             </Link>
-            <Link href="/login" className="hover:text-orange-600 font-bold transition">
+            <Link href="/login" className="hover:text-[#C2410C] font-semibold transition">
               Universal Sign In
             </Link>
-            <Link href="/admin/login" className="hover:text-orange-600 font-bold transition">
+            <Link href="/admin/login" className="hover:text-[#C2410C] font-semibold transition">
               SuperAdmin Console
             </Link>
           </div>
