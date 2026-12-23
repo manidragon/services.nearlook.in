@@ -556,7 +556,7 @@ export default function StaffPortalPage() {
       </div>
 
       {/* Navigation Tab Bar */}
-      <div className="flex items-center space-x-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('tasks')}
           className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs transition ${activeTab === 'tasks'

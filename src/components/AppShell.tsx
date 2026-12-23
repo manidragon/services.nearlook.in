@@ -34,6 +34,11 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { currentStaff, isOwnerOrAdmin, hasModuleAccess, activeOrganization } = useAuth();
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
 
   React.useEffect(() => {
     if (pathname === '/login') {
@@ -64,11 +69,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!isPermitted) {
     return (
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="flex-1 ml-64 flex flex-col min-h-screen">
-          <Header />
-          <main className="flex-1 p-8 max-w-4xl w-full mx-auto flex items-center justify-center">
+      <div className="flex min-h-screen w-full overflow-x-hidden">
+        <Sidebar mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+        <div className="flex-1 lg:ml-64 min-w-0 w-full flex flex-col min-h-screen">
+          <Header onMenuClick={() => setMobileNavOpen(true)} />
+          <main className="flex-1 p-4 sm:p-6 max-w-4xl w-full min-w-0 mx-auto flex items-center justify-center">
             <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-8 text-center max-w-lg w-full animate-fadeIn">
               <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4 border border-rose-200">
                 <ShieldAlert className="w-8 h-8" />
@@ -109,11 +114,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="flex-1 ml-64 flex flex-col min-h-screen">
-          <Header />
-          <main className="flex-1 p-6 pb-28 max-w-7xl w-full mx-auto">
+      <div className="flex min-h-screen w-full overflow-x-hidden">
+        <Sidebar mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+        <div className="flex-1 lg:ml-64 min-w-0 w-full flex flex-col min-h-screen">
+          <Header onMenuClick={() => setMobileNavOpen(true)} />
+          <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-24 max-w-7xl w-full min-w-0 mx-auto">
             {children}
           </main>
         </div>

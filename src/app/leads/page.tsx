@@ -1032,10 +1032,10 @@ export default function LeadsPage() {
     <div className="space-y-6 pb-12 animate-fadeIn">
       {/* Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Users className="w-6 h-6 text-orange-600" />
-            Lead Management & Dynamic Pipeline (₹ INR)
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" />
+            <span>Lead Management & Dynamic Pipeline (₹ INR)</span>
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Track lead generation, contact duration, scheduled follow-ups, origin attribution & 1-click quotations.
@@ -1101,24 +1101,24 @@ export default function LeadsPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search by lead name, business, phone..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
-        </div>
+      <div className="flex flex-col gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm min-w-0 w-full">
+        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between w-full min-w-0">
+          <div className="relative w-full sm:w-80 min-w-0">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search by lead name, business, phone..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
 
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           {/* Source Filter Dropdown */}
           <select
             value={selectedSource}
             onChange={e => setSelectedSource(e.target.value)}
-            className="bg-slate-50 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500"
+            className="w-full sm:w-auto bg-slate-50 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500"
           >
             <option value="ALL">All Sources ({leads.length})</option>
             {LEAD_SOURCES.map(src => {
@@ -1128,8 +1128,10 @@ export default function LeadsPage() {
               );
             })}
           </select>
+        </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 flex-wrap w-full">
+          <div className="flex items-center gap-1.5 flex-wrap w-full">
             <button
               onClick={() => setSelectedStage('ALL')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${selectedStage === 'ALL'

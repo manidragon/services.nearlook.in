@@ -26,7 +26,8 @@ import {
   LogOut,
   Settings,
   Layers,
-  Store
+  Store,
+  X
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -44,7 +45,7 @@ interface NavGroup {
   }[];
 }
 
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen = false, onClose }: { mobileOpen?: boolean; onClose?: () => void }) {
   const pathname = usePathname();
   const { currentStaff, isFieldStaff, hasModuleAccess, isOwnerOrAdmin, canManageUsers, logout, activeOrganization } = useAuth();
   const [recycleCount, setRecycleCount] = React.useState<number>(0);
@@ -169,10 +170,22 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-screen fixed left-0 top-0 z-40 text-slate-300 shadow-xl">
-      {/* Brand Header */}
-      <div className="p-4 border-b border-slate-800 bg-slate-950/70">
-        <Link href="/" className="block group">
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+      <aside
+        className={`w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-screen fixed left-0 top-0 z-50 lg:z-40 text-slate-300 shadow-xl transition-transform duration-200 ease-out ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        {/* Brand Header */}
+        <div className="p-4 border-b border-slate-800 bg-slate-950/70">
+          <div className="flex items-center justify-between gap-2 mb-0">
+            <Link href="/" onClick={() => onClose?.()} className="block group flex-1 min-w-0">
           <div className="bg-white rounded-xl p-2.5 flex items-center justify-center shadow-md shadow-orange-500/10 border border-slate-200/20 group-hover:border-orange-500/50 group-hover:shadow-orange-500/20 transition-all min-h-[50px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {activeOrganization?.logoUrl ? (
@@ -200,12 +213,23 @@ export default function Sidebar() {
               />
             )}
           </div>
-        </Link>
-        <div className="flex items-center justify-between px-1 pt-2.5 text-[10px] text-slate-400 font-medium">
-          <span className="flex items-center gap-1.5 text-slate-300 font-semibold truncate max-w-[140px]" title={activeOrganization?.name || 'IT ERP & CRM'}>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-            {activeOrganization?.name || 'IT ERP & CRM'}
-          </span>
+          </Link>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0 cursor-pointer"
+                aria-label="Close Navigation"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center justify-between px-1 pt-2.5 text-[10px] text-slate-400 font-medium">
+            <span className="flex items-center gap-1.5 text-slate-300 font-semibold truncate max-w-[140px]" title={activeOrganization?.name || 'Service ERP & CRM'}>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+              {activeOrganization?.name || 'Service ERP & CRM'}
+            </span>
           <span className="text-amber-400 font-mono tracking-wider font-bold shrink-0">
             {activeOrganization?.businessType ? activeOrganization.businessType.slice(0, 10).replace(/_/g, '') : 'ENTERPRISE'}
           </span>
@@ -269,6 +293,7 @@ export default function Sidebar() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => onClose?.()}
                     className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${isActive
                         ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/25 font-bold'
                         : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
@@ -318,5 +343,6 @@ export default function Sidebar() {
         </button>
       </div>
     </aside>
+    </>
   );
 }

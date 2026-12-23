@@ -668,7 +668,7 @@ export default function ServicesMarketplacePage() {
   }, [selectedProviderProfile, providers, services, modalProviderServices]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col font-sans">
       {/* 1. TOP PROMO & ANNOUNCEMENT BAR (VIBRANT ORANGE THEME) */}
       <div className="bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white text-[11px] font-bold px-4 py-2 flex items-center justify-between border-b border-orange-500/30">
         <div className="flex items-center gap-2 mx-auto">
@@ -688,29 +688,29 @@ export default function ServicesMarketplacePage() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Logo & Zone Selector */}
-          <div className="flex items-center justify-between gap-4">
-            <Link href="/marketplace" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-orange-500/20 font-black">
-                <Store className="w-5 h-5" />
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 min-w-0">
+            <Link href="/marketplace" className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-orange-500/20 font-black shrink-0">
+                <Store className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <div className="text-base font-black text-slate-950 tracking-tight leading-tight">
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-black text-slate-950 tracking-tight leading-tight truncate">
                   Nearlook<span className="text-orange-600">Marketplace</span>
                 </div>
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                <div className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none truncate">
                   Global Services & Booking
                 </div>
               </div>
             </Link>
 
             {/* Zone Dropdown */}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-xs font-bold text-slate-800 transition cursor-pointer border border-slate-200">
+            <div className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-xl text-xs font-bold text-slate-800 transition cursor-pointer border border-slate-200 max-w-[140px] sm:max-w-none shrink-0">
               <MapPin className="w-3.5 h-3.5 text-orange-600 shrink-0" />
               <select
                 value={selectedZone}
                 onChange={(e) => setSelectedZone(e.target.value)}
                 aria-label="Select Zone"
-                className="bg-transparent outline-none cursor-pointer text-xs font-bold text-slate-800"
+                className="bg-transparent outline-none cursor-pointer text-xs font-bold text-slate-800 w-full truncate"
               >
                 {MARKETPLACE_ZONES.map(z => (
                   <option key={z.id} value={z.id} className="bg-white text-slate-800">

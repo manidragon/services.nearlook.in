@@ -317,17 +317,17 @@ export default function WorkflowCalendarPage() {
       </div>
 
       {/* Synchronized Filtering Bar (Per-User Sync with Owner + Per-Project) */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
         {/* Left: Staff & Project Dropdowns */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 min-w-0 w-full lg:w-auto">
           {/* Per-User Sync Selector */}
-          <div className="flex items-center space-x-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs">
-            <Users className="w-4 h-4 text-slate-500" />
-            <span className="text-[10px] uppercase font-bold text-slate-500">Staff Workflow:</span>
+          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs min-w-0 w-full sm:w-auto">
+            <Users className="w-4 h-4 text-slate-500 shrink-0" />
+            <span className="text-[10px] uppercase font-bold text-slate-500 shrink-0">Staff:</span>
             <select
               value={selectedStaffId}
               onChange={(e) => setSelectedStaffId(e.target.value)}
-              className="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer"
+              className="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer w-full min-w-0 truncate"
             >
               <option value="ALL">All Team Members (Owner Master Sync)</option>
               {allProfiles.map(p => (
@@ -339,13 +339,13 @@ export default function WorkflowCalendarPage() {
           </div>
 
           {/* Per-Project Filter */}
-          <div className="flex items-center space-x-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs">
-            <FolderKanban className="w-4 h-4 text-slate-500" />
-            <span className="text-[10px] uppercase font-bold text-slate-500">Project:</span>
+          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs min-w-0 w-full sm:w-auto">
+            <FolderKanban className="w-4 h-4 text-slate-500 shrink-0" />
+            <span className="text-[10px] uppercase font-bold text-slate-500 shrink-0">Project:</span>
             <select
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer"
+              className="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer w-full min-w-0 truncate"
             >
               <option value="ALL">All Projects ({projects.length})</option>
               {projects.map(p => (
@@ -387,9 +387,9 @@ export default function WorkflowCalendarPage() {
       </div>
 
       {/* Calendar Grid */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm overflow-hidden min-w-0">
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center font-black text-xs text-slate-500 py-3 uppercase tracking-wider">
+        <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center font-black text-[10px] sm:text-xs text-slate-500 py-2 sm:py-3 uppercase tracking-wider">
           <span>Sun</span>
           <span>Mon</span>
           <span>Tue</span>
@@ -403,7 +403,7 @@ export default function WorkflowCalendarPage() {
         <div className="grid grid-cols-7 divide-x divide-y divide-slate-100 auto-rows-fr">
           {/* Empty cells before 1st of month */}
           {Array.from({ length: firstDayIndex }).map((_, i) => (
-            <div key={`empty-${i}`} className="min-h-[120px] bg-slate-50/50 p-2 text-slate-300"></div>
+            <div key={`empty-${i}`} className="min-h-[68px] sm:min-h-[120px] bg-slate-50/50 p-1 sm:p-2 text-slate-300"></div>
           ))}
 
           {/* Days of Month */}
@@ -421,7 +421,7 @@ export default function WorkflowCalendarPage() {
               <div
                 key={`day-${dayNum}`}
                 onClick={() => setSelectedDateStr(dateStr)}
-                className={`min-h-[120px] p-2.5 transition flex flex-col justify-between cursor-pointer group hover:bg-amber-50/30 ${isToday ? 'bg-amber-50/40' : 'bg-white'
+                className={`min-h-[68px] sm:min-h-[120px] p-1 sm:p-2.5 transition flex flex-col justify-between cursor-pointer group hover:bg-amber-50/30 min-w-0 overflow-hidden ${isToday ? 'bg-amber-50/40' : 'bg-white'
                   }`}
               >
                 {/* Date Header */}

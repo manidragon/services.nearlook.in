@@ -752,10 +752,10 @@ export default function StaffPage() {
     <div className="space-y-6 pb-12 animate-fadeIn">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Users className="w-6 h-6 text-orange-600" />
-            Staff Onboarding, Workload & Payroll (₹ INR)
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" />
+            <span>Staff Onboarding, Workload &amp; Payroll (₹ INR)</span>
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Phase 1 & 6: Automated credential generation, team permissions, daily attendance, and monthly salary deductions.
@@ -795,7 +795,7 @@ export default function StaffPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('matrix')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'matrix'

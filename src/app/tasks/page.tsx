@@ -612,10 +612,10 @@ export default function TasksPage() {
     <div className="space-y-6 pb-12 animate-fadeIn">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <KanbanSquare className="w-6 h-6 text-orange-600" />
-            Project Deliverables & Task Progress Engine
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
+            <KanbanSquare className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" />
+            <span>Project Deliverables &amp; Task Progress Engine</span>
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Track client deliverables, milestone execution, weekly 2% overdue interest reminders & social media content calendar.
@@ -644,7 +644,7 @@ export default function TasksPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('deliverables')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'deliverables'
