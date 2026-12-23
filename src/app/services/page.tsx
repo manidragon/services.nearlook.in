@@ -882,24 +882,17 @@ export default function ServicesPage() {
       )}
 
       {/* Top Banner & Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xs min-w-0">
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-orange-100 text-orange-700 rounded-2xl shrink-0">
-              <Layers className="w-5 h-5 sm:w-6 sm:h-6" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-                <span>Service Catalogue & Base Pricing</span>
-                <span className="text-xs font-mono font-bold bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full border border-orange-200">
-                  {currencySymbol} {currencyCode}
-                </span>
-              </h1>
-              <p className="text-xs text-slate-500">
-                Category: <strong className="text-slate-800">{providerCategoryObj.name}</strong> • Configure pre-built suggestions with flexible &quot;Starting Price At&quot; rates.
-              </p>
-            </div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1.5 sm:p-2 bg-orange-100 text-orange-700 rounded-xl shrink-0">
+            <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
+          <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 min-w-0">
+            <span className="truncate">Services &amp; Catalog</span>
+            <span className="text-[10px] sm:text-xs font-mono font-bold bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full border border-orange-200 shrink-0">
+              {currencySymbol} {currencyCode}
+            </span>
+          </h1>
         </div>
 
         <div className="grid grid-cols-2 sm:flex flex-wrap items-center gap-2 w-full sm:w-auto">

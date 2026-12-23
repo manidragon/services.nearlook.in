@@ -391,37 +391,27 @@ function VendorsContent() {
   }
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Project Expenses & Vendor Payables
-            </h1>
-            <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300">
-              Project Expenses & Procurement
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Allocate domain purchases, Meta/Google ad networks, cloud servers, software tools, and creator fees directly to client projects and agency overhead.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 min-w-0">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+          Vendors &amp; Payables
+        </h1>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <Link
             href="/influencers"
-            className="flex items-center space-x-1.5 px-3.5 py-2.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl font-bold text-xs transition"
+            className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl font-bold text-[11px] sm:text-xs transition whitespace-nowrap"
           >
-            <Users className="w-4 h-4 text-purple-600" />
-            <span>Influencer Directory</span>
+            <Users className="w-3.5 h-3.5 text-purple-600" />
+            <span>Creators</span>
           </Link>
           <button
             onClick={handleOpenCreateModal}
-            className="flex items-center space-x-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-md shadow-amber-500/20 transition-all"
+            className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-[11px] sm:text-xs shadow-sm transition-all whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
-            <span>+ Add Project Expense</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Add Expense</span>
           </button>
         </div>
       </div>

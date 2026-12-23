@@ -232,23 +232,18 @@ export default function ClientVaultPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <FolderArchive className="w-6 h-6 text-orange-600" />
-            Client Document Upload Vault
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Dedicated secure cloud repository for contracts, NDAs, brand assets, project scopes, and delivery reports with 1-click WhatsApp dispatch.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2.5">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <FolderArchive className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+          <span className="truncate">Document Vault</span>
+        </h1>
 
         <button
           onClick={() => setIsUploadModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all self-start sm:self-auto"
+          className="flex items-center gap-1 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all shrink-0 whitespace-nowrap"
         >
-          <Upload className="w-4 h-4" />
-          <span>Upload Client Document</span>
+          <Upload className="w-3.5 h-3.5" />
+          <span>Upload File</span>
         </button>
       </div>
 

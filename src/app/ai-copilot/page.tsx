@@ -444,42 +444,33 @@ export default function AICopilotPage() {
   const actionCount = auditLogs.filter(l => l.actionCategory !== 'READ_QUERY').length;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 max-w-7xl mx-auto pb-12 animate-fadeIn">
       {/* Top Header Card */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-orange-600 via-orange-500 to-amber-500 flex items-center justify-center text-white shadow-xl shadow-orange-500/25">
-            <Sparkles className="w-7 h-7" />
+      <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-orange-600 via-orange-500 to-amber-500 flex items-center justify-center text-white shadow-sm shrink-0">
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">Nearlook Executive AI Copilot</h1>
-              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                TOOL-CALLING ACTIVE
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Natural Language CRM Intelligence, Action Automation & Date-Wise Executive Audit Trail in ₹ INR
-            </p>
-          </div>
+          <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">AI Copilot</h1>
         </div>
 
         {/* Operating Staff Context & Reset */}
-        <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
-          <div className="w-10 h-10 rounded-full bg-orange-100 border border-orange-300 flex items-center justify-center text-xs font-black text-orange-700">
-            {currentStaff.name.split(' ').map(n => n[0]).join('')}
-          </div>
-          <div>
-            <div className="text-xs font-bold text-slate-900">{currentStaff.name}</div>
-            <div className="text-[10px] text-orange-600 font-bold uppercase">{currentStaff.role.replace('_', ' ')} ({currentStaff.userId})</div>
-            <div className="text-[9px] text-slate-400">All prompts attributed to your profile</div>
+        <div className="flex items-center justify-between sm:justify-start gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-full bg-orange-100 border border-orange-300 flex items-center justify-center text-[10px] font-black text-orange-700 shrink-0">
+              {currentStaff.name.split(' ').map(n => n[0]).join('')}
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-slate-900 truncate">{currentStaff.name}</div>
+              <div className="text-[9px] text-orange-600 font-bold uppercase truncate">{currentStaff.role.replace('_', ' ')}</div>
+            </div>
           </div>
           <button
             onClick={handleResetSession}
-            className="ml-2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors shrink-0"
             title="Reset conversation session"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>

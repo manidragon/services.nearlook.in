@@ -299,29 +299,19 @@ export default function DailyReportsPage() {
   }
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Header Banner (Enterprise Daily Task Reports / Standup) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Daily Task Reports (DSR) & Standup
-            </h1>
-            <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300">
-              Live Standup
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Daily engineering output, pull requests, hours logged, and blockers across developers, AI specialists, designers, and marketing reps.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2.5 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 min-w-0">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+          Daily Reports (DPR)
+        </h1>
 
         <button
           onClick={handleOpenCreateModal}
-          className="flex items-center space-x-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-md shadow-amber-500/20 transition-all self-start sm:self-auto"
+          className="flex items-center gap-1 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-[11px] sm:text-xs shadow-sm transition-all shrink-0 whitespace-nowrap"
         >
-          <Plus className="w-4 h-4" />
-          <span>Submit Daily Report</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>+ Submit DPR</span>
         </button>
       </div>
 

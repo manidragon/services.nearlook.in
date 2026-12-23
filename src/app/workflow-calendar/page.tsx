@@ -293,26 +293,18 @@ export default function WorkflowCalendarPage() {
       )}
 
       {/* Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div className="flex items-center space-x-2.5">
-            <CalendarIcon className="w-6 h-6 text-amber-400" />
-            <h1 className="text-2xl font-black tracking-tight">Task & Milestone Workflow Calendar</h1>
-            <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">
-              Project Execution
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Separate professional workflow calendar for tracking client project deliverables, staff schedules, and social media/ad campaign proof uploads in real time.
-          </p>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <CalendarIcon className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+          <h1 className="text-base sm:text-xl font-black tracking-tight truncate">Workflow Calendar</h1>
         </div>
 
         <Link
           href="/calendar"
-          className="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-xl font-bold text-xs shadow-sm transition self-start md:self-auto"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-xl font-bold text-[11px] sm:text-xs shadow-sm transition self-start sm:self-auto whitespace-nowrap"
         >
-          <CalendarDays className="w-4 h-4" />
-          <span>Switch to Client Meetings Calendar ↗</span>
+          <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+          <span>Client Meetings ↗</span>
         </Link>
       </div>
 
@@ -452,11 +444,10 @@ export default function WorkflowCalendarPage() {
                   {dayRentalReturns.slice(0, 2).map((r) => (
                     <div
                       key={`rr-${r.id}`}
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border truncate ${
-                        r.status === 'RETURNED'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-rose-100 text-rose-900 border-rose-200'
-                      }`}
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border truncate ${r.status === 'RETURNED'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-rose-100 text-rose-900 border-rose-200'
+                        }`}
                       title={`Rental Return Due: ${r.productTitle} (${r.customerName})`}
                     >
                       🔄 Return{r.returnTime ? ` (${r.returnTime})` : ''}: {r.productTitle} ({r.customerName})

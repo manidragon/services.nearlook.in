@@ -502,33 +502,31 @@ export default function StaffPortalPage() {
       )}
 
       {/* Staff Identity & Quick Action Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-center space-x-4">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/20 border-2 border-amber-500/50 flex items-center justify-center text-amber-400 font-black text-2xl shadow-inner">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400 font-black text-sm sm:text-lg shrink-0">
             {currentStaff.name.split(' ').map(n => n[0]).join('')}
           </div>
-          <div>
-            <div className="flex items-center space-x-2.5">
-              <h1 className="text-2xl font-black tracking-tight">{currentStaff.name}</h1>
-              <span className="font-mono text-[10px] font-black px-2 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h1 className="text-base sm:text-xl font-black tracking-tight truncate">{currentStaff.name}</h1>
+              <span className="font-mono text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700 shrink-0">
                 {currentStaff.userId}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
               <span className="text-amber-400 font-bold uppercase">{currentStaff.role.replace(/_/g, ' ')}</span>
-              <span>•</span>
-              <span>Shift: {currentStaff.shiftTiming || '09:30 AM - 07:30 PM'}</span>
-              <span>•</span>
-              <span className="text-emerald-400 font-semibold">{currentStaff.email}</span>
+              {' • '}
+              <span>{currentStaff.shiftTiming || '09:30 AM - 07:30 PM'}</span>
             </p>
           </div>
         </div>
 
         {/* Quick Actions */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Switch Profile Dropdown for quick testing (Tenant-Isolated) */}
-          <div className="flex items-center space-x-1.5 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
-            <span className="text-slate-400 text-[10px] uppercase font-bold">Switch User:</span>
+          <div className="flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-1.5 rounded-xl border border-slate-700 text-[11px] sm:text-xs">
+            <span className="text-slate-400 text-[9px] uppercase font-bold">Staff:</span>
             <select
               value={currentStaff.id}
               onChange={(e) => {
@@ -545,12 +543,6 @@ export default function StaffPortalPage() {
                   </option>
                 ))}
             </select>
-          </div>
-
-          {/* Admin Attendance Register badge (Clock-In removed) */}
-          <div className="flex items-center space-x-2 text-[11px] font-bold text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
-            <Calendar className="w-3.5 h-3.5 text-amber-400" />
-            <span>Admin Attendance Register</span>
           </div>
         </div>
       </div>

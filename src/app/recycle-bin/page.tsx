@@ -342,43 +342,33 @@ export default function RecycleBinPage() {
       )}
 
       {/* Page Title & Actions Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
-            <Trash2 className="w-6 h-6" />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white shadow-sm shrink-0">
+            <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight">Recycle Bin</h1>
-              <span className="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200">
-                Data Safety Ledger
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-              Safely store and recover deleted leads, quotations, client invoices, expenses, and staff records like on your computer desktop. Restores data back to original modules with 100% full fidelity.
-            </p>
-          </div>
+          <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">Recycle Bin</h1>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start md:self-auto flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <button
             onClick={() => loadRecycleBin()}
             disabled={loading}
-            className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-all font-semibold text-xs flex items-center gap-1.5 shadow-sm"
+            className="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-all font-semibold text-[11px] sm:text-xs flex items-center gap-1 shadow-sm"
             title="Refresh Recycle Bin"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-orange-600' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-orange-600' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
           <button
             onClick={() => setIsConfirmResetOpen(true)}
             disabled={actionInProgress}
-            className="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+            className="px-2.5 py-1.5 sm:px-3 sm:py-2 bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 rounded-xl text-[11px] sm:text-xs font-bold transition-all shadow-sm flex items-center gap-1"
             title="Fresh-launch zero-data reset for brand-new deployment"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Fresh Launch Reset</span>
+            <span>Fresh Reset</span>
           </button>
 
           {items.length > 0 && (
@@ -386,7 +376,7 @@ export default function RecycleBinPage() {
               <button
                 onClick={() => setIsConfirmRestoreAllOpen(true)}
                 disabled={actionInProgress || filteredItems.length === 0}
-                className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-orange-600/25 flex items-center gap-2 disabled:opacity-50"
+                className="px-2.5 py-1.5 sm:px-3 sm:py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-[11px] sm:text-xs font-bold transition-all shadow-sm flex items-center gap-1 disabled:opacity-50"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Restore All ({filteredItems.length})</span>

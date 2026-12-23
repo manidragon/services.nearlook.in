@@ -153,25 +153,20 @@ export default function WhatsAppCenterPage() {
   });
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <MessageSquare className="w-6 h-6 text-emerald-600" />
-            Meta WhatsApp Cloud API Engine (₹ INR)
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Centralized automated webhook dispatcher, live delivery audit trail, and raw Meta Graph API payload inspection.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2.5">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0" />
+          <span className="truncate">WhatsApp Logs</span>
+        </h1>
 
         <button
           onClick={fetchLogs}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all border border-slate-200 self-start sm:self-auto"
+          className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold transition-all border border-slate-200 shrink-0 whitespace-nowrap"
         >
           <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
-          <span>Refresh Logs</span>
+          <span>Refresh</span>
         </button>
       </div>
 

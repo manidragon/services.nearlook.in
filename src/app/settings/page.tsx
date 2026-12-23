@@ -292,36 +292,26 @@ export default function OrganizationSettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-5">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm min-w-0">
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-start sm:items-center gap-2">
-            <div className="p-2 bg-orange-100 text-orange-700 rounded-xl shrink-0">
-              <Building className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-                <span>Organization & White-Label Profile</span>
-                <span className="text-xs font-mono font-bold bg-orange-100 text-orange-800 px-2 py-0.5 rounded border border-orange-200">
-                  Universal Customizer
-                </span>
-              </h1>
-              <p className="text-xs text-slate-500">
-                Configure your business identity, legal GST/tax structure, branding & auto-generated quotation/invoice formatting.
-              </p>
-            </div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1.5 sm:p-2 bg-orange-100 text-orange-700 rounded-xl shrink-0">
+            <Building className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
+          <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+            Business Settings
+          </h1>
         </div>
 
         {/* Multi-Tenant Switcher / Org Badge */}
         {currentSuperAdmin ? (
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="text-xs font-semibold text-slate-600 shrink-0">Switch Organization:</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600 shrink-0">Org:</div>
             <select
               value={selectedOrgId}
               onChange={handleSelectOrgChange}
-              className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 min-w-0 flex-1 sm:flex-initial"
             >
               {organizations.map((org) => (
                 <option key={org.id} value={org.id}>
@@ -331,11 +321,9 @@ export default function OrganizationSettingsPage() {
             </select>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <span className="text-xs bg-slate-100 text-slate-800 font-bold px-3 py-1.5 rounded-xl border border-slate-200">
-              Tenant: {activeOrganization?.name || 'My Organization'} ({activeOrganization?.id})
-            </span>
-          </div>
+          <span className="text-[10px] sm:text-xs bg-slate-100 text-slate-800 font-bold px-2.5 py-1 rounded-lg border border-slate-200 truncate max-w-full">
+            {activeOrganization?.name || 'My Organization'}
+          </span>
         )}
       </div>
 
@@ -345,8 +333,8 @@ export default function OrganizationSettingsPage() {
           type="button"
           onClick={() => setActiveTab('DETAILS')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'DETAILS'
-              ? 'bg-orange-500 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            ? 'bg-orange-500 text-white shadow-sm'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
         >
           <Sliders className="w-4 h-4" />
@@ -356,8 +344,8 @@ export default function OrganizationSettingsPage() {
           type="button"
           onClick={() => setActiveTab('PREVIEW')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'PREVIEW'
-              ? 'bg-orange-500 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            ? 'bg-orange-500 text-white shadow-sm'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
         >
           <Eye className="w-4 h-4" />

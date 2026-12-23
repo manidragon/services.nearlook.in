@@ -749,46 +749,41 @@ export default function StaffPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-            <Users className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" />
-            <span>Staff Onboarding, Workload &amp; Payroll (₹ INR)</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Phase 1 & 6: Automated credential generation, team permissions, daily attendance, and monthly salary deductions.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <Users className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+          <span className="truncate">Staff &amp; Payroll</span>
+        </h1>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 self-start sm:self-auto">
           <button
             onClick={handleOpenProfile}
-            className="flex items-center gap-2 px-3.5 py-2.5 bg-white border border-slate-200 hover:border-orange-300 text-slate-700 hover:text-orange-600 rounded-xl text-xs font-bold shadow-xs transition-all"
+            className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 bg-white border border-slate-200 hover:border-orange-300 text-slate-700 hover:text-orange-600 rounded-xl text-[11px] sm:text-xs font-bold shadow-xs transition-all"
             title="Edit your name, phone, email & avatar"
           >
-            <UserCog className="w-4 h-4 text-orange-600" />
-            <span>Edit My Profile</span>
+            <UserCog className="w-3.5 h-3.5 text-orange-600" />
+            <span>My Profile</span>
           </button>
 
           {isOwnerOrAdmin && (
             <Link
               href="/approvals"
-              className="flex items-center gap-2 px-3.5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all"
+              className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-[11px] sm:text-xs font-bold transition-all"
             >
-              <Shield className="w-4 h-4" />
-              <span>Approvals Hub</span>
+              <Shield className="w-3.5 h-3.5" />
+              <span>Approvals</span>
             </Link>
           )}
 
           {(canManageStaff || canManageUsers) && (
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all"
+              className="flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all"
             >
-              <Plus className="w-4 h-4" />
-              <span>Onboard New Staff</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Staff</span>
             </button>
           )}
         </div>

@@ -862,22 +862,19 @@ export default function CalendarModule() {
       )}
 
       {/* Top Navigation Header */}
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 px-6 py-3 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 px-3 sm:px-6 py-2 sm:py-3 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-3">
 
           {/* Left: Brand + Date Controls */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shadow-md shadow-orange-500/20 font-black">
-              <CalendarDays className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-black text-slate-900 tracking-tight">
+          <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center shadow-sm font-black shrink-0">
+                <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
                   {monthNames[month]} {year}
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-800 border border-orange-200">
-                  Google Meet Ready
-                </span>
                 {filterStaffId !== 'ALL' && selectedStaffObj && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-200 flex items-center gap-1">
                     <User className="w-3 h-3" />
@@ -892,32 +889,29 @@ export default function CalendarModule() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 font-medium">
-                Fix appointments, auto-generate Google Meet links, and track tasks via interactive checklists.
-              </p>
             </div>
 
             {/* Nav Arrows & Today */}
-            <div className="flex items-center gap-1.5 ml-4">
+            <div className="flex items-center gap-1 shrink-0 sm:ml-2">
               <button
                 onClick={handleToday}
-                className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all border border-slate-200"
+                className="px-2.5 py-1 text-[11px] sm:text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-all border border-slate-200"
               >
                 Today
               </button>
               <button
                 onClick={handlePrev}
-                className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
+                className="p-1 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
                 title="Previous"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
               <button
                 onClick={handleNext}
-                className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
+                className="p-1 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
                 title="Next"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             </div>
           </div>

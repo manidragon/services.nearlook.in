@@ -198,41 +198,32 @@ export default function ApprovalsPage() {
       )}
 
       {/* Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div className="flex items-center space-x-2.5">
-            <ShieldCheck className="w-6 h-6 text-amber-400" />
-            <h1 className="text-2xl font-black tracking-tight">Owner Approvals & Maker-Checker Hub</h1>
-            <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">
-              Executive Gate
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Maker-Checker governance for financial entries and team leave requests. All transactions submitted by Account Managers or staff remain in a pending gate with <strong>zero ledger impact</strong> until approved by Owner.
-          </p>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+          <h1 className="text-base sm:text-xl font-black tracking-tight truncate">Owner Approvals</h1>
         </div>
 
         {/* Pending Badges */}
-        <div className="flex items-center space-x-3">
-          <div className="bg-slate-800/80 border border-slate-700 px-4 py-2.5 rounded-2xl text-center min-w-[110px]">
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Pending Financials</span>
-            <span className="text-lg font-black font-mono text-amber-400 block mt-0.5">{pendingFinancials.length}</span>
+        <div className="grid grid-cols-2 sm:flex items-center gap-2">
+          <div className="bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Financials</span>
+            <span className="text-xs sm:text-sm font-black font-mono text-amber-400">{pendingFinancials.length}</span>
           </div>
 
-          <div className="bg-slate-800/80 border border-slate-700 px-4 py-2.5 rounded-2xl text-center min-w-[110px]">
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Pending Leaves</span>
-            <span className="text-lg font-black font-mono text-blue-400 block mt-0.5">{pendingLeaves.length}</span>
+          <div className="bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Leaves</span>
+            <span className="text-xs sm:text-sm font-black font-mono text-blue-400">{pendingLeaves.length}</span>
           </div>
         </div>
       </div>
 
       {/* Crucial Ledger Rule Card */}
-      <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl flex items-start space-x-3 text-xs text-amber-950">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-        <div>
-          <strong className="font-black text-amber-900 block mb-0.5">Crucial Double-Entry Ledger Rule:</strong>
-          Financial transactions entered by Account Managers (Invoices, Receipts, Expenses, Vendor Payouts) enter a strict <strong>Pending Owner Approval</strong> state. They are <strong>NOT</strong> applied to live cash/bank balances, receivables, or Daybook tally until you click <strong>Approve</strong>. If rejected, they are archived without altering any accounts.
-        </div>
+      <div className="p-2.5 sm:p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-2 text-[11px] sm:text-xs text-amber-950">
+        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <span className="leading-snug">
+          Pending entries apply to Cash/Bank &amp; Daybook only after Owner <strong>Approve</strong>.
+        </span>
       </div>
 
       {/* Navigation Tabs */}

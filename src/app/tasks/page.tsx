@@ -609,35 +609,30 @@ export default function TasksPage() {
   const isProjectOverdue = activeProject?.dueDate ? new Date(activeProject.dueDate) < new Date() : false;
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-            <KanbanSquare className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" />
-            <span>Project Deliverables &amp; Task Progress Engine</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Track client deliverables, milestone execution, weekly 2% overdue interest reminders & social media content calendar.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2.5">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2 min-w-0 truncate">
+          <KanbanSquare className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+          <span className="truncate">Tasks &amp; Deliverables</span>
+        </h1>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {activeTab === 'deliverables' ? (
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" />
-              <span>Create Task (+ WhatsApp)</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>+ New Task</span>
             </button>
           ) : (
             <button
               onClick={() => setIsSocialModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap"
             >
-              <Plus className="w-4 h-4" />
-              <span>Schedule Content Post</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>+ Schedule Post</span>
             </button>
           )}
         </div>

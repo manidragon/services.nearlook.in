@@ -249,33 +249,23 @@ export default function InfluencersPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Influencer & Creator Directory</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-pink-100 text-pink-800 border border-pink-200">
-              Creators & Roster
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Maintain verified creator databases, Instagram/YouTube follower metrics, commercial collaboration fees, and UPI payment coordinates.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">Creators &amp; Influencers</h1>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <Link
             href="/vendors"
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5"
+            className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] sm:text-xs rounded-xl transition flex items-center gap-1 whitespace-nowrap"
           >
-            <span>← Project Expenses</span>
+            <span>← Vendors</span>
           </Link>
 
           <button
             onClick={handleOpenCreateModal}
-            className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl shadow-md shadow-orange-600/20 transition flex items-center gap-1.5 cursor-pointer"
+            className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-[11px] sm:text-xs rounded-xl shadow-sm transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
-            <span>+ Add Influencer / Creator</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Add Creator</span>
           </button>
         </div>
       </div>

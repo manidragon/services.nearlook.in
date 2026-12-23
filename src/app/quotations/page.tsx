@@ -533,25 +533,20 @@ function QuotationContent() {
   }
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <FileSpreadsheet className="w-6 h-6 text-orange-600" />
-            Automated Quotation Engine (₹ INR)
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Phase 3: Sequential numbering (Quotation - 01), dynamic 18% GST computation, milestone terms & automated WhatsApp dispatch.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2">
+          <FileSpreadsheet className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+          <span>Quotations</span>
+        </h1>
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-md shadow-orange-500/20 transition-all self-start sm:self-auto"
+          className="flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-md shadow-orange-500/20 transition-all self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Generate New Quotation</span>
+          <span>New Quotation</span>
         </button>
       </div>
 

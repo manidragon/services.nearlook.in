@@ -346,26 +346,21 @@ export default function Dashboard() {
     );
 
     return (
-      <div className="space-y-6 pb-12 animate-fadeIn">
+      <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
         {/* Operational Staff Header */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-black text-sm shadow-md shadow-blue-500/20">
-                {currentStaff.name.slice(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-black text-slate-900 tracking-tight">
-                    Operational Desk: {currentStaff.name}
-                  </h1>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">
-                    {currentStaff.role.replace('_', ' ')}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Assigned customer tasks, scheduled appointments, and daily standup check-in.
-                </p>
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-black text-xs shadow-sm shrink-0">
+              {currentStaff.name.slice(0, 2).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+                  {currentStaff.name}
+                </h1>
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200 shrink-0">
+                  {currentStaff.role.replace('_', ' ')}
+                </span>
               </div>
             </div>
           </div>
@@ -373,17 +368,17 @@ export default function Dashboard() {
           <div className="flex items-center gap-2 flex-wrap">
             <Link
               href="/portal"
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition"
+              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
             >
-              <User className="w-4 h-4 text-emerald-400" />
-              <span>My Desk & Payslips</span>
+              <User className="w-3.5 h-3.5 text-emerald-400" />
+              <span>My Desk</span>
             </Link>
             <Link
               href="/daily-reports"
-              className="px-4 py-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md shadow-orange-500/20 transition"
+              className="px-3 py-1.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>Submit Daily DPR</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Submit DPR</span>
             </Link>
           </div>
         </div>
@@ -600,19 +595,14 @@ export default function Dashboard() {
       </div>
 
       {/* Top Banner / Executive Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {activeOrganization?.name ? `${activeOrganization.name} Dashboard` : 'Business Executive Dashboard'}
-            </h1>
-            <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300">
-              {activeOrganization?.category ? activeOrganization.category.replace(/_/g, ' ') : activeOrganization?.businessType ? activeOrganization.businessType.replace(/_/g, ' ') : 'Enterprise'}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            {activeOrganization?.tagline || 'Real-time commercial metrics, operational workflows, and verified multi-tenant business data.'}
-          </p>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+            {activeOrganization?.name || 'Dashboard'}
+          </h1>
+          <span className="bg-amber-100 text-amber-900 text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-amber-300 shrink-0">
+            Dashboard
+          </span>
         </div>
 
         {/* Dropdowns & Filters */}

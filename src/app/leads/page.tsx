@@ -1029,17 +1029,14 @@ export default function LeadsPage() {
     .reduce((sum, l) => sum + l.estimatedDealValue, 0);
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-            <Users className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 shrink-0" />
-            <span>Lead Management & Dynamic Pipeline (₹ INR)</span>
+          <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2">
+            <Users className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+            <span>Leads</span>
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Track lead generation, contact duration, scheduled follow-ups, origin attribution & 1-click quotations.
-          </p>
         </div>
 
         <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">

@@ -270,25 +270,20 @@ export default function ClientsPage() {
   });
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Building2 className="w-6 h-6 text-orange-600" />
-            Client Accounts & Retainers (₹ INR)
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Manage recurring monthly retainers in Indian Rupees and AES-256 encrypted access credentials.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2.5">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <Building2 className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
+          <span className="truncate">Clients &amp; Retainers</span>
+        </h1>
 
         <button
           onClick={() => setIsClientModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all self-start sm:self-auto"
+          className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all shrink-0 whitespace-nowrap"
         >
-          <Plus className="w-4 h-4" />
-          <span>Add Client Account</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Client</span>
         </button>
       </div>
 

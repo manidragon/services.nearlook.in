@@ -442,22 +442,12 @@ export default function OfficePage() {
   }
 
   return (
-    <div className="space-y-6 pb-12 animate-fadeIn">
+    <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 min-w-0">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
-              Office Expenses &amp; Staff Operations
-            </h1>
-            <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-300 shrink-0">
-              Operations &amp; Payroll
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Office rent, EB electricity, pantry snacks, facility upkeep, and staff monthly payroll disbursals.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 min-w-0">
+        <h1 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+          Office Expenses &amp; Payroll
+        </h1>
 
         <div className="flex items-center gap-2">
           {activeTab === 'expenses' ? (
@@ -467,10 +457,10 @@ export default function OfficePage() {
                 setFormAmount('');
                 setShowAddExpenseModal(true);
               }}
-              className="flex items-center space-x-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-md shadow-amber-500/20 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-[11px] sm:text-xs shadow-sm transition-all"
             >
-              <Plus className="w-4 h-4" />
-              <span>Log Office Expense</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Log Expense</span>
             </button>
           ) : (
             <button
@@ -481,10 +471,10 @@ export default function OfficePage() {
                 setStaffSalary('');
                 setShowAddStaffModal(true);
               }}
-              className="flex items-center space-x-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-md shadow-amber-500/20 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-[11px] sm:text-xs shadow-sm transition-all"
             >
-              <Plus className="w-4 h-4" />
-              <span>Add Staff Member</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Staff</span>
             </button>
           )}
         </div>
