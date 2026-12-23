@@ -52,7 +52,8 @@ import {
   ChevronLeft,
   Image as ImageIcon,
   Pencil,
-  Navigation
+  Navigation,
+  LayoutGrid
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { ServiceCatalogueItem, Organization, CustomerUser, TimeSlot, DayAvailabilitySchedule, RentalReservation } from '@/lib/types';
@@ -152,6 +153,8 @@ export default function ServicesMarketplacePage() {
   const [priceSort, setPriceSort] = useState<'NONE' | 'LOW_TO_HIGH' | 'HIGH_TO_LOW' | 'TOP_RATED'>('NONE');
   const [serviceModeFilter, setServiceModeFilter] = useState<'ALL' | 'IN_STORE' | 'AT_HOME'>('ALL');
   const [marketplaceItemTypeFilter, setMarketplaceItemTypeFilter] = useState<'ALL' | 'SERVICES' | 'RENTALS'>('ALL');
+  const [showAllCategories, setShowAllCategories] = useState<boolean>(false);
+  const [showAllServicesGrid, setShowAllServicesGrid] = useState<boolean>(false);
 
   // Provider Profile Modal State
   const [selectedProviderProfile, setSelectedProviderProfile] = useState<ProviderStorefront | EnrichedService | null>(null);
@@ -552,6 +555,7 @@ export default function ServicesMarketplacePage() {
     setSelectedCategory(categoryId || 'ALL');
     setSelectedSubcategory(subcategoryName || 'ALL');
     setSelectedProviderId('ALL');
+    setShowAllServicesGrid(true);
     setTimeout(() => {
       document.getElementById('marketplace-services-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
@@ -1011,70 +1015,103 @@ export default function ServicesMarketplacePage() {
       </header>
 
       {/* SERVICE CATEGORIES & SELECTED CATEGORY DRILL-DOWN */}
-      <section className="border-b border-[#E5E7EB] bg-white py-3.5 sm:py-4 px-3 sm:px-6 lg:px-8">
+      <section className="border-b border-[#E5E7EB] bg-white py-3 sm:py-4 px-3 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-3">
           {selectedCategory === 'ALL' ? (
             <>
-              {/* Domain Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-[#E5E7EB]/80 pb-2.5">
-                <button
-                  onClick={() => { setSelectedDomain('ALL'); setSelectedCategory('ALL'); setSelectedSubcategory('ALL'); }}
-                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer ${selectedDomain === 'ALL'
-                    ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
-                    : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
-                    }`}
-                >
-                  All Categories
-                </button>
-                <button
-                  onClick={() => setSelectedDomain('SERVICES')}
-                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer ${selectedDomain === 'SERVICES'
-                    ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
-                    : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
-                    }`}
-                >
-                  Services
-                </button>
-                <button
-                  onClick={() => setSelectedDomain('SHOPS_PRODUCTS')}
-                  className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer ${selectedDomain === 'SHOPS_PRODUCTS'
-                    ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
-                    : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
-                    }`}
-                >
-                  Shops &amp; Rentals
-                </button>
+              {/* Domain Tabs + See All Header */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                  <button
+                    onClick={() => { setSelectedDomain('ALL'); setSelectedCategory('ALL'); setSelectedSubcategory('ALL'); }}
+                    className={`px-2.5 sm:px-3 py-1 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${selectedDomain === 'ALL'
+                      ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
+                      : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
+                      }`}
+                  >
+                    All Categories
+                  </button>
+                  <button
+                    onClick={() => setSelectedDomain('SERVICES')}
+                    className={`px-2.5 sm:px-3 py-1 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${selectedDomain === 'SERVICES'
+                      ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
+                      : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
+                      }`}
+                  >
+                    Services
+                  </button>
+                  <button
+                    onClick={() => setSelectedDomain('SHOPS_PRODUCTS')}
+                    className={`px-2.5 sm:px-3 py-1 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${selectedDomain === 'SHOPS_PRODUCTS'
+                      ? 'bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]'
+                      : 'bg-[#F8F9FA] text-[#4B5563] hover:text-[#111827] hover:bg-gray-100 border border-[#E5E7EB]'
+                      }`}
+                  >
+                    Shops &amp; Rentals
+                  </button>
+                </div>
               </div>
 
-              {/* Categories Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
-                {MARKETPLACE_CATEGORIES
-                  .filter(cat => selectedDomain === 'ALL' || cat.domain === selectedDomain)
-                  .map((cat) => (
-                    <div
-                      key={cat.id}
-                      onClick={() => {
-                        setSelectedCategory(cat.id);
-                        setSelectedSubcategory('ALL');
-                        setSelectedProviderId('ALL');
-                      }}
-                      className="p-2.5 sm:p-3 rounded-2xl border bg-white border-[#E5E7EB] hover:border-[#FED7AA] hover:shadow-sm hover:bg-[#FFF7ED]/40 transition-all cursor-pointer flex flex-col justify-between min-w-0 shadow-[0_1px_2px_rgba(17,24,39,0.03)]"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="w-8 h-8 rounded-xl bg-[#FFF7ED] border border-[#FED7AA]/70 flex items-center justify-center text-base sm:text-lg shrink-0">{cat.icon}</span>
-                          {cat.badge && (
-                            <span className="text-[8px] sm:text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-[#FFF3E8] text-[#C2410C] border border-[#FED7AA] truncate">
-                              {cat.badge}
-                            </span>
-                          )}
-                        </div>
-                        <h4 className="font-bold text-[11px] sm:text-xs text-[#111827] leading-tight mt-2 truncate">{cat.name}</h4>
-                        <p className="text-[9px] sm:text-[10px] text-[#6B7280] line-clamp-1 mt-0.5">{cat.description}</p>
-                      </div>
+              {/* Minimalist 4-Col "Popular Services" Tile Grid (Matches Reference Hierarchy) */}
+              {(() => {
+                const domainCats = MARKETPLACE_CATEGORIES.filter(cat => selectedDomain === 'ALL' || cat.domain === selectedDomain);
+                const visibleCats = showAllCategories || domainCats.length <= 8 ? domainCats : domainCats.slice(0, 7);
+                const hasMoreTile = !showAllCategories && domainCats.length > 8;
+                return (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs sm:text-sm font-black text-[#111827] tracking-tight">Popular Services</h2>
+                      {domainCats.length > 8 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllCategories(prev => !prev)}
+                          className="text-[11px] sm:text-xs font-bold text-[#C2410C] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                        >
+                          <span>{showAllCategories ? 'Show less' : 'See all'}</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
-                  ))}
-              </div>
+
+                    <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 sm:gap-2.5">
+                      {visibleCats.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCategory(cat.id);
+                            setSelectedSubcategory('ALL');
+                            setSelectedProviderId('ALL');
+                          }}
+                          className="p-2 sm:p-2.5 rounded-2xl border bg-[#FAFAFA] hover:bg-[#FFF7ED]/70 border-[#E5E7EB] hover:border-[#FED7AA] transition-all cursor-pointer flex flex-col items-center justify-start gap-1.5 text-center min-w-0"
+                        >
+                          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#FFF7ED] border border-[#FED7AA]/70 flex items-center justify-center text-lg sm:text-xl shrink-0">
+                            {cat.icon}
+                          </span>
+                          <span className="font-bold text-[10px] sm:text-[11px] text-[#111827] leading-tight line-clamp-2 w-full">
+                            {cat.name}
+                          </span>
+                        </button>
+                      ))}
+
+                      {hasMoreTile && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllCategories(true)}
+                          className="p-2 sm:p-2.5 rounded-2xl border bg-[#FFF7ED] hover:bg-[#FFF3E8] border-[#FED7AA] transition-all cursor-pointer flex flex-col items-center justify-start gap-1.5 text-center min-w-0"
+                        >
+                          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white border border-[#FED7AA] flex items-center justify-center text-[#C2410C] shrink-0">
+                            <LayoutGrid className="w-5 h-5" />
+                          </span>
+                          <span className="font-bold text-[10px] sm:text-[11px] text-[#C2410C] leading-tight line-clamp-2 w-full">
+                            More Services
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
@@ -1252,94 +1289,165 @@ export default function ServicesMarketplacePage() {
       )}
 
       {/* 6. MAIN SERVICE COMPARISON VIEW */}
-      {activeCatalogTab === 'PACKAGES' && (
-      <section id="marketplace-services-grid" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-5 pb-16 w-full flex-1">
-        {/* Comparison Header & Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 mb-4 sm:mb-6 border-b border-[#E5E7EB]">
-          <div className="flex items-center justify-between sm:justify-start gap-2">
-            <h2 className="text-sm sm:text-lg font-black text-[#111827] tracking-tight">
-              Service Packages &amp; Rentals
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA] whitespace-nowrap">
-              {displayedServices.length} Results
-            </span>
-          </div>
+      {activeCatalogTab === 'PACKAGES' && (() => {
+        const isDefaultHomeView =
+          !showAllServicesGrid &&
+          selectedCategory === 'ALL' &&
+          selectedSubcategory === 'ALL' &&
+          !searchQuery.trim() &&
+          selectedProviderId === 'ALL' &&
+          serviceModeFilter === 'ALL' &&
+          marketplaceItemTypeFilter === 'ALL' &&
+          priceSort === 'NONE';
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Offerings Type Filter (All, Services, Rentals) */}
-            <div className="flex items-center gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB] text-[10px] sm:text-xs font-bold">
-              <button
-                onClick={() => setMarketplaceItemTypeFilter('ALL')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'ALL' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                All Items
-              </button>
-              <button
-                onClick={() => setMarketplaceItemTypeFilter('SERVICES')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'SERVICES' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                ✨ Services
-              </button>
-              <button
-                onClick={() => setMarketplaceItemTypeFilter('RENTALS')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'RENTALS' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                🏷️ Rentals
-              </button>
+        const renderMinimalCatalogCard = (service: EnrichedService, isHorizontal: boolean) => {
+          const isRental = service.itemType === 'RENTAL_PRODUCT';
+          const effectivePrice = isRental
+            ? (service.rentalRate ?? service.basePrice ?? 0)
+            : (service.startingPriceAt || service.basePrice || 0);
+          const discountPercent = !isRental && service.originalPrice && service.originalPrice > effectivePrice
+            ? Math.round(((service.originalPrice - effectivePrice) / service.originalPrice) * 100)
+            : null;
+          const unitLabel = isRental
+            ? service.rentalBillingUnit === 'PER_WEEK'
+              ? '/week'
+              : service.rentalBillingUnit === 'PER_EVENT'
+                ? '/event'
+                : '/day'
+            : `${service.durationMinutes || 60} mins`;
+          const cardPhoto = service.coverImage || service.imageUrl || service.providerCoverUrl || 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=800';
+          const photosCount = service.galleryImages?.length || (service.imageUrl ? 1 : 0);
+
+          return (
+            <div
+              key={service.id}
+              className={`bg-white rounded-2xl border border-[#E5E7EB] hover:border-[#FED7AA] shadow-[0_1px_4px_rgba(17,24,39,0.04)] hover:shadow-[0_6px_16px_rgba(17,24,39,0.07)] transition-all overflow-hidden flex flex-col justify-between group ${
+                isHorizontal ? 'w-[218px] sm:w-[250px] shrink-0 snap-start' : 'min-w-0'
+              }`}
+            >
+              <div>
+                {/* Full Natural Color Photo */}
+                <div
+                  onClick={() => (isRental ? openLightbox(service) : startBooking(service))}
+                  className="relative h-28 sm:h-36 w-full bg-[#F8F9FA] overflow-hidden cursor-pointer"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={cardPhoto}
+                    alt={service.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                  {isRental ? (
+                    <span className="absolute top-2 left-2 px-2 py-0.5 bg-white/95 text-[#C2410C] border border-[#FED7AA] text-[9px] font-bold rounded-full shadow-2xs">
+                      Rent
+                    </span>
+                  ) : discountPercent ? (
+                    <span className="absolute top-2 left-2 px-2 py-0.5 bg-white/95 text-[#C2410C] border border-[#FED7AA] text-[9px] font-bold rounded-full shadow-2xs">
+                      {discountPercent}% OFF
+                    </span>
+                  ) : null}
+                  {isRental && photosCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openLightbox(service);
+                      }}
+                      className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-white/95 text-[#111827] border border-[#E5E7EB] text-[9px] font-mono font-bold rounded-md flex items-center gap-1 shadow-2xs cursor-pointer"
+                    >
+                      <Camera className="w-2.5 h-2.5 text-[#D97706]" />
+                      <span>{photosCount}</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Minimalist Details */}
+                <div className="p-2.5 sm:p-3 space-y-1.5 min-w-0">
+                  <h3
+                    onClick={() => (isRental ? openLightbox(service) : startBooking(service))}
+                    className="font-bold text-xs sm:text-sm text-[#111827] group-hover:text-[#C2410C] transition truncate cursor-pointer"
+                  >
+                    {service.name}
+                  </h3>
+
+                  <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[#4B5563] font-medium truncate">
+                    <span className="inline-flex items-center gap-0.5 shrink-0">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      <strong className="text-[#111827]">{service.rating || 4.9}</strong>
+                      <span className="text-[#6B7280]">({service.reviewsCount || 40})</span>
+                    </span>
+                    <span className="text-[#E5E7EB]">•</span>
+                    <span className="inline-flex items-center gap-0.5 truncate text-[#6B7280]">
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{unitLabel}</span>
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openProviderProfile(service)}
+                    title="View Provider Profile & Complete Menu"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFF7ED] hover:bg-[#FFF3E8] border border-[#FED7AA]/80 text-[#C2410C] text-[10px] font-semibold max-w-full truncate cursor-pointer transition"
+                  >
+                    <ShieldCheck className="w-3 h-3 text-[#D97706] shrink-0" />
+                    <span className="truncate">{service.providerName}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Clean Price + Single Book Action */}
+              <div className="px-2.5 pb-2.5 sm:px-3 sm:pb-3 pt-1 flex items-center justify-between gap-2 border-t border-[#E5E7EB]/60 mt-1">
+                <div className="min-w-0 flex items-baseline gap-1">
+                  <span className="text-sm sm:text-base font-black text-[#111827] truncate">
+                    {service.providerCurrencySymbol || '₹'}{effectivePrice.toLocaleString()}
+                  </span>
+                  {!isRental && service.originalPrice && service.originalPrice > effectivePrice && (
+                    <span className="text-[10px] text-[#6B7280] line-through font-medium truncate">
+                      ₹{service.originalPrice.toLocaleString()}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {!isHorizontal && !isRental && (
+                    <button
+                      type="button"
+                      onClick={() => openProviderProfile(service)}
+                      className="hidden sm:inline-flex px-2 py-1.5 bg-white hover:bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB] rounded-xl text-[11px] font-bold transition cursor-pointer"
+                      title="View Provider Profile & Complete Menu"
+                    >
+                      Profile
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => (isRental ? startRentalBooking(service) : startBooking(service))}
+                    className="px-3 py-1.5 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                  >
+                    {isRental ? 'Rent' : 'Book'}
+                  </button>
+                </div>
+              </div>
             </div>
+          );
+        };
 
-            {/* Service Mode Filter */}
-            <div className="flex items-center gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB] text-[10px] sm:text-xs font-bold">
-              <button
-                onClick={() => setServiceModeFilter('ALL')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'ALL' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                All Modes
-              </button>
-              <button
-                onClick={() => setServiceModeFilter('IN_STORE')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'IN_STORE' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                🏢 In-Office
-              </button>
-              <button
-                onClick={() => setServiceModeFilter('AT_HOME')}
-                className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'AT_HOME' ? 'bg-white text-[#C2410C] border border-[#FED7AA] shadow-[0_1px_2px_rgba(17,24,39,0.04)]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                🏠 Doorstep
-              </button>
-            </div>
+        const recommendedServices = displayedServices.filter(s => s.itemType !== 'RENTAL_PRODUCT');
+        const rentalItems = displayedServices.filter(s => s.itemType === 'RENTAL_PRODUCT');
 
-            {/* Sort Dropdown */}
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#4B5563]">
-              <span>Sort:</span>
-              <select
-                value={priceSort}
-                onChange={(e) => setPriceSort(e.target.value as any)}
-                aria-label="Sort by price"
-                className="bg-white border border-[#E5E7EB] rounded-xl px-2 py-1 text-[11px] sm:text-xs font-bold text-[#111827] outline-none cursor-pointer"
-              >
-                <option value="NONE">Recommended</option>
-                <option value="LOW_TO_HIGH">Price: Low to High</option>
-                <option value="HIGH_TO_LOW">Price: High to Low</option>
-                <option value="TOP_RATED">Top Customer Rating</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Comparison Services Grid */}
+        return (
+      <section id="marketplace-services-grid" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-5 pb-10 w-full flex-1 space-y-5">
         {loading ? (
-          <div className="py-24 text-center text-[#6B7280]">
-            <RefreshCw className="w-8 h-8 mx-auto animate-spin text-[#D97706] mb-2" />
-            <p className="text-xs font-bold">Loading live catalogues and pricing from verified providers...</p>
+          <div className="py-20 text-center text-[#6B7280]">
+            <RefreshCw className="w-7 h-7 mx-auto animate-spin text-[#D97706] mb-2" />
+            <p className="text-xs font-bold">Loading live catalogues from verified providers...</p>
           </div>
         ) : displayedServices.length === 0 ? (
-          <div className="py-20 text-center bg-white rounded-2xl border border-[#E5E7EB] p-8">
-            <ShoppingBag className="w-12 h-12 mx-auto text-[#6B7280]/40 mb-2" />
+          <div className="py-16 text-center bg-white rounded-2xl border border-[#E5E7EB] p-8">
+            <ShoppingBag className="w-10 h-10 mx-auto text-[#6B7280]/40 mb-2" />
             <h3 className="font-bold text-sm text-[#111827]">No Matching Services Found</h3>
             <p className="text-xs text-[#6B7280] mt-1 max-w-sm mx-auto">
-              No services match your active filters. Try searching "web development", "ac service", "ai automation" or reset filters.
+              No services match your active filters. Try searching "bridal makeup", "ac service", or reset filters.
             </p>
             <button
               onClick={() => {
@@ -1348,245 +1456,234 @@ export default function ServicesMarketplacePage() {
                 setSelectedSubcategory('ALL');
                 setSearchQuery('');
                 setSelectedProviderId('ALL');
+                setShowAllServicesGrid(false);
               }}
               className="mt-4 px-4 py-2 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-xl text-xs font-bold transition cursor-pointer"
             >
               Reset All Filters
             </button>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
-            {displayedServices.map((service) => {
-              const isRental = service.itemType === 'RENTAL_PRODUCT';
-              const discountPercent = service.originalPrice && service.originalPrice > service.basePrice
-                ? Math.round(((service.originalPrice - service.basePrice) / service.originalPrice) * 100)
-                : null;
-
-              if (isRental) {
-                const rentalRate = service.rentalRate ?? service.basePrice ?? 0;
-                const unitText = service.rentalBillingUnit === 'PER_WEEK'
-                  ? 'per week'
-                  : service.rentalBillingUnit === 'PER_EVENT'
-                    ? 'per event (3 days)'
-                    : 'per day';
-                const photosCount = service.galleryImages?.length || (service.imageUrl ? 1 : 0);
-
-                return (
-                  <div
-                    key={service.id}
-                    className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.03)] hover:border-[#FED7AA] hover:shadow-[0_6px_16px_rgba(17,24,39,0.06)] transition-all flex flex-col justify-between group min-w-0"
+        ) : isDefaultHomeView ? (
+          <>
+            {/* 1. RECOMMENDED FOR YOU — Horizontal Scroll Carousel */}
+            {recommendedServices.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-base font-black text-[#111827] tracking-tight">
+                    Recommended for you
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllServicesGrid(true)}
+                    className="text-xs font-bold text-[#C2410C] hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0"
                   >
-                    <div>
-                      {/* Cover Photo with Lightbox trigger & Rental Badge */}
-                      <div className="relative h-28 sm:h-44 w-full bg-[#F8F9FA] overflow-hidden cursor-pointer" onClick={() => openLightbox(service)}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={service.coverImage || service.imageUrl || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800'}
-                          alt={service.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                        />
-                        <div className="absolute top-2 left-2 px-2 py-0.5 bg-white/95 backdrop-blur-xs text-[#C2410C] border border-[#FED7AA] text-[9px] font-bold rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
-                          <Package className="w-2.5 h-2.5 text-[#D97706]" />
-                          <span>Rent</span>
-                        </div>
-                        {photosCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openLightbox(service);
-                            }}
-                            className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-white/95 hover:bg-white text-[#111827] border border-[#E5E7EB] text-[9px] font-mono font-bold rounded-md flex items-center gap-1 shadow-xs cursor-pointer transition"
-                          >
-                            <Camera className="w-2.5 h-2.5 text-[#D97706]" />
-                            <span>{photosCount}</span>
-                          </button>
-                        )}
-                      </div>
+                    <span>View all</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
 
-                      <div className="p-2.5 sm:p-4 min-w-0">
-                        {/* Provider Header */}
-                        <div className="flex flex-col gap-1 pb-2 border-b border-[#E5E7EB]/80 min-w-0">
-                          <button
-                            onClick={() => openProviderProfile(service)}
-                            className="flex items-center gap-1.5 text-left group/prov cursor-pointer min-w-0"
-                            title="Click to view provider storefront"
-                          >
-                            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg overflow-hidden bg-[#F8F9FA] border border-[#E5E7EB] flex items-center justify-center shrink-0">
-                              {service.providerLogo ? (
-                                <img src={service.providerLogo} alt={service.providerName} className="w-full h-full object-cover" />
-                              ) : (
-                                <Building className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#6B7280]" />
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="text-[10px] sm:text-xs font-bold text-[#111827] group-hover/prov:text-[#C2410C] transition truncate underline decoration-dotted">
-                                {service.providerName}
-                              </div>
-                              <div className="text-[9px] text-[#6B7280] flex items-center gap-0.5 truncate">
-                                <MapPin className="w-2.5 h-2.5 text-[#D97706] shrink-0" />
-                                <span className="truncate">{service.providerZone || service.providerCity}</span>
-                              </div>
-                            </div>
-                          </button>
-                        </div>
+                <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 scrollbar-none">
+                  {recommendedServices.slice(0, 10).map(srv => renderMinimalCatalogCard(srv, true))}
+                </div>
+              </div>
+            )}
 
-                        {/* Title, SKU & Category */}
-                        <div className="pt-2 min-w-0">
-                          <h3
-                            onClick={() => openLightbox(service)}
-                            className="font-bold text-xs sm:text-sm text-[#111827] group-hover:text-[#C2410C] transition cursor-pointer line-clamp-2 leading-snug"
-                          >
-                            {service.name}
-                          </h3>
-                          <p className="text-[10px] sm:text-xs text-[#6B7280] mt-0.5 line-clamp-2 leading-relaxed">
-                            {service.description || 'Flexible rental product booking.'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+            {/* 2. RENTALS — Horizontal Scroll Carousel (if any rentals exist) */}
+            {rentalItems.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-base font-black text-[#111827] tracking-tight">
+                    Rentals &amp; Equipment
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMarketplaceItemTypeFilter('RENTALS');
+                      setShowAllServicesGrid(true);
+                    }}
+                    className="text-xs font-bold text-[#C2410C] hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                  >
+                    <span>View all</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
 
-                    {/* Rental Card Footer */}
-                    <div className="p-2.5 sm:px-4 sm:pb-4 sm:pt-3 bg-[#FAFAFA] border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-xs sm:text-base font-black text-[#111827] font-mono truncate">
-                          {service.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()} <span className="text-[9px] sm:text-xs font-normal text-[#6B7280]">/{unitText}</span>
-                        </div>
-                        <span className="text-[9px] sm:text-[10px] text-[#6B7280] block font-medium truncate">
-                          + {service.providerCurrencySymbol || '₹'}{(service.securityDeposit || 0).toLocaleString()} deposit
-                        </span>
-                      </div>
+                <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 scrollbar-none">
+                  {rentalItems.slice(0, 10).map(srv => renderMinimalCatalogCard(srv, true))}
+                </div>
+              </div>
+            )}
 
-                      <button
-                        onClick={() => startRentalBooking(service)}
-                        className="w-full sm:w-auto px-3 py-1.5 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer shrink-0"
-                      >
-                        <CalendarRange className="w-3 h-3" />
-                        <span>Book</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              }
+            {/* 3. TOP PROVIDERS — Horizontal Scroll Carousel */}
+            {providers.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-base font-black text-[#111827] tracking-tight">
+                    Verified Providers
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCatalogTab('PROVIDERS')}
+                    className="text-xs font-bold text-[#C2410C] hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                  >
+                    <span>View all</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
 
-              return (
-                <div
-                  key={service.id}
-                  className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-[0_1px_2px_rgba(17,24,39,0.03)] hover:border-[#FED7AA] hover:shadow-[0_6px_16px_rgba(17,24,39,0.06)] transition-all flex flex-col justify-between group"
-                >
-                  {/* Card Header & Provider Profile Link */}
-                  <div className="p-2.5 sm:p-5 min-w-0">
-                    <div className="flex flex-col gap-1.5 pb-2 sm:pb-3 border-b border-[#E5E7EB]/80 min-w-0">
-                      <button
-                        onClick={() => openProviderProfile(service)}
-                        className="flex items-center gap-1.5 sm:gap-2 text-left group/prov cursor-pointer min-w-0"
-                        title="Click to view full provider profile and packages"
-                      >
-                        <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg overflow-hidden bg-[#F8F9FA] border border-[#E5E7EB] flex items-center justify-center shrink-0">
-                          {service.providerLogo ? (
-                            <img src={service.providerLogo} alt={service.providerName} className="w-full h-full object-cover" />
+                <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-2 scrollbar-none">
+                  {providers.slice(0, 10).map(prov => (
+                    <div
+                      key={prov.id}
+                      onClick={() => openProviderProfile(prov)}
+                      className="w-[170px] sm:w-[205px] shrink-0 snap-start p-3 rounded-2xl bg-white border border-[#E5E7EB] hover:border-[#FED7AA] hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-9 h-9 rounded-xl overflow-hidden bg-[#F8F9FA] border border-[#E5E7EB] flex items-center justify-center shrink-0">
+                          {prov.logoUrl ? (
+                            <img src={prov.logoUrl} alt={prov.name} className="w-full h-full object-cover" />
                           ) : (
-                            <Building className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#6B7280]" />
+                            <Building className="w-4 h-4 text-[#6B7280]" />
                           )}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[10px] sm:text-xs font-bold text-[#111827] group-hover/prov:text-[#C2410C] transition truncate underline decoration-dotted">
-                            {service.providerName}
-                          </div>
-                          <div className="text-[9px] sm:text-[10px] text-[#6B7280] flex items-center gap-0.5 truncate">
-                            <MapPin className="w-2.5 h-2.5 text-[#D97706] shrink-0" />
-                            <span className="truncate">{service.providerZone || service.providerCity}</span>
-                          </div>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-xs text-[#111827] truncate">{prov.name}</h4>
+                          <p className="text-[10px] text-[#6B7280] truncate">{prov.zone || prov.city}</p>
                         </div>
-                      </button>
-
-                      <span className="self-start px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB] truncate max-w-full">
-                        {service.serviceMode === 'IN_STORE' ? '🏢 In-Office' : '🏠 Doorstep'}
-                      </span>
-                    </div>
-
-                    {/* Title & Description */}
-                    <div className="pt-2.5 sm:pt-3 min-w-0">
-                      <h3 className="font-bold text-xs sm:text-sm text-[#111827] group-hover:text-[#C2410C] transition line-clamp-2 leading-snug">
-                        {service.name}
-                      </h3>
-                      <p className="text-[10px] sm:text-xs text-[#6B7280] mt-1 line-clamp-2 leading-relaxed">
-                        {service.description || 'Professional service delivered with guaranteed satisfaction.'}
-                      </p>
-                    </div>
-
-                    {/* Inclusions / Deliverables */}
-                    {service.serviceDeliverables && service.serviceDeliverables.length > 0 && (
-                      <div className="hidden sm:flex items-center gap-1.5 flex-wrap mt-3">
-                        {service.serviceDeliverables.slice(0, 3).map((del, i) => (
-                          <span
-                            key={i}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB]"
-                          >
-                            ✓ {del}
-                          </span>
-                        ))}
                       </div>
-                    )}
-
-                    {/* Meta info: duration & rating */}
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 sm:mt-4 text-[10px] sm:text-xs font-semibold text-[#6B7280]">
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Clock className="w-3 h-3 text-[#6B7280]" />
-                        <span>{service.durationMinutes || 60}m</span>
-                      </div>
-                      <div className="flex items-center gap-0.5 text-amber-500 shrink-0">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                        <span className="text-[#111827] font-bold">{service.rating || 4.9}</span>
-                        <span className="text-[#6B7280] text-[9px] sm:text-[10px]">({service.reviewsCount || 40})</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer: Pricing Comparison & Actions */}
-                  <div className="p-2.5 sm:p-4 bg-[#FAFAFA] border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-[9px] sm:text-[10px] uppercase font-semibold text-[#6B7280]">Starting at</div>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-sm sm:text-base font-black text-[#111827]">
-                          {service.providerCurrencySymbol || '₹'}{(service.startingPriceAt || service.basePrice).toLocaleString()}
+                      <div className="flex items-center justify-between text-[10px] pt-1.5 border-t border-[#E5E7EB]/80">
+                        <span className="inline-flex items-center gap-0.5 font-bold text-[#111827]">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          <span>{prov.rating || 4.9}</span>
                         </span>
-                        {service.originalPrice && service.originalPrice > (service.startingPriceAt || service.basePrice) && (
-                          <span className="text-[10px] sm:text-xs text-[#6B7280] line-through font-medium">
-                            ₹{service.originalPrice.toLocaleString()}
-                          </span>
-                        )}
-                        {discountPercent && (
-                          <span className="px-1.5 py-0.2 rounded-full text-[8px] sm:text-[9px] font-bold bg-[#FFF3E8] text-[#C2410C] border border-[#FED7AA]">
-                            {discountPercent}% OFF
-                          </span>
-                        )}
+                        <span className="font-bold text-[#C2410C]">View Menu →</span>
                       </div>
                     </div>
-
-                    <div className="grid grid-cols-2 sm:flex items-center gap-1.5 w-full sm:w-auto">
-                      <button
-                        onClick={() => openProviderProfile(service)}
-                        className="px-2 py-1.5 bg-white hover:bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB] rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold transition cursor-pointer text-center truncate"
-                        title="View Provider Profile & Complete Menu"
-                      >
-                        Profile
-                      </button>
-                      <button
-                        onClick={() => startBooking(service)}
-                        className="px-2 sm:px-3 py-1.5 bg-[#FFF3E8] hover:bg-[#FFEDD5] text-[#C2410C] border border-[#FED7AA] rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer truncate"
-                      >
-                        <span>Book</span>
-                      </button>
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            )}
+
+            {/* 4. MINIMALIST TRUST HIGHLIGHTS STRIP */}
+            <div className="grid grid-cols-4 gap-1.5 sm:gap-3 bg-white border border-[#E5E7EB] rounded-2xl p-2.5 sm:p-4 text-center">
+              <div className="flex flex-col items-center gap-1 min-w-0">
+                <ShieldCheck className="w-4 h-4 text-[#D97706] shrink-0" />
+                <span className="text-[9px] sm:text-xs font-bold text-[#4B5563] leading-tight">Verified Pros</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 min-w-0">
+                <Tag className="w-4 h-4 text-[#D97706] shrink-0" />
+                <span className="text-[9px] sm:text-xs font-bold text-[#4B5563] leading-tight">Clear Pricing</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 min-w-0">
+                <CalendarCheck2 className="w-4 h-4 text-[#D97706] shrink-0" />
+                <span className="text-[9px] sm:text-xs font-bold text-[#4B5563] leading-tight">Instant Slots</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 min-w-0">
+                <MessageSquare className="w-4 h-4 text-[#D97706] shrink-0" />
+                <span className="text-[9px] sm:text-xs font-bold text-[#4B5563] leading-tight">Direct Chat</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Expanded Filterable Grid View */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#E5E7EB]">
+              <div className="flex items-center justify-between sm:justify-start gap-2">
+                <div className="flex items-center gap-2">
+                  {showAllServicesGrid && selectedCategory === 'ALL' && !searchQuery.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAllServicesGrid(false);
+                        setMarketplaceItemTypeFilter('ALL');
+                        setServiceModeFilter('ALL');
+                        setPriceSort('NONE');
+                      }}
+                      className="px-2.5 py-1 rounded-xl bg-[#F8F9FA] hover:bg-[#FFF7ED] text-[#111827] border border-[#E5E7EB] hover:border-[#FED7AA] text-[11px] font-bold transition cursor-pointer"
+                    >
+                      ← Compact View
+                    </button>
+                  )}
+                  <h2 className="text-sm sm:text-base font-black text-[#111827] tracking-tight">
+                    Service Packages &amp; Rentals
+                  </h2>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA] whitespace-nowrap">
+                  {displayedServices.length} Results
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Offerings Type Filter */}
+                <div className="flex items-center gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB] text-[10px] sm:text-xs font-bold">
+                  <button
+                    onClick={() => setMarketplaceItemTypeFilter('ALL')}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'ALL' ? 'bg-white text-[#C2410C] border border-[#FED7AA]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                  >
+                    All Items
+                  </button>
+                  <button
+                    onClick={() => setMarketplaceItemTypeFilter('SERVICES')}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'SERVICES' ? 'bg-white text-[#C2410C] border border-[#FED7AA]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                  >
+                    ✨ Services
+                  </button>
+                  <button
+                    onClick={() => setMarketplaceItemTypeFilter('RENTALS')}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${marketplaceItemTypeFilter === 'RENTALS' ? 'bg-white text-[#C2410C] border border-[#FED7AA]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                  >
+                    🏷️ Rentals
+                  </button>
+                </div>
+
+                {/* Service Mode Filter */}
+                <div className="flex items-center gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB] text-[10px] sm:text-xs font-bold">
+                  <button
+                    onClick={() => setServiceModeFilter('ALL')}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'ALL' ? 'bg-white text-[#C2410C] border border-[#FED7AA]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                  >
+                    All Modes
+                  </button>
+                  <button
+                    onClick={() => setServiceModeFilter('IN_STORE')}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'IN_STORE' ? 'bg-white text-[#C2410C] border border-[#FED7AA]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                  >
+                    🏢 In-Office
+                  </button>
+                  <button
+                    onClick={() => setServiceModeFilter('AT_HOME')}
+                    className={`px-2 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${serviceModeFilter === 'AT_HOME' ? 'bg-white text-[#C2410C] border border-[#FED7AA]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                  >
+                    🏠 Doorstep
+                  </button>
+                </div>
+
+                {/* Sort Dropdown */}
+                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#4B5563]">
+                  <span>Sort:</span>
+                  <select
+                    value={priceSort}
+                    onChange={(e) => setPriceSort(e.target.value as any)}
+                    aria-label="Sort by price"
+                    className="bg-white border border-[#E5E7EB] rounded-xl px-2 py-1 text-[11px] sm:text-xs font-bold text-[#111827] outline-none cursor-pointer"
+                  >
+                    <option value="NONE">Recommended</option>
+                    <option value="LOW_TO_HIGH">Price: Low to High</option>
+                    <option value="HIGH_TO_LOW">Price: High to Low</option>
+                    <option value="TOP_RATED">Top Customer Rating</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
+              {displayedServices.map((service) => renderMinimalCatalogCard(service, false))}
+            </div>
+          </>
         )}
       </section>
-      )}
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* 7. PROVIDER PROFILE POP-UP MODAL                                          */}
