@@ -205,6 +205,7 @@ export default function ServicesMarketplacePage() {
 
   // Customer Bookings Drawer & Management State
   const [isMyBookingsOpen, setIsMyBookingsOpen] = useState<boolean>(false);
+  const [bookingFilterTab, setBookingFilterTab] = useState<'UPCOMING' | 'COMPLETED' | 'CANCELLED'>('UPCOMING');
   const [myBookings, setMyBookings] = useState<BookingRecord[]>([]);
   const [loadingBookings, setLoadingBookings] = useState<boolean>(false);
 
@@ -540,8 +541,20 @@ export default function ServicesMarketplacePage() {
   };
 
   const openMyBookingsModal = () => {
+    setBookingFilterTab('UPCOMING');
     setIsMyBookingsOpen(true);
     fetchMyBookings();
+  };
+
+  const navigateFromBookingsToCatalog = (categoryId?: string, subcategoryName?: string) => {
+    setIsMyBookingsOpen(false);
+    setActiveCatalogTab('PACKAGES');
+    setSelectedCategory(categoryId || 'ALL');
+    setSelectedSubcategory(subcategoryName || 'ALL');
+    setSelectedProviderId('ALL');
+    setTimeout(() => {
+      document.getElementById('marketplace-services-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
   };
 
   // Fetch slots for rescheduling
@@ -1240,7 +1253,7 @@ export default function ServicesMarketplacePage() {
 
       {/* 6. MAIN SERVICE COMPARISON VIEW */}
       {activeCatalogTab === 'PACKAGES' && (
-      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 pb-16 w-full flex-1">
+      <section id="marketplace-services-grid" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 pb-16 w-full flex-1">
         {/* Comparison Header & Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 mb-4 sm:mb-6 border-b border-slate-200">
           <div className="flex items-center justify-between sm:justify-start gap-2">
@@ -2436,114 +2449,314 @@ export default function ServicesMarketplacePage() {
       )}
 
       {/* ========================================================================= */}
-      {/* 9. CUSTOMER "MY BOOKINGS" SLIDE-OVER DRAWER                               */}
+      {/* 9. CUSTOMER "MY SERVICE BOOKINGS" SLIDE-OVER DRAWER                       */}
       {/* ========================================================================= */}
-      {isMyBookingsOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden animate-fadeIn">
-          {/* Backdrop */}
-          <div
-            onClick={() => setIsMyBookingsOpen(false)}
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
-          />
+      {isMyBookingsOpen && (() => {
+        const upcomingBookings = myBookings.filter(b => b.status !== 'COMPLETED' && b.status !== 'CANCELLED');
+        const completedBookings = myBookings.filter(b => b.status === 'COMPLETED');
+        const cancelledBookings = myBookings.filter(b => b.status === 'CANCELLED');
+        const filteredBookings = bookingFilterTab === 'UPCOMING'
+          ? upcomingBookings
+          : bookingFilterTab === 'COMPLETED'
+            ? completedBookings
+            : cancelledBookings;
 
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-            <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col text-slate-900 overflow-hidden border-l border-slate-200">
-              {/* Header */}
-              <div className="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">My Service Bookings</h3>
-                  <p className="text-xs text-slate-500">Click any appointment to view details, reschedule, cancel, or chat.</p>
-                </div>
-                <button
-                  onClick={() => setIsMyBookingsOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl transition cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+        const statusStyleMap = (status?: string) => {
+          const s = (status || '').toUpperCase();
+          if (s === 'CONFIRMED') return { label: 'Confirmed', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+          if (s === 'PENDING_CONFIRMATION' || s === 'PENDING') return { label: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+          if (s === 'COMPLETED') return { label: 'Completed', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+          if (s === 'CANCELLED') return { label: 'Cancelled', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+          if (s === 'RESCHEDULED') return { label: 'Rescheduled', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
+          return { label: status ? status.replace(/_/g, ' ') : 'Scheduled', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+        };
 
-              {/* Body */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                {loadingBookings ? (
-                  <div className="py-16 text-center text-slate-400">
-                    <RefreshCw className="w-6 h-6 mx-auto animate-spin text-orange-600 mb-2" />
-                    <p className="text-xs font-bold">Loading your bookings...</p>
-                  </div>
-                ) : myBookings.length === 0 ? (
-                  <div className="py-16 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-6">
-                    <Calendar className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                    <h4 className="font-bold text-xs text-slate-800">No Bookings Found</h4>
-                    <p className="text-[11px] text-slate-400 mt-1">You haven't scheduled any service appointments yet.</p>
-                  </div>
-                ) : (
-                  myBookings.map((bkg) => {
-                    const isPending = bkg.status === 'PENDING_CONFIRMATION';
-                    const isConfirmed = bkg.status === 'CONFIRMED';
-                    const isCancelled = bkg.status === 'CANCELLED';
-                    const isRescheduled = bkg.status === 'RESCHEDULED';
+        return (
+          <div className="fixed inset-0 z-50 overflow-hidden">
+            {/* Backdrop Blur Overlay */}
+            <div
+              onClick={() => setIsMyBookingsOpen(false)}
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn"
+            />
 
-                    return (
-                      <div
-                        key={bkg.id}
-                        onClick={() => setSelectedBookingDetail(bkg)}
-                        className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-orange-400 hover:shadow-md transition cursor-pointer"
-                      >
-                        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                          <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                            isPending
-                              ? 'bg-amber-100 text-amber-800 border-amber-300'
-                              : isConfirmed
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                : isCancelled
-                                  ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                  : 'bg-sky-100 text-sky-800 border-sky-300'
-                          }`}>
-                            {bkg.status ? bkg.status.replace(/_/g, ' ') : 'SCHEDULED'}
-                          </span>
-                          <span className="text-[11px] font-bold text-slate-400 font-mono">
-                            {bkg.bookingReference || bkg.id}
+            {/* Right Slide-Over Panel (Full-width on mobile, max-w-[440px] on desktop) */}
+            <div className="fixed inset-0 sm:inset-y-0 sm:left-auto sm:right-0 w-full sm:max-w-[440px] flex pointer-events-none">
+              <div className="pointer-events-auto w-full h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col text-slate-900 overflow-hidden animate-slideInRight">
+                {/* Sticky Brand Header + Filter Tabs */}
+                <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 shrink-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm shadow-orange-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                        <CalendarCheck2 className="w-4.5 h-4.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">My Service Bookings</h3>
+                          <span className="px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200/80 text-[10px] font-black shrink-0">
+                            {upcomingBookings.length} {upcomingBookings.length === 1 ? 'Active' : 'Upcoming'}
                           </span>
                         </div>
+                        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">
+                          Manage, reschedule, or chat with your service providers.
+                        </p>
+                      </div>
+                    </div>
 
-                        <div className="py-2.5 space-y-1">
-                          <div className="font-black text-xs text-slate-900">{bkg.title || bkg.serviceName}</div>
-                          <div className="text-[11px] text-slate-500">{bkg.providerName}</div>
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-orange-700 pt-1">
-                            <Clock className="w-3.5 h-3.5 text-orange-600" />
-                            <span>{bkg.date} • {bkg.startTime} to {bkg.endTime}</span>
-                          </div>
-                          {bkg.providerAddress && (
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-0.5">
-                              <MapPin className="w-3 h-3 text-slate-400" />
-                              <span className="truncate">{bkg.providerAddress}</span>
-                            </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsMyBookingsOpen(false)}
+                      aria-label="Close bookings drawer"
+                      className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Segmented Pill Filter Tabs */}
+                  <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                    {[
+                      { id: 'UPCOMING' as const, label: 'Upcoming', count: upcomingBookings.length },
+                      { id: 'COMPLETED' as const, label: 'Completed', count: completedBookings.length },
+                      { id: 'CANCELLED' as const, label: 'Cancelled', count: cancelledBookings.length }
+                    ].map(tab => {
+                      const active = bookingFilterTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setBookingFilterTab(tab.id)}
+                          className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer truncate ${
+                            active
+                              ? 'bg-white text-orange-700 shadow-xs font-black border border-orange-200/70'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <span>{tab.label}</span>
+                          {tab.count > 0 && (
+                            <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${active ? 'bg-orange-100 text-orange-800' : 'bg-slate-200/80 text-slate-600'}`}>
+                              {tab.count}
+                            </span>
                           )}
-                        </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
-                          <span className="text-slate-400">
-                            {bkg.bookingPrice ? `₹${bkg.bookingPrice.toLocaleString()}` : 'Free Consultation'}
-                          </span>
-                          <span className="text-orange-600 font-bold flex items-center gap-1">
-                            <span>Manage Booking</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </span>
+                {/* Drawer Body */}
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50/50 space-y-3">
+                  {loadingBookings ? (
+                    <div className="py-16 text-center text-slate-400">
+                      <RefreshCw className="w-6 h-6 mx-auto animate-spin text-orange-600 mb-2.5" />
+                      <p className="text-xs font-bold text-slate-600">Loading your bookings...</p>
+                    </div>
+                  ) : filteredBookings.length === 0 ? (
+                    <div className="py-10 px-4 text-center flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-orange-100 via-amber-50 to-orange-50 border border-orange-200/80 shadow-sm flex items-center justify-center mb-4">
+                        <Calendar className="w-7 h-7 text-orange-600" />
+                        <span className="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-white border border-orange-200 shadow-xs flex items-center justify-center">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                        </span>
+                      </div>
+
+                      <h4 className="font-black text-sm sm:text-base text-slate-900">
+                        {bookingFilterTab === 'UPCOMING'
+                          ? 'No bookings yet'
+                          : bookingFilterTab === 'COMPLETED'
+                            ? 'No completed bookings yet'
+                            : 'No cancelled bookings'}
+                      </h4>
+                      <p className="text-xs text-slate-500 max-w-[260px] mt-1.5 leading-relaxed">
+                        Book your first doorstep or in-office service and track everything right here.
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={() => navigateFromBookingsToCatalog('ALL', 'ALL')}
+                        className="mt-5 px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white font-black text-xs rounded-xl shadow-md shadow-orange-500/20 inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <span>Explore Services</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+
+                      {/* Quick-Pick Service Chips */}
+                      <div className="mt-5 pt-4 border-t border-slate-100 w-full">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                          Quick Categories
+                        </span>
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => navigateFromBookingsToCatalog('ELECTRONICS_APPLIANCE', 'ALL')}
+                            className="px-3 py-1 rounded-full bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-[11px] font-bold text-slate-700 hover:text-orange-700 transition cursor-pointer"
+                          >
+                            Home Repair
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigateFromBookingsToCatalog('SALON_SPA', 'ALL')}
+                            className="px-3 py-1 rounded-full bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-[11px] font-bold text-slate-700 hover:text-orange-700 transition cursor-pointer"
+                          >
+                            Salon &amp; Spa
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigateFromBookingsToCatalog('SALON_SPA', 'Bridal & Groom Makeup')}
+                            className="px-3 py-1 rounded-full bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-[11px] font-bold text-slate-700 hover:text-orange-700 transition cursor-pointer"
+                          >
+                            Bridal
+                          </button>
                         </div>
                       </div>
-                    );
-                  })
-                )}
+                    </div>
+                  ) : (
+                    filteredBookings.map((bkg) => {
+                      const statusMeta = statusStyleMap(bkg.status);
+                      const matchedProvider = providers.find(p => p.id === bkg.organizationId);
+                      const providerInitial = (bkg.providerName || bkg.title || 'S').trim().charAt(0).toUpperCase();
+                      const locUpper = (bkg.locationType || '').toUpperCase();
+                      const isDoorstep = locUpper === 'DOORSTEP' || locUpper === 'AT_HOME' || (!locUpper.includes('OFFICE') && !locUpper.includes('STORE') && Boolean(bkg.address));
+                      const isActionable = bkg.status !== 'CANCELLED' && bkg.status !== 'COMPLETED';
+
+                      return (
+                        <div
+                          key={bkg.id}
+                          onClick={() => setSelectedBookingDetail(bkg)}
+                          className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 bg-white hover:border-orange-300 hover:shadow-md transition-all cursor-pointer space-y-3"
+                        >
+                          {/* Top Row: Provider Avatar, Service Name & Status Pill */}
+                          <div className="flex items-start justify-between gap-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-orange-50 border border-orange-200/70 flex items-center justify-center shrink-0">
+                                {matchedProvider?.logoUrl ? (
+                                  <img
+                                    src={matchedProvider.logoUrl}
+                                    alt={bkg.providerName || 'Provider'}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-xs font-black text-orange-700">{providerInitial}</span>
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <h4 className="font-black text-xs sm:text-sm text-slate-900 truncate">
+                                  {bkg.title || bkg.serviceName}
+                                </h4>
+                                <p className="text-[11px] text-slate-500 font-medium truncate">
+                                  {bkg.providerName || 'Verified Provider'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <span className={`shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full border ${statusMeta.cls}`}>
+                              {statusMeta.label}
+                            </span>
+                          </div>
+
+                          {/* Middle Row: Date, Time Slot, Mode Badge & Price */}
+                          <div className="bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-700 font-semibold min-w-0">
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                                <span>{bkg.date}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                                <span>{bkg.startTime} - {bkg.endTime}</span>
+                              </span>
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${isDoorstep
+                                ? 'bg-orange-50 text-orange-700 border-orange-200/80'
+                                : 'bg-slate-100 text-slate-700 border-slate-200'
+                                }`}>
+                                {isDoorstep ? <Home className="w-3 h-3 shrink-0" /> : <Building className="w-3 h-3 shrink-0" />}
+                                <span>{isDoorstep ? 'Doorstep' : 'In-Office'}</span>
+                              </span>
+                            </div>
+
+                            <div className="font-mono font-black text-xs sm:text-sm text-slate-900 shrink-0 ml-auto">
+                              {bkg.bookingPrice ? `₹${bkg.bookingPrice.toLocaleString()}` : 'Free'}
+                            </div>
+                          </div>
+
+                          {/* Bottom Action Row */}
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                            {isActionable ? (
+                              <>
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedBookingDetail(bkg);
+                                      startRescheduleFlow(bkg);
+                                    }}
+                                    className="px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                                  >
+                                    <CalendarCheck2 className="w-3 h-3 shrink-0" />
+                                    <span>Reschedule</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedBookingDetail(bkg);
+                                    }}
+                                    className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                                  >
+                                    <MessageSquare className="w-3 h-3 shrink-0" />
+                                    <span>Chat</span>
+                                  </button>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedBookingDetail(bkg);
+                                    setCancelReasonInput('');
+                                    setCancelReasonError(null);
+                                    setIsCancelModalOpen(true);
+                                  }}
+                                  className="px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0"
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedBookingDetail(bkg);
+                                  }}
+                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                                >
+                                  <MessageSquare className="w-3 h-3 shrink-0" />
+                                  <span>Chat / History</span>
+                                </button>
+                                <span className="text-[11px] font-bold text-orange-600 inline-flex items-center gap-0.5">
+                                  <span>View Details</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* 10. DETAILED BOOKING MANAGEMENT MODAL (POSTPONE, CANCEL, CHAT THREAD)     */}
       {/* ========================================================================= */}
       {selectedBookingDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50 shrink-0">
@@ -2741,7 +2954,7 @@ export default function ServicesMarketplacePage() {
       {/* 11. RESCHEDULE MODAL (POSTPONE APPOINTMENT)                                */}
       {/* ========================================================================= */}
       {isRescheduleModalOpen && selectedBookingDetail && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fadeIn">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
@@ -2849,7 +3062,7 @@ export default function ServicesMarketplacePage() {
       {/* 12. MANDATORY CANCELLATION REASON MODAL                                    */}
       {/* ========================================================================= */}
       {isCancelModalOpen && selectedBookingDetail && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fadeIn">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-base font-black text-rose-700 flex items-center gap-2">
