@@ -85,6 +85,10 @@ export default function Dashboard() {
     | 'GST_PAYABLE'
     | 'TOTAL_EXPENSES'
     | 'RECEIVABLES'
+    | 'DUE_TODAY'
+    | 'DUE_THIS_MONTH'
+    | 'DUE_NEXT_MONTH'
+    | 'CLOSED_PAID'
     | 'VENDOR_PAYABLES'
     | 'FIXED_LIABILITIES'
     | 'CASH_RUNWAY'
@@ -96,10 +100,12 @@ export default function Dashboard() {
   const [profitBasis, setProfitBasis] = useState<'ACCRUAL' | 'CASH'>('ACCRUAL');
   const [profitModalTab, setProfitModalTab] = useState<'MONTHLY' | 'SERVICES' | 'COSTS'>('MONTHLY');
   const [selectedChartMonth, setSelectedChartMonth] = useState<string | null>(null);
+  const [includeOverdueInToday, setIncludeOverdueInToday] = useState<boolean>(false);
+  const [closedPaidScope, setClosedPaidScope] = useState<'MONTH' | 'ALL'>('MONTH');
 
   useEffect(() => {
     setExpandedDrillDownRowId(null);
-  }, [activeDrillDown, profitModalTab]);
+  }, [activeDrillDown, profitModalTab, includeOverdueInToday, closedPaidScope]);
 
   const isOfficeExpense = (cat?: string, title?: string) => {
     const c = (cat || '').toUpperCase();
@@ -372,8 +378,34 @@ export default function Dashboard() {
     return hay.includes(dom);
   };
 
+  const extractYMD = (dateStr?: string, fallback?: string): string => {
+    const raw = (dateStr || fallback || '').trim();
+    return /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : '';
+  };
+
+  const diffDaysBetweenYMD = (fromYMD: string, toYMD: string): number | null => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fromYMD) || !/^\d{4}-\d{2}-\d{2}$/.test(toYMD)) return null;
+    const [fy, fm, fd] = fromYMD.split('-').map(Number);
+    const [ty, tm, td] = toYMD.split('-').map(Number);
+    const fromUtc = Date.UTC(fy, fm - 1, fd);
+    const toUtc = Date.UTC(ty, tm - 1, td);
+    return Math.round((toUtc - fromUtc) / 86400000);
+  };
+
+  const formatDurationLabel = (days: number | null): string => {
+    if (days === null || days < 0) return 'N/A';
+    if (days === 0) return 'Today';
+    if (days === 1) return '1 day';
+    if (days < 30) return `${days} days`;
+    const mos = Math.floor(days / 30);
+    const rem = days % 30;
+    return rem > 0 ? `${days}d (${mos}m ${rem}d)` : `${days}d (${mos} mo${mos > 1 ? 's' : ''})`;
+  };
+
   const nowDate = new Date();
   const currentYM = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
+  const todayYMD = `${currentYM}-${String(nowDate.getDate()).padStart(2, '0')}`;
+  const nextYM = shiftYM(currentYM, 1);
   const lastYM = shiftYM(currentYM, -1);
   const availableMonthSet = new Set<string>();
   for (let i = 0; i < 6; i += 1) {
@@ -740,6 +772,123 @@ export default function Dashboard() {
       shareOfRevenuePct: profitSnapshot.netRevenue > 0 ? Math.round((d.amount / profitSnapshot.netRevenue) * 1000) / 10 : 0
     }))
     .sort((a, b) => b.amount - a.amount);
+
+  // =========================================================================
+  // ACCURATE COLLECTION SCHEDULE, DUE AGING & SETTLED ORDERS DATA
+  // =========================================================================
+  const activeProjectIdsSet = new Set(projects.map(p => p.id));
+  const activeInvoicesList = invoices.filter(i => !i.projectId || activeProjectIdsSet.has(i.projectId));
+
+  type ScheduledDueEntry = {
+    id: string;
+    invoice: Invoice;
+    invNum: string;
+    clientId: string;
+    clientName: string;
+    clientPhone: string;
+    clientEmail: string;
+    projectName: string;
+    label: string;
+    installmentAmount: number;
+    totalAmount: number;
+    paidAmount: number;
+    balanceDue: number;
+    issueDate: string;
+    dueDate: string;
+    overdueDays: number | null; // >0 overdue, 0 due today, <0 upcoming
+    pendingForDays: number | null; // days since issueDate/createdAt
+    lateFee: string;
+    status: string;
+  };
+
+  const scheduledDueEntries: ScheduledDueEntry[] = [];
+  activeInvoicesList.forEach(inv => {
+    const isSettled = inv.status === 'PAID' || inv.status === 'CLOSED';
+    const invTotal = inv.totalAmount || 0;
+    const invPaid = inv.paidAmount || 0;
+    const invBalance = inv.balanceDue !== undefined ? inv.balanceDue : (isSettled ? 0 : Math.max(0, invTotal - invPaid));
+    if (isSettled || invBalance <= 0) return;
+
+    const issueYMD = extractYMD(inv.issueDate, inv.createdAt);
+    const pendingDays = issueYMD ? Math.max(0, diffDaysBetweenYMD(issueYMD, todayYMD) ?? 0) : null;
+
+    if (inv.installments && inv.installments.length > 0) {
+      const pendingInsts = inv.installments.filter(inst => inst.status !== 'PAID');
+      if (pendingInsts.length > 0) {
+        pendingInsts.forEach(inst => {
+          const dueYMD = extractYMD(inst.dueDate || inv.dueDate);
+          const amt = inst.amount || invBalance;
+          const overdueDays = dueYMD ? diffDaysBetweenYMD(dueYMD, todayYMD) : null;
+          scheduledDueEntries.push({
+            id: `${inv.id}-${inst.id}`,
+            invoice: inv,
+            invNum: inv.invoiceNumber,
+            clientId: inv.clientId,
+            clientName: inv.clientName || 'Client',
+            clientPhone: inv.clientPhone || '',
+            clientEmail: inv.clientEmail || '',
+            projectName: inv.projectTitle || 'Service Delivery',
+            label: inst.label || 'Scheduled Installment',
+            installmentAmount: amt,
+            totalAmount: invTotal,
+            paidAmount: invPaid,
+            balanceDue: invBalance,
+            issueDate: issueYMD || 'N/A',
+            dueDate: dueYMD || 'N/A',
+            overdueDays,
+            pendingForDays: pendingDays,
+            lateFee: inv.lateFeeAssigned ? 'Active (2%/wk)' : 'None',
+            status: inst.status || inv.status
+          });
+        });
+        return;
+      }
+    }
+
+    const dueYMD = extractYMD(inv.nextScheduledDueDate || inv.dueDate);
+    const amt = (inv.nextScheduledPaymentAmount && inv.nextScheduledPaymentAmount <= invBalance)
+      ? inv.nextScheduledPaymentAmount
+      : invBalance;
+    const overdueDays = dueYMD ? diffDaysBetweenYMD(dueYMD, todayYMD) : null;
+    scheduledDueEntries.push({
+      id: inv.id,
+      invoice: inv,
+      invNum: inv.invoiceNumber,
+      clientId: inv.clientId,
+      clientName: inv.clientName || 'Client',
+      clientPhone: inv.clientPhone || '',
+      clientEmail: inv.clientEmail || '',
+      projectName: inv.projectTitle || 'Service Delivery',
+      label: inv.nextScheduledDueDate ? 'Next Scheduled Balance' : 'Invoice Balance Due',
+      installmentAmount: amt,
+      totalAmount: invTotal,
+      paidAmount: invPaid,
+      balanceDue: invBalance,
+      issueDate: issueYMD || 'N/A',
+      dueDate: dueYMD || 'N/A',
+      overdueDays,
+      pendingForDays: pendingDays,
+      lateFee: inv.lateFeeAssigned ? 'Active (2%/wk)' : 'None',
+      status: inv.status
+    });
+  });
+
+  const dueTodayExactItems = scheduledDueEntries.filter(d => d.dueDate === todayYMD);
+  const overdueDueItems = scheduledDueEntries.filter(d => d.overdueDays !== null && d.overdueDays > 0);
+  const dueThisMonthItems = scheduledDueEntries.filter(d => d.dueDate.startsWith(currentYM));
+  const dueNextMonthItems = scheduledDueEntries.filter(d => d.dueDate.startsWith(nextYM));
+
+  const dueTodayTotal = dueTodayExactItems.reduce((s, d) => s + d.installmentAmount, 0);
+  const dueThisMonthTotal = dueThisMonthItems.reduce((s, d) => s + d.installmentAmount, 0);
+  const dueNextMonthTotal = dueNextMonthItems.reduce((s, d) => s + d.installmentAmount, 0);
+
+  const allSettledInvoices = activeInvoicesList.filter(i => i.status === 'PAID' || i.status === 'CLOSED');
+  const closedPaidMonthInvoices = allSettledInvoices.filter(i =>
+    (i.closedMonth && i.closedMonth.startsWith(currentYM)) ||
+    (i.paidDate && i.paidDate.startsWith(currentYM)) ||
+    (i.issueDate && i.issueDate.startsWith(currentYM))
+  );
+  const closedPaidMonthTotal = closedPaidMonthInvoices.reduce((s, i) => s + (i.totalAmount || 0), 0);
 
   // Liquid Reserves & Cash Runway
   const liquidReserves = ((metrics?.totalCollectionsInBank || 0) + (metrics?.totalCollectionsInCash || 0)) || (metrics?.clientCollectedTotal || 0);
@@ -1411,55 +1560,80 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* COLLECTION FORECASTS & PERFORMANCE METRICS */}
+      {/* COLLECTION FORECASTS & PERFORMANCE METRICS (Interactive Buttons) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3.5">
-        <div className="bg-gradient-to-br from-amber-500/10 via-white to-amber-500/5 p-2.5 sm:p-4 rounded-xl border border-amber-200 shadow-xs min-w-0">
-          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
-            <span className="truncate">Due Today</span>
-            <Calendar className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-          </div>
-          <p className="text-base sm:text-xl font-black text-amber-800 mt-1 font-mono truncate">{formatINR(metrics?.toBeCollectedToday)}</p>
-          <div className="text-[9px] sm:text-[10px] text-amber-700 font-semibold truncate mt-0.5">Today collections</div>
-        </div>
-
-        <div className="bg-gradient-to-br from-blue-500/10 via-white to-indigo-500/5 p-2.5 sm:p-4 rounded-xl border border-blue-200 shadow-xs min-w-0">
-          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
-            <span className="truncate">Due This Month</span>
-            <Clock className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-          </div>
-          <p className="text-base sm:text-xl font-black text-blue-800 mt-1 font-mono truncate">{formatINR(metrics?.toBeCollectedThisMonth)}</p>
-          <div className="text-[9px] sm:text-[10px] text-blue-700 font-semibold truncate mt-0.5">Monthly receivables</div>
-        </div>
-
-        <div className="bg-gradient-to-br from-purple-500/10 via-white to-purple-500/5 p-2.5 sm:p-4 rounded-xl border border-purple-200 shadow-xs min-w-0">
-          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
-            <span className="truncate">Due Next Month</span>
-            <TrendingUp className="w-3.5 h-3.5 text-purple-700 shrink-0" />
-          </div>
-          <p className="text-base sm:text-xl font-black text-purple-800 mt-1 font-mono truncate">{formatINR(metrics?.toBeCollectedNextMonth)}</p>
-          <div className="text-[9px] sm:text-[10px] text-purple-700 font-semibold truncate mt-0.5">Upcoming cashflow</div>
-        </div>
-
-        <div className="bg-gradient-to-br from-emerald-500/10 via-white to-emerald-500/5 p-2.5 sm:p-4 rounded-xl border border-emerald-200 shadow-xs min-w-0">
-          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
-            <span className="truncate">Closed Paid</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-          </div>
-          <p className="text-base sm:text-xl font-black text-emerald-700 mt-1 font-mono truncate">{formatINR(metrics?.thisMonthClosedBusiness)}</p>
-          <div className="text-[9px] sm:text-[10px] text-emerald-700 font-semibold truncate mt-0.5">Settled orders</div>
-        </div>
-
-        <div
-          onClick={() => { setActiveDrillDown('GST_PAYABLE'); setDrillDownSearch(''); }}
-          className="bg-gradient-to-br from-indigo-500/10 via-white to-indigo-500/5 p-2.5 sm:p-4 rounded-xl border border-indigo-200 shadow-xs hover:border-indigo-400 cursor-pointer transition-all min-w-0 col-span-2 sm:col-span-1"
+        <button
+          type="button"
+          onClick={() => { setIncludeOverdueInToday(false); setActiveDrillDown('DUE_TODAY'); setDrillDownSearch(''); }}
+          className="text-left bg-gradient-to-br from-amber-500/10 via-white to-amber-500/5 p-2.5 sm:p-4 rounded-xl border border-amber-200 shadow-xs hover:shadow-md hover:border-amber-400 cursor-pointer transition-all group min-w-0"
         >
           <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
-            <span className="truncate">GST Payable</span>
+            <span className="truncate group-hover:text-amber-800 transition-colors">Due Today</span>
+            <Calendar className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+          </div>
+          <p className="text-base sm:text-xl font-black text-amber-800 mt-1 font-mono truncate">{formatINR(dueTodayTotal)}</p>
+          <div className="text-[9px] sm:text-[10px] text-amber-700 font-semibold truncate mt-0.5">
+            {dueTodayExactItems.length} due{dueTodayExactItems.length === 1 ? '' : 's'}{overdueDueItems.length > 0 ? ` • ${overdueDueItems.length} overdue` : ''} ↗
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setActiveDrillDown('DUE_THIS_MONTH'); setDrillDownSearch(''); }}
+          className="text-left bg-gradient-to-br from-blue-500/10 via-white to-indigo-500/5 p-2.5 sm:p-4 rounded-xl border border-blue-200 shadow-xs hover:shadow-md hover:border-blue-400 cursor-pointer transition-all group min-w-0"
+        >
+          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
+            <span className="truncate group-hover:text-blue-800 transition-colors">Due This Month</span>
+            <Clock className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+          </div>
+          <p className="text-base sm:text-xl font-black text-blue-800 mt-1 font-mono truncate">{formatINR(dueThisMonthTotal)}</p>
+          <div className="text-[9px] sm:text-[10px] text-blue-700 font-semibold truncate mt-0.5">
+            {dueThisMonthItems.length} scheduled {dueThisMonthItems.length === 1 ? 'due' : 'dues'} ↗
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setActiveDrillDown('DUE_NEXT_MONTH'); setDrillDownSearch(''); }}
+          className="text-left bg-gradient-to-br from-purple-500/10 via-white to-purple-500/5 p-2.5 sm:p-4 rounded-xl border border-purple-200 shadow-xs hover:shadow-md hover:border-purple-400 cursor-pointer transition-all group min-w-0"
+        >
+          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
+            <span className="truncate group-hover:text-purple-800 transition-colors">Due Next Month</span>
+            <TrendingUp className="w-3.5 h-3.5 text-purple-700 shrink-0" />
+          </div>
+          <p className="text-base sm:text-xl font-black text-purple-800 mt-1 font-mono truncate">{formatINR(dueNextMonthTotal)}</p>
+          <div className="text-[9px] sm:text-[10px] text-purple-700 font-semibold truncate mt-0.5">
+            {dueNextMonthItems.length} upcoming {dueNextMonthItems.length === 1 ? 'due' : 'dues'} ↗
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setClosedPaidScope('MONTH'); setActiveDrillDown('CLOSED_PAID'); setDrillDownSearch(''); }}
+          className="text-left bg-gradient-to-br from-emerald-500/10 via-white to-emerald-500/5 p-2.5 sm:p-4 rounded-xl border border-emerald-200 shadow-xs hover:shadow-md hover:border-emerald-400 cursor-pointer transition-all group min-w-0"
+        >
+          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
+            <span className="truncate group-hover:text-emerald-800 transition-colors">Closed Paid</span>
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          </div>
+          <p className="text-base sm:text-xl font-black text-emerald-700 mt-1 font-mono truncate">{formatINR(closedPaidMonthTotal)}</p>
+          <div className="text-[9px] sm:text-[10px] text-emerald-700 font-semibold truncate mt-0.5">
+            {closedPaidMonthInvoices.length} settled{allSettledInvoices.length > closedPaidMonthInvoices.length ? ` (${allSettledInvoices.length} all)` : ''} ↗
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setActiveDrillDown('GST_PAYABLE'); setDrillDownSearch(''); }}
+          className="text-left bg-gradient-to-br from-indigo-500/10 via-white to-indigo-500/5 p-2.5 sm:p-4 rounded-xl border border-indigo-200 shadow-xs hover:shadow-md hover:border-indigo-400 cursor-pointer transition-all group min-w-0 col-span-2 sm:col-span-1"
+        >
+          <div className="flex items-center justify-between gap-1 text-slate-600 text-[10px] sm:text-xs font-bold">
+            <span className="truncate group-hover:text-indigo-900 transition-colors">GST Payable</span>
             <Landmark className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
           </div>
           <p className="text-base sm:text-xl font-black text-indigo-900 mt-1 font-mono truncate">{formatINR(metrics?.gstPayableThisMonth || metrics?.totalCollectedTaxLiability)}</p>
           <div className="text-[9px] sm:text-[10px] text-indigo-700 font-semibold truncate mt-0.5">Tax ledger ↗</div>
-        </div>
+        </button>
       </div>
 
       {/* Compact Quick-Start Bar for New Workspaces (Shown below main Accounts & Performance KPIs) */}
@@ -2345,7 +2519,7 @@ export default function Dashboard() {
 
       {/* Inspect Invoice Modal */}
       {inspectInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -2480,7 +2654,7 @@ export default function Dashboard() {
 
       {/* Edit Invoice Modal */}
       {editingInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden">
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -3385,83 +3559,381 @@ export default function Dashboard() {
           });
         }
 
-        // 5. RECEIVABLES
-        if (activeDrillDown === 'RECEIVABLES') {
-          const rawItems = invoices
-            .filter(i => i.status !== 'PAID' && (i.balanceDue === undefined || i.balanceDue > 0))
-            .map(i => ({
-              id: i.id,
-              invNum: i.invoiceNumber,
-              clientName: i.clientName || 'Client',
-              clientPhone: i.clientPhone || '',
-              projectName: i.projectTitle || 'Service Delivery',
-              totalAmount: i.totalAmount || 0,
-              paidAmount: i.paidAmount || 0,
-              balanceDue: i.balanceDue !== undefined ? i.balanceDue : (i.totalAmount - (i.paidAmount || 0)),
-              dueDate: i.nextScheduledDueDate || i.dueDate || 'N/A',
-              lateFee: i.lateFeeAssigned ? 'Active (2%/wk)' : 'None',
-              status: i.status
-            }));
-          const items = rawItems.filter(i =>
-            !query || i.invNum.toLowerCase().includes(query) || i.clientName.toLowerCase().includes(query) || i.projectName.toLowerCase().includes(query)
+        // Shared renderer for DUE_TODAY, DUE_THIS_MONTH, DUE_NEXT_MONTH & RECEIVABLES
+        const renderDueScheduleModal = (cfg: {
+          prefix: string;
+          icon: React.ReactNode;
+          iconBgClass: string;
+          title: string;
+          badgeClass: string;
+          focusRingClass: string;
+          sourceItems: ScheduledDueEntry[];
+          emptyText: string;
+          csvTitle: string;
+          topControls?: React.ReactNode;
+        }) => {
+          const items = cfg.sourceItems.filter(i =>
+            !query ||
+            i.invNum.toLowerCase().includes(query) ||
+            i.clientName.toLowerCase().includes(query) ||
+            i.projectName.toLowerCase().includes(query) ||
+            i.dueDate.includes(query)
           );
+          const totalScheduled = items.reduce((s, i) => s + i.installmentAmount, 0);
           const totalInvoiced = items.reduce((s, i) => s + i.totalAmount, 0);
-          const totalPaid = items.reduce((s, i) => s + i.paidAmount, 0);
-          const totalDue = items.reduce((s, i) => s + i.balanceDue, 0);
+          const totalBal = items.reduce((s, i) => s + i.balanceDue, 0);
 
           return renderShell({
-            icon: <Clock className="w-4 h-4 sm:w-5 sm:h-5" />,
-            iconBgClass: 'bg-purple-500/20 text-purple-400',
-            title: 'Client Receivables',
-            badgeText: `${items.length} Pending`,
-            badgeClass: 'bg-purple-900/60 text-purple-300 border-purple-700/50',
-            searchPlaceholder: 'Search client, invoice #, service...',
-            focusRingClass: 'focus:ring-purple-500',
+            icon: cfg.icon,
+            iconBgClass: cfg.iconBgClass,
+            title: cfg.title,
+            badgeText: `${items.length} ${items.length === 1 ? 'Due' : 'Dues'}`,
+            badgeClass: cfg.badgeClass,
+            searchPlaceholder: 'Search client, invoice #, due date...',
+            focusRingClass: cfg.focusRingClass,
+            topControls: cfg.topControls,
             onExportCsv: () => exportDrillDownCSV(
-              'Client_Receivables_Ledger',
-              ['Invoice #', 'Client Name', 'Phone', 'Service / Project', 'Total Invoiced (INR)', 'Paid to Date (INR)', 'Balance Due (INR)', 'Scheduled Due Date', 'Late Fee Status', 'Status'],
-              items.map(i => [i.invNum, i.clientName, i.clientPhone, i.projectName, i.totalAmount, i.paidAmount, i.balanceDue, i.dueDate, i.lateFee, i.status])
+              cfg.csvTitle,
+              ['Invoice #', 'Client Name', 'Phone', 'Service / Project', 'Installment / Milestone', 'Issue Date', 'Due Date', 'Due Status', 'Pending For', 'Installment Due (INR)', 'Invoice Total (INR)', 'Paid (INR)', 'Total Balance Due (INR)', 'Status'],
+              items.map(i => [
+                i.invNum,
+                i.clientName,
+                i.clientPhone,
+                i.projectName,
+                i.label,
+                i.issueDate,
+                i.dueDate,
+                i.overdueDays === null ? 'N/A' : i.overdueDays > 0 ? `Overdue ${i.overdueDays}d` : i.overdueDays === 0 ? 'Due Today' : `Due in ${Math.abs(i.overdueDays)}d`,
+                formatDurationLabel(i.pendingForDays),
+                i.installmentAmount,
+                i.totalAmount,
+                i.paidAmount,
+                i.balanceDue,
+                i.status
+              ])
             ),
             body: items.length === 0 ? (
               <div className="py-12 px-4 text-center text-xs text-slate-400">
-                All client invoices are settled. No pending balances!
+                {cfg.emptyText}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {items.map(item => {
+                  const dueStatusText = item.overdueDays === null
+                    ? 'No Due Date'
+                    : item.overdueDays > 0
+                      ? `Overdue ${formatDurationLabel(item.overdueDays)}`
+                      : item.overdueDays === 0
+                        ? 'Due Today'
+                        : `In ${formatDurationLabel(Math.abs(item.overdueDays))}`;
+                  const dueStatusClass = item.overdueDays !== null && item.overdueDays > 0
+                    ? 'bg-rose-100 text-rose-800 border-rose-200'
+                    : item.overdueDays === 0
+                      ? 'bg-amber-100 text-amber-800 border-amber-200'
+                      : 'bg-blue-100 text-blue-800 border-blue-200';
+                  const pendingAgeText = item.pendingForDays !== null
+                    ? `Open ${formatDurationLabel(item.pendingForDays)}`
+                    : 'N/A';
+
+                  return renderRowItem({
+                    id: `${cfg.prefix}-${item.id}`,
+                    title: item.clientName,
+                    subtitle: (
+                      <>
+                        <span className="font-mono font-bold text-indigo-700">{item.invNum}</span>
+                        <span>•</span>
+                        <span className="font-mono">{item.dueDate}</span>
+                        <span>•</span>
+                        <span className={`font-bold ${item.overdueDays !== null && item.overdueDays > 0 ? 'text-rose-600' : item.overdueDays === 0 ? 'text-amber-700' : 'text-blue-700'}`}>
+                          {dueStatusText}
+                        </span>
+                      </>
+                    ),
+                    amount: formatINR(item.installmentAmount),
+                    amountClassName: item.overdueDays !== null && item.overdueDays > 0 ? 'text-rose-600' : 'text-slate-900',
+                    details: [
+                      { label: 'Client Name', value: item.clientName },
+                      {
+                        label: 'Client Phone',
+                        value: item.clientPhone ? (
+                          <a href={`tel:${item.clientPhone}`} onClick={e => e.stopPropagation()} className="text-blue-700 hover:underline font-mono">
+                            {item.clientPhone}
+                          </a>
+                        ) : 'Not listed'
+                      },
+                      {
+                        label: 'Directed Invoice #',
+                        value: (
+                          <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); setInspectInvoice(item.invoice); }}
+                            className="font-mono font-black text-indigo-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{item.invNum}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )
+                      },
+                      { label: 'Service / Order', value: item.projectName, fullWidth: true },
+                      { label: 'Installment / Item', value: item.label },
+                      { label: 'Invoice Issue Date', value: <span className="font-mono">{item.issueDate}</span> },
+                      { label: 'Due Date', value: <span className="font-mono font-bold">{item.dueDate}</span> },
+                      {
+                        label: 'Schedule Status',
+                        value: (
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${dueStatusClass}`}>
+                            {dueStatusText}
+                          </span>
+                        )
+                      },
+                      { label: 'Pending For (Since Issue)', value: <span className="font-bold text-slate-900">{pendingAgeText}</span> },
+                      { label: 'Due Now', value: <span className="font-mono font-black text-rose-600">{formatINR(item.installmentAmount)}</span> },
+                      { label: 'Total Invoice', value: <span className="font-mono">{formatINR(item.totalAmount)}</span> },
+                      { label: 'Paid to Date', value: <span className="font-mono text-emerald-700">{formatINR(item.paidAmount)}</span> },
+                      { label: 'Total Balance Due', value: <span className="font-mono font-bold">{formatINR(item.balanceDue)}</span> }
+                    ],
+                    extraAction: (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); setInspectInvoice(item.invoice); }}
+                          className="flex-1 sm:flex-initial px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Open Invoice</span>
+                        </button>
+                        <a
+                          href={get2DayReminderWhatsAppUrl({
+                            id: item.id,
+                            clientName: item.clientName,
+                            clientPhone: item.clientPhone,
+                            projectTitle: item.projectName,
+                            amount: item.installmentAmount,
+                            dueDate: item.dueDate
+                          })}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={e => e.stopPropagation()}
+                          className="flex-1 sm:flex-initial px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs"
+                        >
+                          WA Reminder
+                        </a>
+                      </div>
+                    )
+                  });
+                })}
+              </div>
+            ),
+            footerSummary: (
+              <>
+                <span className="text-amber-300">Due Total: <strong className="font-mono text-white font-black">{formatINR(totalScheduled)}</strong></span>
+                <span className="text-slate-300">Invoiced: <strong className="font-mono text-white">{formatINR(totalInvoiced)}</strong></span>
+                <span className="text-rose-300">Total Balance: <strong className="font-mono text-white">{formatINR(totalBal)}</strong></span>
+              </>
+            )
+          });
+        };
+
+        // 5A. DUE_TODAY
+        if (activeDrillDown === 'DUE_TODAY') {
+          const todayPlusOverdue = [...overdueDueItems, ...dueTodayExactItems]
+            .sort((a, b) => (b.overdueDays ?? 0) - (a.overdueDays ?? 0));
+          return renderDueScheduleModal({
+            prefix: 'today',
+            icon: <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-amber-500/20 text-amber-400',
+            title: includeOverdueInToday ? 'Due Today & Overdue' : 'Due Today Collections',
+            badgeClass: 'bg-amber-900/60 text-amber-300 border-amber-700/50',
+            focusRingClass: 'focus:ring-amber-500',
+            sourceItems: includeOverdueInToday ? todayPlusOverdue : dueTodayExactItems,
+            emptyText: overdueDueItems.length > 0
+              ? `No dues scheduled specifically for today (${todayYMD}), but ${overdueDueItems.length} overdue invoice(s) are pending collection.`
+              : `No payments due today (${todayYMD}).`,
+            csvTitle: 'Due_Today_Collections',
+            topControls: (
+              <div className="grid grid-cols-2 gap-1.5 w-full">
+                <button
+                  type="button"
+                  onClick={() => setIncludeOverdueInToday(false)}
+                  className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-center truncate cursor-pointer ${!includeOverdueInToday
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                >
+                  Due Today ({dueTodayExactItems.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIncludeOverdueInToday(true)}
+                  className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-center truncate cursor-pointer ${includeOverdueInToday
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-rose-700 hover:bg-rose-50'
+                    }`}
+                >
+                  Today + Overdue ({todayPlusOverdue.length})
+                </button>
+              </div>
+            )
+          });
+        }
+
+        // 5B. DUE_THIS_MONTH
+        if (activeDrillDown === 'DUE_THIS_MONTH') {
+          return renderDueScheduleModal({
+            prefix: 'thismo',
+            icon: <Clock className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-blue-500/20 text-blue-400',
+            title: `Due This Month (${formatMonthLabel(currentYM)})`,
+            badgeClass: 'bg-blue-900/60 text-blue-300 border-blue-700/50',
+            focusRingClass: 'focus:ring-blue-500',
+            sourceItems: dueThisMonthItems,
+            emptyText: `No scheduled client dues in ${formatMonthLabel(currentYM)}.`,
+            csvTitle: `Due_This_Month_${currentYM}`
+          });
+        }
+
+        // 5C. DUE_NEXT_MONTH
+        if (activeDrillDown === 'DUE_NEXT_MONTH') {
+          return renderDueScheduleModal({
+            prefix: 'nextmo',
+            icon: <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-purple-500/20 text-purple-400',
+            title: `Due Next Month (${formatMonthLabel(nextYM)})`,
+            badgeClass: 'bg-purple-900/60 text-purple-300 border-purple-700/50',
+            focusRingClass: 'focus:ring-purple-500',
+            sourceItems: dueNextMonthItems,
+            emptyText: `No scheduled client dues for ${formatMonthLabel(nextYM)}.`,
+            csvTitle: `Due_Next_Month_${nextYM}`
+          });
+        }
+
+        // 5D. CLOSED_PAID
+        if (activeDrillDown === 'CLOSED_PAID') {
+          const source = closedPaidScope === 'MONTH' ? closedPaidMonthInvoices : allSettledInvoices;
+          const items = source
+            .filter(i =>
+              !query ||
+              (i.invoiceNumber || '').toLowerCase().includes(query) ||
+              (i.clientName || '').toLowerCase().includes(query) ||
+              (i.projectTitle || '').toLowerCase().includes(query)
+            )
+            .map(i => {
+              const total = i.totalAmount || 0;
+              const gst = getInvoiceTaxAmount(i);
+              const base = Math.max(0, total - gst);
+              const issueYMD = extractYMD(i.issueDate, i.createdAt);
+              const paidYMD = extractYMD(i.paidDate, i.updatedAt || i.issueDate);
+              const settledDays = issueYMD && paidYMD ? Math.max(0, diffDaysBetweenYMD(issueYMD, paidYMD) ?? 0) : null;
+              return {
+                invoice: i,
+                id: i.id,
+                invNum: i.invoiceNumber,
+                clientName: i.clientName || 'Client',
+                clientPhone: i.clientPhone || '',
+                projectName: i.projectTitle || 'Service Delivery',
+                issueDate: issueYMD || 'N/A',
+                paidDate: paidYMD || 'N/A',
+                turnaround: settledDays !== null ? formatDurationLabel(settledDays) : 'Same Day',
+                base,
+                gst,
+                total,
+                status: i.status
+              };
+            });
+          const totalSettled = items.reduce((s, i) => s + i.total, 0);
+          const totalBase = items.reduce((s, i) => s + i.base, 0);
+          const totalGst = items.reduce((s, i) => s + i.gst, 0);
+
+          return renderShell({
+            icon: <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-emerald-500/20 text-emerald-400',
+            title: closedPaidScope === 'MONTH' ? `Closed Paid (${formatMonthLabel(currentYM)})` : 'All Closed Paid Invoices',
+            badgeText: `${items.length} Settled`,
+            badgeClass: 'bg-emerald-900/60 text-emerald-300 border-emerald-700/50',
+            searchPlaceholder: 'Search client, invoice #, service...',
+            focusRingClass: 'focus:ring-emerald-500',
+            topControls: (
+              <div className="grid grid-cols-2 gap-1.5 w-full">
+                <button
+                  type="button"
+                  onClick={() => setClosedPaidScope('MONTH')}
+                  className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-center truncate cursor-pointer ${closedPaidScope === 'MONTH'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                >
+                  This Month ({closedPaidMonthInvoices.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClosedPaidScope('ALL')}
+                  className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-center truncate cursor-pointer ${closedPaidScope === 'ALL'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                >
+                  All Settled ({allSettledInvoices.length})
+                </button>
+              </div>
+            ),
+            onExportCsv: () => exportDrillDownCSV(
+              'Closed_Paid_Invoices',
+              ['Invoice #', 'Client Name', 'Service / Project', 'Issue Date', 'Paid Date', 'Settlement Time', 'Taxable Base (INR)', 'GST (INR)', 'Total Settled (INR)', 'Status'],
+              items.map(i => [i.invNum, i.clientName, i.projectName, i.issueDate, i.paidDate, i.turnaround, i.base, i.gst, i.total, i.status])
+            ),
+            body: items.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-slate-400">
+                {closedPaidScope === 'MONTH'
+                  ? `No settled invoices in ${formatMonthLabel(currentYM)}. Switch to "All Settled" above to inspect lifetime paid invoices.`
+                  : 'No closed or paid invoices recorded yet.'}
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
                 {items.map(item =>
                   renderRowItem({
-                    id: `rec-${item.id}`,
+                    id: `closed-${item.id}`,
                     title: item.clientName,
                     subtitle: (
                       <>
-                        <span className="font-mono font-bold text-purple-700">{item.invNum}</span>
+                        <span className="font-mono font-bold text-emerald-700">{item.invNum}</span>
                         <span>•</span>
-                        <span>Due: {item.dueDate}</span>
+                        <span className="font-mono">Paid: {item.paidDate}</span>
                       </>
                     ),
-                    amount: formatINR(item.balanceDue),
-                    amountClassName: 'text-rose-600',
+                    amount: formatINR(item.total),
+                    amountClassName: 'text-emerald-700',
                     details: [
                       { label: 'Client Name', value: item.clientName },
-                      { label: 'Invoice #', value: <span className="font-mono text-purple-700">{item.invNum}</span> },
-                      { label: 'Due Date', value: <span className="font-mono">{item.dueDate}</span> },
-                      { label: 'Service / Project', value: item.projectName, fullWidth: true },
-                      { label: 'Invoiced', value: <span className="font-mono">{formatINR(item.totalAmount)}</span> },
-                      { label: 'Paid to Date', value: <span className="font-mono text-emerald-700">{formatINR(item.paidAmount)}</span> },
-                      { label: 'Balance Due', value: <span className="font-mono font-black text-rose-600">{formatINR(item.balanceDue)}</span> },
-                      { label: 'Late Fee', value: item.lateFee },
-                      { label: 'Status', value: item.status }
+                      {
+                        label: 'Directed Invoice #',
+                        value: (
+                          <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); setInspectInvoice(item.invoice); }}
+                            className="font-mono font-black text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{item.invNum}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )
+                      },
+                      { label: 'Service / Order', value: item.projectName, fullWidth: true },
+                      { label: 'Issue Date', value: <span className="font-mono">{item.issueDate}</span> },
+                      { label: 'Paid / Settled Date', value: <span className="font-mono font-bold text-emerald-700">{item.paidDate}</span> },
+                      { label: 'Settlement Time', value: item.turnaround },
+                      { label: 'Taxable Base', value: <span className="font-mono">{formatINR(item.base)}</span> },
+                      { label: 'GST (18%)', value: <span className="font-mono text-amber-600">{formatINR(item.gst)}</span> },
+                      { label: 'Total Paid', value: <span className="font-mono font-black text-emerald-700">{formatINR(item.total)}</span> }
                     ],
                     extraAction: (
-                      <a
-                        href={get2DayReminderWhatsAppUrl(item)}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={e => e.stopPropagation()}
-                        className="w-full sm:w-auto px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs"
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); setInspectInvoice(item.invoice); }}
+                        className="w-full sm:w-auto px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                       >
-                        Send WhatsApp Payment Reminder
-                      </a>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Open Invoice</span>
+                      </button>
                     )
                   })
                 )}
@@ -3469,11 +3941,27 @@ export default function Dashboard() {
             ),
             footerSummary: (
               <>
-                <span className="text-slate-300">Invoiced: <strong className="font-mono text-white">{formatINR(totalInvoiced)}</strong></span>
-                <span className="text-emerald-400">Paid: <strong className="font-mono text-white">{formatINR(totalPaid)}</strong></span>
-                <span className="text-purple-400">Balance Due: <strong className="font-mono text-purple-300 font-black">{formatINR(totalDue)}</strong></span>
+                <span className="text-slate-300">Base: <strong className="font-mono text-white">{formatINR(totalBase)}</strong></span>
+                <span className="text-amber-400">GST: <strong className="font-mono text-white">{formatINR(totalGst)}</strong></span>
+                <span className="text-emerald-400">Total Paid: <strong className="font-mono text-emerald-300 font-black">{formatINR(totalSettled)}</strong></span>
               </>
             )
+          });
+        }
+
+        // 5. RECEIVABLES
+        if (activeDrillDown === 'RECEIVABLES') {
+          const allReceivableEntries = scheduledDueEntries.sort((a, b) => (b.overdueDays ?? -999) - (a.overdueDays ?? -999));
+          return renderDueScheduleModal({
+            prefix: 'rec',
+            icon: <Clock className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-purple-500/20 text-purple-400',
+            title: 'Client Receivables',
+            badgeClass: 'bg-purple-900/60 text-purple-300 border-purple-700/50',
+            focusRingClass: 'focus:ring-purple-500',
+            sourceItems: allReceivableEntries,
+            emptyText: 'All client invoices are settled. No pending balances!',
+            csvTitle: 'Client_Receivables_Ledger'
           });
         }
 
@@ -3672,7 +4160,7 @@ export default function Dashboard() {
 
       {/* Confirm Delete Invoice Modal */}
       {confirmDeleteInv && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 p-6 shadow-2xl">
             <div className="flex items-center gap-3 text-rose-600 mb-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center">
