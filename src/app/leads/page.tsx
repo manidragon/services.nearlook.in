@@ -1160,8 +1160,8 @@ export default function LeadsPage() {
         </div>
       </div>
 
-      {/* Leads Cards Grid - Compact Scannable Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Leads Cards Grid - Compact 2-Column Mobile Layout */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
         {filteredLeads.map((lead) => {
           const stageObj = STAGES.find(s => s.key === lead.leadStage) || STAGES[0];
           const waChatUrl = getWhatsAppDirectUrl(lead.whatsappNumber, `Hi ${lead.leadName}, following up regarding ${lead.businessName} with Nearlook Mart Pvt Ltd.`);
@@ -1217,21 +1217,21 @@ export default function LeadsPage() {
           return (
             <div
               key={lead.id}
-              className="bg-white border border-slate-200 hover:border-orange-400 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group overflow-hidden min-w-0"
+              className="bg-white border border-slate-200 hover:border-orange-400 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group overflow-hidden min-w-0"
             >
               <div className="min-w-0">
-                {/* Top Row: Business Name, Quick Actions, and Deal Value */}
-                <div className="flex items-start justify-between gap-2">
+                {/* Top Row: Business Name, Stage & Deal Value */}
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-base font-black text-slate-900 truncate max-w-full tracking-tight" title={lead.businessName}>
+                    <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                      <h3 className="text-xs sm:text-base font-black text-slate-900 truncate max-w-full tracking-tight" title={lead.businessName}>
                         {lead.businessName}
                       </h3>
                       {/* Interactive Stage / Status Pop-down Selector */}
                       <select
                         value={lead.leadStage}
                         onChange={(e) => handleStageChange(lead.id, e.target.value as LeadStage)}
-                        className={`text-[10px] font-black px-2 py-0.5 rounded-full border shrink-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-orange-400 ${stageObj.color}`}
+                        className={`text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-orange-400 ${stageObj.color}`}
                         title="Click to change live status directly"
                       >
                         {STAGES.map(s => (
@@ -1241,24 +1241,24 @@ export default function LeadsPage() {
                         ))}
                       </select>
                     </div>
-                    <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
-                      Contact: <span className="text-slate-800 font-bold">{lead.leadName}</span>
+                    <p className="text-[10px] sm:text-xs text-slate-500 font-medium truncate mt-0.5">
+                      {lead.leadName}
                     </p>
                   </div>
 
                   {/* Deal Value */}
-                  <div className="text-right shrink-0">
-                    <div className="text-sm font-black text-slate-900">
+                  <div className="sm:text-right shrink-0">
+                    <div className="text-xs sm:text-sm font-black text-slate-900">
                       {lead.estimatedDealValue
                         ? (canViewFinancials ? `₹${lead.estimatedDealValue.toLocaleString('en-IN')}` : 'Protected')
                         : 'TBD'}
                     </div>
-                    <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Deal Value</span>
+                    <span className="hidden sm:inline text-[9px] uppercase font-bold text-slate-400 tracking-wider">Deal Value</span>
                   </div>
                 </div>
 
-                {/* Middle Row: Next Follow-up & Assigned Staff */}
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                {/* Middle Row: Next Follow-up & Assigned Staff (hidden on compact mobile cards — visible in View popup) */}
+                <div className="hidden sm:flex mt-3 pt-2.5 border-t border-slate-100 items-center justify-between gap-2 text-xs">
                   {/* Follow-up info */}
                   <div className="flex items-center gap-1.5 min-w-0">
                     <CalendarClock className={`w-3.5 h-3.5 shrink-0 ${isTodayFollowUp ? 'text-red-500 animate-pulse' : 'text-amber-500'}`} />
@@ -1297,17 +1297,20 @@ export default function LeadsPage() {
                 </div>
               </div>
 
-              {/* Bottom Actions Row: View Details + Quick Controls */}
-              <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5 w-full">
-                {/* Primary "View Details" Button */}
+              {/* Bottom Actions Row: Single View button on compact mobile, full controls on sm+ */}
+              <div className="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5 w-full">
+                {/* Primary "View" Button */}
                 <button
                   type="button"
                   onClick={() => setSelectedDetailLead(lead)}
-                  className="py-1.5 px-2.5 bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-orange-200 cursor-pointer whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto py-1 sm:py-1.5 px-2.5 bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 rounded-lg sm:rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-orange-200 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Eye className="w-3.5 h-3.5 text-orange-600" />
-                  <span>View Details</span>
+                  <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-orange-600" />
+                  <span>View</span>
                 </button>
+
+                {/* Desktop/Tablet Inline Quick Controls (hidden on mobile; available inside View popup) */}
+                <div className="hidden sm:flex flex-wrap items-center justify-between gap-1.5 flex-1">
 
                 {/* Project Status & Action */}
                 {matchedProj ? (
@@ -1377,6 +1380,7 @@ export default function LeadsPage() {
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
+                </div>
                 </div>
               </div>
             </div>
