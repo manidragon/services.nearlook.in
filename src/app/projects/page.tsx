@@ -1078,8 +1078,8 @@ export default function ProjectsPage() {
                   <span>Client: <strong className="text-slate-800 font-bold">{openProject.clientName}</strong></span>
                 </div>
                 <div className="flex items-center space-x-1">
-                  <Cloud className="w-3.5 h-3.5 text-blue-500" />
-                  <span>{openProject.location || 'Bangalore / Cloud Infrastructure'}</span>
+                  <MapPin className="w-3.5 h-3.5 text-amber-600" />
+                  <span>{openProject.location || 'Main Branch / Client Location'}</span>
                 </div>
                 <div className="flex items-center space-x-1 font-mono text-slate-600">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
@@ -2286,10 +2286,10 @@ export default function ProjectsPage() {
                     Client: <span className="font-semibold text-slate-800">{proj.clientName}</span>
                   </p>
 
-                  {/* Cloud / Location & Tech Stack */}
+                  {/* Location & Specifications */}
                   <div className="flex items-center space-x-1 text-xs text-slate-400 mt-1">
-                    <Cloud className="w-3.5 h-3.5 text-blue-500" />
-                    <span>{proj.location || 'Bangalore / Cloud'}</span>
+                    <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span>{proj.location || 'Main Branch / Client Location'}</span>
                     {proj.techStack && (
                       <span className="text-[10px] text-slate-500 font-mono truncate max-w-[150px]" title={proj.techStack}>
                         • {proj.techStack}
@@ -2366,7 +2366,7 @@ export default function ProjectsPage() {
                   {/* Progress Bar (Exact match to Image 1) */}
                   <div className="mt-4">
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="text-[10px] text-slate-400 font-medium">Sprint Dev Progress</span>
+                      <span className="text-[10px] text-slate-400 font-medium">Delivery Progress</span>
                       <span className="text-xs font-bold text-slate-800">{progress}%</span>
                     </div>
                     <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
