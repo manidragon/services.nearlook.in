@@ -288,6 +288,42 @@ export default function ServicesMarketplacePage() {
     }
   }, [currentCustomer]);
 
+  const getCustomerInitial = (displayName?: string) =>
+    (displayName || 'C').trim().charAt(0).toUpperCase() || 'C';
+
+  const handleAvatarFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) return;
+      const img = new window.Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          setProfileForm(prev => ({ ...prev, avatar: canvas.toDataURL('image/jpeg', 0.85) }));
+        } else {
+          setProfileForm(prev => ({ ...prev, avatar: result }));
+        }
+      };
+      img.onerror = () => {
+        setProfileForm(prev => ({ ...prev, avatar: result }));
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const handleSaveCustomerProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentCustomer) return;
@@ -822,11 +858,11 @@ export default function ServicesMarketplacePage() {
                     className="flex items-center gap-1.5 p-0.5 sm:px-2 sm:py-1 rounded-full sm:rounded-xl hover:bg-slate-100 border border-transparent hover:border-slate-200 transition cursor-pointer"
                     title="Profile & Account Options"
                   >
-                    <div className="w-8 h-8 rounded-full overflow-hidden bg-orange-100 border-2 border-orange-500 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-amber-600 border-2 border-orange-500 flex items-center justify-center shrink-0 text-white font-black text-xs">
                       {currentCustomer.avatar ? (
                         <img src={currentCustomer.avatar} alt={currentCustomer.name} className="w-full h-full object-cover" />
                       ) : (
-                        <User className="w-4 h-4 text-orange-600" />
+                        <span>{getCustomerInitial(currentCustomer.name)}</span>
                       )}
                     </div>
                     <div className="hidden lg:block text-left">
@@ -3337,16 +3373,16 @@ export default function ServicesMarketplacePage() {
           <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full border border-slate-200 p-4 sm:p-6 shadow-2xl relative text-slate-900 max-h-[92vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full overflow-hidden bg-orange-100 border border-orange-400 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-amber-600 border border-orange-400 flex items-center justify-center shrink-0 text-white font-black text-xs">
                   {profileForm.avatar ? (
                     <img src={profileForm.avatar} alt={profileForm.name} className="w-full h-full object-cover" />
                   ) : (
-                    <User className="w-4 h-4 text-orange-600" />
+                    <span>{getCustomerInitial(profileForm.name || currentCustomer.name)}</span>
                   )}
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-black text-slate-900">Edit Your Profile</h3>
-                  <p className="text-[10px] text-slate-500">Update contact details for faster bookings</p>
+                  <p className="text-[10px] text-slate-500">Update contact details &amp; photo</p>
                 </div>
               </div>
               <button
@@ -3359,6 +3395,47 @@ export default function ServicesMarketplacePage() {
             </div>
 
             <form onSubmit={handleSaveCustomerProfile} className="overflow-y-auto py-3.5 space-y-3 text-xs flex-1">
+              {/* Profile Photo Upload + First-Letter Built-in Fallback */}
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-amber-600 border-2 border-orange-400 flex items-center justify-center shrink-0 text-white font-black text-base shadow-xs">
+                    {profileForm.avatar ? (
+                      <img src={profileForm.avatar} alt={profileForm.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{getCustomerInitial(profileForm.name || currentCustomer.name)}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-800 text-xs">Profile Photo</div>
+                    <div className="text-[10px] text-slate-500 truncate">
+                      {profileForm.avatar ? 'Custom photo uploaded' : `Default initial "${getCustomerInitial(profileForm.name || currentCustomer.name)}" active`}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <label className="px-2.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Upload Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  {profileForm.avatar && (
+                    <button
+                      type="button"
+                      onClick={() => setProfileForm(prev => ({ ...prev, avatar: '' }))}
+                      className="px-2 py-1.5 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 rounded-lg text-[10px] font-bold cursor-pointer whitespace-nowrap"
+                      title="Remove photo and use name initial"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="space-y-1">
                 <label className="font-bold text-slate-700 block">Full Name</label>
                 <input
@@ -3403,47 +3480,36 @@ export default function ServicesMarketplacePage() {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700 block">Profile Photo URL (Optional)</label>
-                <input
-                  type="url"
-                  value={profileForm.avatar}
-                  onChange={(e) => setProfileForm(prev => ({ ...prev, avatar: e.target.value }))}
-                  placeholder="https://..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
               {profileSaveMsg && (
                 <div className={`p-2.5 rounded-xl text-xs font-bold ${profileSaveMsg.includes('success') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
                   {profileSaveMsg}
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-1.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => {
                     setIsEditProfileOpen(false);
                     logout();
                   }}
-                  className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Logout</span>
                 </button>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setIsEditProfileOpen(false)}
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer"
+                    className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer whitespace-nowrap"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={savingProfile}
-                    className="px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl font-black shadow-sm cursor-pointer"
+                    className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl font-black shadow-sm cursor-pointer whitespace-nowrap"
                   >
                     {savingProfile ? 'Saving...' : 'Save Profile'}
                   </button>

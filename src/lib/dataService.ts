@@ -6628,7 +6628,7 @@ const rawDataService = {
       email: data.email || '',
       phone: data.phone || '',
       password: data.password || 'Customer#2026!',
-      avatar: data.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+      avatar: data.avatar || '',
       status: 'ACTIVE',
       walletBalance: data.walletBalance || 0,
       bookingsCount: 0,
