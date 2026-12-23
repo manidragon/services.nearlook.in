@@ -1400,60 +1400,99 @@ export default function LeadsPage() {
         const waChatUrl = getWhatsAppDirectUrl(lead.whatsappNumber, `Hi ${lead.leadName}, following up regarding ${lead.businessName} with Nearlook Mart Pvt Ltd.`);
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-fadeIn">
-            <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 p-6 md:p-7 shadow-2xl relative my-6 text-slate-900 max-h-[90vh] flex flex-col">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto animate-fadeIn">
+            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full border border-slate-200 p-3 sm:p-5 shadow-2xl relative my-2 sm:my-6 text-slate-900 max-h-[94vh] flex flex-col">
               {/* Modal Header */}
-              <div className="flex items-start justify-between pb-4 border-b border-slate-100 shrink-0">
-                <div className="pr-4">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-xs font-black px-2.5 py-0.5 rounded-full border ${stageObj.color}`}>
-                      {stageObj.label}
-                    </span>
-                    {lead.businessCategory && (
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
-                        <Building className="w-3 h-3 text-slate-500" />
-                        {lead.businessCategory}
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight mt-1">
-                    {lead.businessName}
+              <div className="pb-2 sm:pb-3 border-b border-slate-100 shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-lg font-black text-slate-900 tracking-tight truncate min-w-0">
+                    {lead.businessName || lead.leadName}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Lead ID: <span className="font-mono text-slate-700">{lead.id}</span>
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-right">
-                    <div className="text-lg md:text-xl font-black text-slate-900">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span className="text-xs sm:text-base font-black text-emerald-700 whitespace-nowrap">
                       {lead.estimatedDealValue
                         ? (canViewFinancials ? `₹${lead.estimatedDealValue.toLocaleString('en-IN')}` : 'Protected')
                         : 'TBD'}
-                    </div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Estimated Value</span>
+                    </span>
+                    <button
+                      onClick={() => setSelectedDetailLead(null)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                      title="Close"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => setSelectedDetailLead(null)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                    title="Close"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                  <span className={`text-[9px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded-md border whitespace-nowrap ${stageObj.color}`}>
+                    {stageObj.label}
+                  </span>
+                  {lead.businessCategory && (
+                    <span className="text-[9px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 inline-flex items-center gap-1 whitespace-nowrap">
+                      <Building className="w-2.5 h-2.5 text-slate-500 shrink-0" />
+                      {lead.businessCategory}
+                    </span>
+                  )}
+                  <span className="text-[9px] text-slate-400 font-mono truncate max-w-[120px] sm:max-w-none">
+                    #{lead.id}
+                  </span>
                 </div>
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto py-4 space-y-5 pr-1 text-xs">
+              <div className="overflow-y-auto flex-1 py-2.5 sm:py-3.5 space-y-2 sm:space-y-3 pr-0.5 text-[11px] sm:text-xs">
+                {/* Contact Information & Location (Compact 2-Col Brief Grid) */}
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5">
+                  <div className="p-2 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 min-w-0">
+                    <h4 className="text-[9px] sm:text-[10px] uppercase font-black text-slate-400 tracking-wider">Contact</h4>
+                    <div className="space-y-0.5 text-[10px] sm:text-xs">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <Users className="w-3 h-3 text-orange-500 shrink-0" />
+                        <strong className="text-slate-900 font-bold truncate">{lead.leadName}</strong>
+                      </div>
+                      <div className="flex items-center gap-1 min-w-0">
+                        <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                        <a href={waChatUrl} target="_blank" rel="noreferrer" className="text-emerald-700 hover:text-emerald-900 font-bold underline truncate">
+                          {lead.whatsappNumber}
+                        </a>
+                      </div>
+                      {lead.email && (
+                        <div className="flex items-center gap-1 min-w-0">
+                          <Mail className="w-3 h-3 text-blue-500 shrink-0" />
+                          <span className="text-slate-700 truncate">{lead.email}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-2 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 min-w-0">
+                    <h4 className="text-[9px] sm:text-[10px] uppercase font-black text-slate-400 tracking-wider">Assignment & Loc</h4>
+                    <div className="space-y-0.5 text-[10px] sm:text-xs">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <UserCheck className="w-3 h-3 text-purple-600 shrink-0" />
+                        <strong className="text-slate-900 truncate">{lead.assignedManager?.name || 'Unassigned'}</strong>
+                      </div>
+                      <div className="flex items-center gap-1 min-w-0">
+                        <Layers className="w-3 h-3 text-slate-500 shrink-0" />
+                        <span className="text-slate-700 truncate">{lead.assignedTeam ? lead.assignedTeam.replace('_', ' ') : 'General Team'}</span>
+                      </div>
+                      <div className="flex items-start gap-1 min-w-0">
+                        <MapPin className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
+                        <span className="text-slate-600 line-clamp-1">{lead.address || 'No address'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Stage Progression & Timeline Tracker */}
-                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-700">Update Pipeline Stage:</span>
+                <div className="p-2 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] sm:text-xs font-bold text-slate-700">Stage:</span>
                       <select
                         value={lead.leadStage}
                         onChange={(e) => handleStageChange(lead.id, e.target.value as LeadStage)}
-                        className="bg-white text-slate-900 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        className="bg-white text-slate-900 text-[10px] sm:text-xs font-bold px-2 py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
                       >
                         {STAGES.map(s => (
                           <option key={s.key} value={s.key}>{s.label}</option>
@@ -1461,250 +1500,189 @@ export default function LeadsPage() {
                       </select>
                     </div>
 
-                    <div className="flex items-center gap-2 text-slate-600 font-medium">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Generated: <strong>{genDateStr ? new Date(genDateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent'}</strong></span>
+                    <div className="flex items-center gap-1 text-[10px] sm:text-xs text-slate-600 font-medium">
+                      <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span>{genDateStr ? new Date(genDateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Recent'}</span>
                       <span>•</span>
                       <span className="text-orange-600 font-bold">{daysSinceGen === 0 ? 'Today' : `${daysSinceGen}d ago`}</span>
                     </div>
                   </div>
 
                   {/* Status Banner */}
-                  <div className="mt-3">
+                  <div>
                     {lead.leadStage === 'WON' ? (
-                      <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs">
-                        <span className="font-bold text-emerald-800 flex items-center gap-1.5">
-                          <Award className="w-4 h-4 text-emerald-600" />
-                          <span>
+                      <div className="px-2 py-1 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between gap-2 text-[10px] sm:text-xs">
+                        <span className="font-bold text-emerald-800 flex items-center gap-1 min-w-0 truncate">
+                          <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="truncate">
                             {lead.contactedDate
-                              ? `Converted in ${getDaysCount(lead.contactedDate, lead.convertedDate)} days (from contact)`
-                              : `Converted in ${getDaysCount(genDateStr, lead.convertedDate)} days`}
+                              ? `Converted in ${getDaysCount(lead.contactedDate, lead.convertedDate)}d`
+                              : `Converted in ${getDaysCount(genDateStr, lead.convertedDate)}d`}
                           </span>
                         </span>
-                        <span className="font-black text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-md">
+                        <span className="font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">
                           Won Deal
                         </span>
                       </div>
                     ) : lead.contactedDate ? (
-                      <div className="px-3 py-2 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between text-xs">
-                        <span className="font-bold text-blue-900 flex items-center gap-1.5">
-                          <Clock className="w-4 h-4 text-blue-600" />
-                          <span>Following up for {getDaysCount(lead.contactedDate)} days</span>
+                      <div className="px-2 py-1 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between gap-2 text-[10px] sm:text-xs">
+                        <span className="font-bold text-blue-900 flex items-center gap-1 min-w-0 truncate">
+                          <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                          <span className="truncate">Follow-up: {getDaysCount(lead.contactedDate)}d</span>
                         </span>
-                        <span className="text-blue-700 font-semibold">
-                          First Contact: {new Date(lead.contactedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        <span className="text-blue-700 font-semibold whitespace-nowrap shrink-0">
+                          {new Date(lead.contactedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                         </span>
                       </div>
                     ) : (
-                      <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs">
-                        <span className="font-bold text-amber-900 flex items-center gap-1.5">
-                          <Sparkles className="w-4 h-4 text-amber-600" />
-                          <span>New Inbound Lead - Pending First Contact</span>
+                      <div className="px-2 py-1 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between gap-2 text-[10px] sm:text-xs">
+                        <span className="font-bold text-amber-900 flex items-center gap-1 min-w-0 truncate">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span className="truncate">Pending First Contact</span>
                         </span>
-                        <span className="text-amber-700 font-semibold">
-                          {daysSinceGen === 0 ? 'New Today' : `${daysSinceGen}d in queue`}
+                        <span className="text-amber-700 font-semibold whitespace-nowrap shrink-0">
+                          {daysSinceGen === 0 ? 'New Today' : `${daysSinceGen}d queue`}
                         </span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* Contact Information & Location */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                    <h4 className="text-[11px] uppercase font-black text-slate-400 tracking-wider">Contact Details</h4>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <Users className="w-3.5 h-3.5 text-orange-500" />
-                        <span className="text-slate-500">Contact Person:</span>
-                        <strong className="text-slate-900 font-bold">{lead.leadName}</strong>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-slate-500">WhatsApp:</span>
-                        <a href={waChatUrl} target="_blank" rel="noreferrer" className="text-emerald-700 hover:text-emerald-900 font-bold underline">
-                          {lead.whatsappNumber}
-                        </a>
-                      </div>
-                      {lead.email && (
-                        <div className="flex items-center gap-2">
-                          <Mail className="w-3.5 h-3.5 text-blue-500" />
-                          <span className="text-slate-500">Email:</span>
-                          <span className="text-slate-800 font-medium truncate">{lead.email}</span>
-                        </div>
-                      )}
-                    </div>
+                {/* Selected Services & Source Row */}
+                <div className="p-2 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-[9px] sm:text-[10px] uppercase font-black text-slate-400 tracking-wider">Services & Source</h4>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-700 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+                      <SourceIcon className={`w-3 h-3 ${sourceCfg?.color || 'text-slate-600'}`} />
+                      {sourceCfg?.label || 'Direct'}
+                    </span>
                   </div>
-
-                  <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                    <h4 className="text-[11px] uppercase font-black text-slate-400 tracking-wider">Location & Assignment</h4>
-                    <div className="space-y-1.5">
-                      <div className="flex items-start gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="text-slate-500">Address: </span>
-                          <span className="text-slate-800 font-medium">{lead.address || 'Not specified'}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <UserCheck className="w-3.5 h-3.5 text-purple-600" />
-                        <span className="text-slate-500">Assigned Specialist:</span>
-                        <strong className="text-slate-900">{lead.assignedManager?.name || 'Unassigned'}</strong>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Layers className="w-3.5 h-3.5 text-slate-500" />
-                        <span className="text-slate-500">Assigned Team:</span>
-                        <span className="text-slate-800 font-medium">{lead.assignedTeam ? lead.assignedTeam.replace('_', ' ') : 'Engineering & Web Dev'}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Selected Services & Requirements */}
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-                  <h4 className="text-[11px] uppercase font-black text-slate-400 tracking-wider mb-2">Selected Services & Interests</h4>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1">
                     {(lead.servicesInterested && lead.servicesInterested.length > 0
                       ? lead.servicesInterested
-                      : [lead.serviceType || 'WEB_DEV']
+                      : [lead.serviceType || 'GENERAL']
                     ).map(svcId => (
                       <span
                         key={svcId}
-                        className="text-xs font-bold px-3 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200 inline-flex items-center gap-1.5"
+                        className="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200 inline-flex items-center gap-1"
                       >
-                        <span className="w-2 h-2 rounded-full bg-orange-500"></span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
                         <span>{getServiceLabel(svcId)}</span>
                       </span>
                     ))}
                   </div>
-                </div>
-
-                {/* Acquisition Source & Origin Attribution */}
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className={`p-2 rounded-xl border ${sourceCfg?.bg || 'bg-slate-100'} ${sourceCfg?.border || 'border-slate-300'}`}>
-                      <SourceIcon className={`w-4 h-4 ${sourceCfg?.color || 'text-slate-700'}`} />
-                    </div>
-                    <div>
-                      <div className="text-[10px] uppercase font-black text-slate-400 tracking-wider">Acquisition Source</div>
-                      <div className="text-xs font-bold text-slate-800">{sourceCfg?.label || 'Direct Inbound'}</div>
-                    </div>
-                  </div>
                   {lead.referrerName && (
-                    <div className="text-right">
-                      <span className="text-[10px] text-slate-500 font-semibold block">Client Referrer</span>
-                      <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                        {lead.referrerName}
-                      </span>
+                    <div className="text-[10px] text-slate-600">
+                      Referrer: <span className="font-bold text-emerald-700">{lead.referrerName}</span>
                     </div>
                   )}
                 </div>
 
                 {/* Scheduled Follow-up & Google Calendar Sync */}
-                <div className="p-3.5 bg-amber-50/90 border border-amber-200 rounded-2xl">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
-                      <CalendarClock className="w-4 h-4 text-amber-600" />
+                <div className="p-2 sm:p-3 bg-amber-50/90 border border-amber-200 rounded-xl space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-amber-900 min-w-0">
+                      <CalendarClock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                       {lead.nextFollowUpDate ? (
-                        <span>
-                          Next Follow-up: <strong>{new Date(lead.nextFollowUpDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
+                        <span className="truncate">
+                          Follow-up: <strong>{new Date(lead.nextFollowUpDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
                           {lead.nextFollowUpDate === new Date().toISOString().split('T')[0] && (
-                            <span className="ml-2 px-2 py-0.5 bg-red-600 text-white rounded text-[10px] font-black uppercase">Today</span>
+                            <span className="ml-1.5 px-1.5 py-0.5 bg-red-600 text-white rounded text-[9px] font-black uppercase">Today</span>
                           )}
                         </span>
                       ) : (
-                        <span className="text-slate-500 font-medium">No follow-up scheduled yet</span>
+                        <span className="text-slate-500 font-medium truncate">No follow-up set</span>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => openQuickFollowUp(lead)}
-                      className="text-xs font-black text-amber-800 hover:text-amber-950 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-xl border border-amber-300 transition-all cursor-pointer"
+                      className="text-[10px] sm:text-xs font-bold text-amber-800 hover:text-amber-950 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-lg border border-amber-300 transition-all cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      {lead.nextFollowUpDate ? 'Reschedule' : 'Set Follow-up'}
+                      {lead.nextFollowUpDate ? 'Reschedule' : 'Set Date'}
                     </button>
                   </div>
                   {lead.followUpNotes && (
-                    <p className="text-xs text-amber-800/90 mt-2 italic pl-6 border-l-2 border-amber-300">
+                    <p className="text-[10px] sm:text-xs text-amber-800/90 italic pl-4 border-l-2 border-amber-300 line-clamp-2">
                       &quot;{lead.followUpNotes}&quot;
                     </p>
                   )}
                   {lead.nextFollowUpDate && (
-                    <div className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700 font-semibold pl-6">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Synced to Google Calendar Checklist & Tasks</span>
+                    <div className="flex items-center gap-1 text-[10px] text-emerald-700 font-semibold pl-4">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <span>Synced to Workflow Calendar & Tasks</span>
                     </div>
                   )}
                 </div>
 
                 {/* Confidential Consultation Notes Section */}
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                      <FileText className="w-4 h-4 text-orange-600" />
-                      <span>Consultation Notes (Confidential)</span>
+                <div className="p-2 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1 font-bold text-[10px] sm:text-xs text-slate-800">
+                      <FileText className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                      <span>Notes (Confidential)</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => openConsultationNotes(lead)}
-                      className={`text-xs font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${authorizedForNotes
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border flex items-center gap-1 whitespace-nowrap shrink-0 ${authorizedForNotes
                         ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                         : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
                         }`}
                     >
-                      {authorizedForNotes ? 'Open Notes Panel' : 'Restricted Notes'}
-                      {!authorizedForNotes && <Lock className="w-3 h-3 text-slate-400" />}
+                      {authorizedForNotes ? 'Open Notes' : 'Restricted'}
+                      {!authorizedForNotes && <Lock className="w-2.5 h-2.5 text-slate-400" />}
                     </button>
                   </div>
                   {lead.notes ? (
-                    <p className="text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200 leading-relaxed line-clamp-3">
+                    <p className="text-[10px] sm:text-xs text-slate-600 bg-white p-2 rounded-lg border border-slate-200 leading-snug line-clamp-2">
                       {lead.notes}
                     </p>
                   ) : (
-                    <p className="text-xs text-slate-400 italic">No notes recorded yet. Click above to add confidential consultation notes.</p>
+                    <p className="text-[10px] text-slate-400 italic">No consultation notes recorded yet.</p>
                   )}
                 </div>
 
                 {/* WhatsApp Greeting Dispatch */}
                 {lead.isGreetingSent ? (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 text-emerald-800 font-bold">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <span>Nearlook Mart Greeting Sent ({lead.greetingSentAt ? new Date(lead.greetingSentAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Logged'})</span>
+                  <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-2 text-[10px] sm:text-xs">
+                    <div className="flex items-center gap-1.5 text-emerald-800 font-bold min-w-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">Greeting Sent ({lead.greetingSentAt ? new Date(lead.greetingSentAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Logged'})</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => openGreetingModal(lead)}
-                      className="text-xs font-black text-emerald-700 hover:text-emerald-950 underline cursor-pointer"
+                      className="text-[10px] font-bold text-emerald-700 hover:text-emerald-950 underline cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      Resend / Custom
+                      Resend
                     </button>
                   </div>
                 ) : (
                   <button
                     type="button"
                     onClick={() => openGreetingModal(lead)}
-                    className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="w-full py-1.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                   >
-                    <MessageSquare className="w-4 h-4 text-emerald-200" />
-                    <span>Send WhatsApp Greeting (Nearlook Mart Pvt Ltd)</span>
+                    <MessageSquare className="w-3.5 h-3.5 text-emerald-200" />
+                    <span>Send WhatsApp Greeting</span>
                   </button>
                 )}
               </div>
 
-              {/* Modal Footer Controls */}
-              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-2">
+              {/* Modal Footer Controls (Compact Mobile Action Bar) */}
+              <div className="pt-2 sm:pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                <div className="flex items-center gap-1">
                   <button
                     onClick={() => {
                       const l = lead;
                       setSelectedDetailLead(null);
                       openEditModal(l);
                     }}
-                    className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
+                    className="py-1 px-2 sm:py-1.5 sm:px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 whitespace-nowrap"
                   >
-                    <Pencil className="w-3.5 h-3.5" />
-                    <span>Edit Lead</span>
+                    <Pencil className="w-3 h-3" />
+                    <span>Edit</span>
                   </button>
                   <button
                     onClick={() => {
@@ -1712,44 +1690,44 @@ export default function LeadsPage() {
                       setSelectedDetailLead(null);
                       handleDeleteLead(l);
                     }}
-                    className="py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
+                    className="py-1 px-2 sm:py-1.5 sm:px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[10px] sm:text-xs font-bold transition-colors flex items-center gap-1 whitespace-nowrap"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3 h-3" />
                     <span>Delete</span>
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 flex-wrap justify-end">
                   <a
                     href={waChatUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-xs font-bold border border-emerald-200 transition-colors flex items-center gap-1.5"
+                    className="py-1 px-2 sm:py-1.5 sm:px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[10px] sm:text-xs font-bold border border-emerald-200 transition-colors flex items-center gap-1 whitespace-nowrap"
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Chat WhatsApp</span>
+                    <MessageSquare className="w-3 h-3" />
+                    <span>WhatsApp</span>
                   </a>
 
                   {lead.leadStage === 'WON' ? (
                     <Link
                       href={`/projects?createFromLead=${lead.id}`}
-                      className="py-2 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md shadow-emerald-600/20 transition-all flex items-center gap-1.5"
+                      className="py-1 px-2 sm:py-1.5 sm:px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] sm:text-xs font-bold shadow-sm transition-all flex items-center gap-1 whitespace-nowrap"
                     >
-                      <span>🚀 Create Project Now →</span>
+                      <span>Create Project →</span>
                     </Link>
                   ) : (
                     <Link
                       href={`/quotations?leadId=${lead.id}&leadName=${encodeURIComponent(lead.leadName)}&businessName=${encodeURIComponent(lead.businessName)}&phone=${encodeURIComponent(lead.whatsappNumber)}&dealValue=${lead.estimatedDealValue || 0}`}
-                      className="py-2 px-4 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-500/20 transition-all flex items-center gap-1.5"
+                      className="py-1 px-2 sm:py-1.5 sm:px-3 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[10px] sm:text-xs font-bold shadow-sm transition-all flex items-center gap-1 whitespace-nowrap"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5" />
-                      <span>Create Quotation</span>
+                      <FileSpreadsheet className="w-3 h-3" />
+                      <span>Quote</span>
                     </Link>
                   )}
 
                   <button
                     onClick={() => setSelectedDetailLead(null)}
-                    className="py-2 px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition-colors"
+                    className="py-1 px-2 sm:py-1.5 sm:px-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] sm:text-xs font-bold transition-colors whitespace-nowrap"
                   >
                     Close
                   </button>
