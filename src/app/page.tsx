@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {
   Building2,
   TrendingUp,
+  TrendingDown,
+  BarChart3,
   AlertTriangle,
   CheckCircle2,
   Clock,
@@ -77,6 +79,7 @@ export default function Dashboard() {
 
   // Drill-Down Modal State
   const [activeDrillDown, setActiveDrillDown] = useState<
+    | 'PROFIT_ANALYSIS'
     | 'CONTRACT_VALUE'
     | 'THIS_MONTH_SALES'
     | 'GST_PAYABLE'
@@ -90,10 +93,13 @@ export default function Dashboard() {
   const [drillDownSearch, setDrillDownSearch] = useState('');
   const [expandedDrillDownRowId, setExpandedDrillDownRowId] = useState<string | null>(null);
   const [expenseFilter, setExpenseFilter] = useState<'ALL' | 'OFFICE' | 'TECH'>('ALL');
+  const [profitBasis, setProfitBasis] = useState<'ACCRUAL' | 'CASH'>('ACCRUAL');
+  const [profitModalTab, setProfitModalTab] = useState<'MONTHLY' | 'SERVICES' | 'COSTS'>('MONTHLY');
+  const [selectedChartMonth, setSelectedChartMonth] = useState<string | null>(null);
 
   useEffect(() => {
     setExpandedDrillDownRowId(null);
-  }, [activeDrillDown]);
+  }, [activeDrillDown, profitModalTab]);
 
   const isOfficeExpense = (cat?: string, title?: string) => {
     const c = (cat || '').toUpperCase();
@@ -323,6 +329,417 @@ export default function Dashboard() {
     .reduce((sum, e) => sum + (e.amount || 0), 0);
 
   const totalFixedMonthlyCommitments = staffPayroll + rentMonthly + cloudHostingMonthly + utilitiesMonthly;
+
+  // =========================================================================
+  // EXECUTIVE PROFIT ANALYSIS & GROWTH ENGINE
+  // =========================================================================
+  const extractYM = (dateStr?: string, fallback?: string): string => {
+    const raw = (dateStr || fallback || '').trim();
+    return /^\d{4}-\d{2}/.test(raw) ? raw.slice(0, 7) : '';
+  };
+
+  const shiftYM = (ym: string, deltaMonths: number): string => {
+    const [y, m] = ym.split('-').map(Number);
+    if (!y || !m) return ym;
+    const d = new Date(y, m - 1 + deltaMonths, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+
+  const formatMonthLabel = (ym: string, short = false): string => {
+    const [y, m] = ym.split('-').map(Number);
+    if (!y || !m) return ym;
+    const d = new Date(y, m - 1, 1);
+    return d.toLocaleDateString('en-IN', short ? { month: 'short', year: '2-digit' } : { month: 'short', year: 'numeric' });
+  };
+
+  const getInvoiceTaxAmount = (inv: Invoice): number => {
+    const total = inv.totalAmount || 0;
+    if (inv.internalTaxCalculated && inv.internalTaxCalculated > 0) return inv.internalTaxCalculated;
+    if (inv.gstType === 'INCLUSIVE_18') return total - Math.round(total / 1.18);
+    if (inv.gstType === 'ADDITIONAL_18') return Math.round((inv.subtotal || total) * 0.18);
+    return inv.taxAmount || 0;
+  };
+
+  const matchesSelectedService = (title?: string, category?: string, projectId?: string): boolean => {
+    if (selectedDomain === 'ALL') return true;
+    const proj = projectId ? projects.find(p => p.id === projectId) : undefined;
+    const hay = `${title || ''} ${category || ''} ${proj?.title || ''} ${proj?.category || ''} ${proj?.domain || ''}`.toLowerCase();
+    const dom = selectedDomain.toLowerCase();
+    if (dom === 'software') return hay.includes('saas') || hay.includes('software') || hay.includes('platform');
+    if (dom === 'web') return hay.includes('web') || hay.includes('next.js') || hay.includes('portal') || hay.includes('shopify');
+    if (dom === 'ai') return hay.includes('ai') || hay.includes('automation') || hay.includes('bot');
+    if (dom === 'marketing') return hay.includes('social') || hay.includes('marketing') || hay.includes('influencer');
+    return hay.includes(dom);
+  };
+
+  const nowDate = new Date();
+  const currentYM = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
+  const lastYM = shiftYM(currentYM, -1);
+  const availableMonthSet = new Set<string>();
+  for (let i = 0; i < 6; i += 1) {
+    availableMonthSet.add(shiftYM(currentYM, -i));
+  }
+  invoices.forEach(inv => {
+    const ym = extractYM(inv.closedMonth || inv.paidDate || inv.issueDate, inv.createdAt);
+    if (ym) availableMonthSet.add(ym);
+  });
+  expenses.forEach(exp => {
+    const ym = extractYM(exp.date, exp.createdAt);
+    if (ym) availableMonthSet.add(ym);
+  });
+  vendors.forEach(v => {
+    const ym = extractYM(v.dueDate, v.createdAt);
+    if (ym) availableMonthSet.add(ym);
+  });
+  receipts.forEach(r => {
+    const ym = extractYM(r.createdAt);
+    if (ym) availableMonthSet.add(ym);
+  });
+  const availableMonths = Array.from(availableMonthSet).sort((a, b) => b.localeCompare(a));
+
+  const projectById = new Map(projects.map(p => [p.id, p]));
+  const domainFilteredInvoices = invoices.filter(inv =>
+    matchesSelectedService(inv.projectTitle, inv.type, inv.projectId)
+  );
+  const allowedClientIds = new Set(domainFilteredInvoices.map(i => i.clientId).concat(filteredProjects.map(p => p.clientId)));
+  const allowedProjectIds = new Set(filteredProjects.map(p => p.id));
+
+  const domainFilteredExpenses = expenses.filter(exp => {
+    if (selectedDomain === 'ALL') return true;
+    if (exp.clientId && allowedClientIds.has(exp.clientId)) return true;
+    return matchesSelectedService(exp.description, exp.category);
+  });
+  const domainFilteredVendors = vendors.filter(v => {
+    if (selectedDomain === 'ALL') return true;
+    if (v.projectId && allowedProjectIds.has(v.projectId)) return true;
+    return matchesSelectedService(v.projectName || v.companyName, v.serviceCategory, v.projectId);
+  });
+  const domainFilteredReceipts = receipts.filter(r => {
+    if (selectedDomain === 'ALL') return true;
+    if (r.projectId && allowedProjectIds.has(r.projectId)) return true;
+    return matchesSelectedService(r.projectTitle, undefined, r.projectId);
+  });
+
+  type ProfitPeriodSnapshot = {
+    grossSales: number;
+    gstCollected: number;
+    netRevenue: number;
+    collectedGross: number;
+    directExpenses: number;
+    vendorCosts: number;
+    directTotal: number;
+    operatingExpenses: number;
+    totalCosts: number;
+    grossProfit: number;
+    grossMarginPct: number;
+    netProfit: number;
+    netMarginPct: number;
+    costRatioPct: number;
+    realizedCashProfit: number;
+    pendingReceivables: number;
+    invoiceCount: number;
+    expenseCount: number;
+  };
+
+  const computeProfitSnapshot = (
+    targetMonths: Set<string> | null,
+    basis: 'ACCRUAL' | 'CASH'
+  ): ProfitPeriodSnapshot => {
+    const inPeriod = (ym: string) => !targetMonths || (ym !== '' && targetMonths.has(ym));
+
+    const periodInvoices = domainFilteredInvoices.filter(inv =>
+      inPeriod(extractYM(inv.closedMonth || inv.paidDate || inv.issueDate, inv.createdAt))
+    );
+    const periodExpenses = domainFilteredExpenses.filter(exp =>
+      inPeriod(extractYM(exp.date, exp.createdAt))
+    );
+    const periodVendors = domainFilteredVendors.filter(v =>
+      inPeriod(extractYM(v.dueDate, v.createdAt))
+    );
+    const periodReceipts = domainFilteredReceipts.filter(r =>
+      inPeriod(extractYM(r.createdAt))
+    );
+
+    const billedGross = periodInvoices.reduce((s, inv) => s + (inv.totalAmount || 0), 0);
+    const billedGst = periodInvoices.reduce((s, inv) => s + getInvoiceTaxAmount(inv), 0);
+    const billedCollected = periodInvoices.reduce(
+      (s, inv) => s + (inv.paidAmount !== undefined ? inv.paidAmount : inv.status === 'PAID' ? (inv.totalAmount || 0) : 0),
+      0
+    );
+
+    const receiptCashGross = periodReceipts.reduce((s, r) => s + (r.amount || 0), 0);
+    const cashInflowGross = periodReceipts.length > 0 ? receiptCashGross : billedCollected;
+    const gstShareRatio = billedGross > 0 ? billedGst / billedGross : 0;
+
+    const grossSales = basis === 'CASH' ? cashInflowGross : billedGross;
+    const gstCollected = basis === 'CASH' ? Math.round(cashInflowGross * gstShareRatio) : billedGst;
+    const netRevenue = Math.max(0, grossSales - gstCollected);
+
+    let directExpenses = 0;
+    let operatingExpenses = 0;
+    periodExpenses.forEach(exp => {
+      const amt = exp.amount || 0;
+      const title = exp.description || exp.vendorName || '';
+      if (isOfficeExpense(exp.category, title)) {
+        operatingExpenses += amt;
+      } else {
+        directExpenses += amt;
+      }
+    });
+
+    const vendorCosts = periodVendors.reduce(
+      (s, v) => s + (basis === 'CASH' ? (v.advancePaid || 0) : (v.totalPayable || 0)),
+      0
+    );
+
+    const directTotal = directExpenses + vendorCosts;
+    const totalCosts = directTotal + operatingExpenses;
+    const grossProfit = netRevenue - directTotal;
+    const netProfit = netRevenue - totalCosts;
+
+    const grossMarginPct = netRevenue > 0 ? Math.round((grossProfit / netRevenue) * 1000) / 10 : 0;
+    const netMarginPct = netRevenue > 0 ? Math.round((netProfit / netRevenue) * 1000) / 10 : 0;
+    const costRatioPct = netRevenue > 0 ? Math.round((totalCosts / netRevenue) * 1000) / 10 : (totalCosts > 0 ? 100 : 0);
+
+    const cashOutflow = periodExpenses.reduce((s, e) => s + (e.amount || 0), 0) +
+      periodVendors.reduce((s, v) => s + (v.advancePaid || 0), 0);
+    const netCashInflow = Math.max(0, cashInflowGross - Math.round(cashInflowGross * gstShareRatio));
+    const realizedCashProfit = netCashInflow - cashOutflow;
+
+    const pendingReceivables = periodInvoices.reduce((s, inv) => {
+      if (inv.status === 'PAID') return s;
+      const bal = inv.balanceDue !== undefined ? inv.balanceDue : ((inv.totalAmount || 0) - (inv.paidAmount || 0));
+      return s + Math.max(0, bal);
+    }, 0);
+
+    return {
+      grossSales,
+      gstCollected,
+      netRevenue,
+      collectedGross: cashInflowGross,
+      directExpenses,
+      vendorCosts,
+      directTotal,
+      operatingExpenses,
+      totalCosts,
+      grossProfit,
+      grossMarginPct,
+      netProfit,
+      netMarginPct,
+      costRatioPct,
+      realizedCashProfit,
+      pendingReceivables,
+      invoiceCount: periodInvoices.length,
+      expenseCount: periodExpenses.length + periodVendors.length
+    };
+  };
+
+  let activeMonthFilter: Set<string> | null = new Set([currentYM]);
+  let comparisonMonthFilter: Set<string> | null = new Set([lastYM]);
+  let periodDisplayLabel = `This Month (${formatMonthLabel(currentYM)})`;
+  let comparisonLabel = `vs ${formatMonthLabel(lastYM)}`;
+
+  if (selectedTimeframe === 'LAST_MONTH') {
+    const prev2YM = shiftYM(currentYM, -2);
+    activeMonthFilter = new Set([lastYM]);
+    comparisonMonthFilter = new Set([prev2YM]);
+    periodDisplayLabel = `Last Month (${formatMonthLabel(lastYM)})`;
+    comparisonLabel = `vs ${formatMonthLabel(prev2YM)}`;
+  } else if (selectedTimeframe === 'Q3') {
+    activeMonthFilter = new Set([currentYM, shiftYM(currentYM, -1), shiftYM(currentYM, -2)]);
+    comparisonMonthFilter = new Set([shiftYM(currentYM, -3), shiftYM(currentYM, -4), shiftYM(currentYM, -5)]);
+    periodDisplayLabel = 'Last 3 Months (Quarter)';
+    comparisonLabel = 'vs Prior Quarter';
+  } else if (selectedTimeframe === 'ALL_TIME') {
+    activeMonthFilter = null;
+    comparisonMonthFilter = new Set([lastYM]);
+    periodDisplayLabel = 'Overall Lifetime';
+    comparisonLabel = `vs ${formatMonthLabel(lastYM)} MoM`;
+  } else if (selectedTimeframe.startsWith('MONTH:')) {
+    const customYM = selectedTimeframe.replace('MONTH:', '');
+    const priorCustomYM = shiftYM(customYM, -1);
+    activeMonthFilter = new Set([customYM]);
+    comparisonMonthFilter = new Set([priorCustomYM]);
+    periodDisplayLabel = formatMonthLabel(customYM);
+    comparisonLabel = `vs ${formatMonthLabel(priorCustomYM)}`;
+  }
+
+  const profitSnapshot = computeProfitSnapshot(activeMonthFilter, profitBasis);
+  const comparisonSnapshot = selectedTimeframe === 'ALL_TIME'
+    ? computeProfitSnapshot(new Set([currentYM]), profitBasis)
+    : computeProfitSnapshot(comparisonMonthFilter, profitBasis);
+  const baselinePrevSnapshot = selectedTimeframe === 'ALL_TIME'
+    ? computeProfitSnapshot(new Set([lastYM]), profitBasis)
+    : comparisonSnapshot;
+
+  const profitDelta = (selectedTimeframe === 'ALL_TIME'
+    ? comparisonSnapshot.netProfit - baselinePrevSnapshot.netProfit
+    : profitSnapshot.netProfit - baselinePrevSnapshot.netProfit);
+  const profitGrowthPct = baselinePrevSnapshot.netProfit !== 0
+    ? Math.round((profitDelta / Math.abs(baselinePrevSnapshot.netProfit)) * 1000) / 10
+    : (comparisonSnapshot.netProfit !== 0 || profitSnapshot.netProfit !== 0 ? null : 0);
+
+  const revenueDelta = (selectedTimeframe === 'ALL_TIME'
+    ? comparisonSnapshot.netRevenue - baselinePrevSnapshot.netRevenue
+    : profitSnapshot.netRevenue - baselinePrevSnapshot.netRevenue);
+  const revenueGrowthPct = baselinePrevSnapshot.netRevenue !== 0
+    ? Math.round((revenueDelta / Math.abs(baselinePrevSnapshot.netRevenue)) * 1000) / 10
+    : null;
+
+  // Monthly Profit Trend (6 recent months ending at anchor month)
+  const anchorYM = selectedTimeframe === 'LAST_MONTH'
+    ? lastYM
+    : selectedTimeframe.startsWith('MONTH:')
+      ? selectedTimeframe.replace('MONTH:', '')
+      : currentYM;
+  const trendMonths = Array.from({ length: 6 }, (_, idx) => shiftYM(anchorYM, idx - 5));
+  const monthlyTrendSeries = trendMonths.map(ym => {
+    const snap = computeProfitSnapshot(new Set([ym]), profitBasis);
+    const prevSnap = computeProfitSnapshot(new Set([shiftYM(ym, -1)]), profitBasis);
+    const momDelta = snap.netProfit - prevSnap.netProfit;
+    const momPct = prevSnap.netProfit !== 0
+      ? Math.round((momDelta / Math.abs(prevSnap.netProfit)) * 1000) / 10
+      : null;
+    return {
+      ym,
+      shortLabel: formatMonthLabel(ym, true),
+      fullLabel: formatMonthLabel(ym),
+      ...snap,
+      momDelta,
+      momGrowthPct: momPct
+    };
+  });
+  const activeTrendMonth = selectedChartMonth && monthlyTrendSeries.some(m => m.ym === selectedChartMonth)
+    ? monthlyTrendSeries.find(m => m.ym === selectedChartMonth)!
+    : monthlyTrendSeries[monthlyTrendSeries.length - 1];
+  const trendScaleMax = Math.max(
+    1,
+    ...monthlyTrendSeries.map(m => Math.max(m.netRevenue, m.totalCosts, Math.abs(m.netProfit)))
+  );
+
+  // Full Monthly Series across all recorded months (for PROFIT_ANALYSIS modal)
+  const allMonthlyProfitRows = availableMonths.map(ym => {
+    const snap = computeProfitSnapshot(new Set([ym]), profitBasis);
+    const prevSnap = computeProfitSnapshot(new Set([shiftYM(ym, -1)]), profitBasis);
+    const momDelta = snap.netProfit - prevSnap.netProfit;
+    const momPct = prevSnap.netProfit !== 0
+      ? Math.round((momDelta / Math.abs(prevSnap.netProfit)) * 1000) / 10
+      : null;
+    return {
+      ym,
+      label: formatMonthLabel(ym),
+      ...snap,
+      momDelta,
+      momGrowthPct: momPct
+    };
+  });
+
+  // Service / Order Profitability Breakdown
+  const periodInvoicesForOrders = domainFilteredInvoices.filter(inv => {
+    const ym = extractYM(inv.closedMonth || inv.paidDate || inv.issueDate, inv.createdAt);
+    return !activeMonthFilter || (ym !== '' && activeMonthFilter.has(ym));
+  });
+  const orderProfitMap = new Map<string, {
+    id: string;
+    title: string;
+    clientName: string;
+    category: string;
+    grossSales: number;
+    gst: number;
+    netRevenue: number;
+    directCost: number;
+    netContribution: number;
+    marginPct: number;
+    status: string;
+  }>();
+
+  periodInvoicesForOrders.forEach(inv => {
+    const key = inv.projectId || `inv-${inv.id}`;
+    const linkedProj = inv.projectId ? projectById.get(inv.projectId) : undefined;
+    const gross = inv.totalAmount || 0;
+    const gst = getInvoiceTaxAmount(inv);
+    const netRev = Math.max(0, gross - gst);
+
+    const existing = orderProfitMap.get(key) || {
+      id: key,
+      title: linkedProj?.title || inv.projectTitle || inv.invoiceNumber,
+      clientName: inv.clientName || linkedProj?.clientName || 'Client',
+      category: linkedProj?.category || linkedProj?.domain || inv.type || 'Service',
+      grossSales: 0,
+      gst: 0,
+      netRevenue: 0,
+      directCost: 0,
+      netContribution: 0,
+      marginPct: 0,
+      status: linkedProj?.status || inv.status
+    };
+    existing.grossSales += gross;
+    existing.gst += gst;
+    existing.netRevenue += netRev;
+    orderProfitMap.set(key, existing);
+  });
+
+  // Attribute vendor & client-linked direct costs to matching orders
+  const periodVendorsForOrders = domainFilteredVendors.filter(v => {
+    const ym = extractYM(v.dueDate, v.createdAt);
+    return !activeMonthFilter || (ym !== '' && activeMonthFilter.has(ym));
+  });
+  periodVendorsForOrders.forEach(v => {
+    const key = v.projectId || '';
+    if (key && orderProfitMap.has(key)) {
+      const row = orderProfitMap.get(key)!;
+      row.directCost += profitBasis === 'CASH' ? (v.advancePaid || 0) : (v.totalPayable || 0);
+    }
+  });
+  const periodExpensesForOrders = domainFilteredExpenses.filter(e => {
+    const ym = extractYM(e.date, e.createdAt);
+    return !activeMonthFilter || (ym !== '' && activeMonthFilter.has(ym));
+  });
+  periodExpensesForOrders.forEach(exp => {
+    if (!exp.clientId) return;
+    const matchEntry = Array.from(orderProfitMap.values()).find(r => {
+      const proj = projectById.get(r.id);
+      return proj?.clientId === exp.clientId;
+    });
+    if (matchEntry && !isOfficeExpense(exp.category, exp.description)) {
+      matchEntry.directCost += exp.amount || 0;
+    }
+  });
+  const serviceProfitRows = Array.from(orderProfitMap.values())
+    .map(r => {
+      const contribution = r.netRevenue - r.directCost;
+      const marginPct = r.netRevenue > 0 ? Math.round((contribution / r.netRevenue) * 1000) / 10 : 0;
+      return { ...r, netContribution: contribution, marginPct };
+    })
+    .sort((a, b) => b.netContribution - a.netContribution);
+
+  // Cost Driver Breakdown by Category
+  const costDriverMap = new Map<string, { category: string; bucket: 'OFFICE' | 'DIRECT'; amount: number; count: number }>();
+  periodExpensesForOrders.forEach(exp => {
+    const amt = exp.amount || 0;
+    const cat = exp.category || 'GENERAL';
+    const isOffice = isOfficeExpense(cat, exp.description || exp.vendorName);
+    const key = `${isOffice ? 'OFFICE' : 'DIRECT'}:${cat}`;
+    const prev = costDriverMap.get(key) || { category: cat.replace(/_/g, ' '), bucket: isOffice ? 'OFFICE' : 'DIRECT', amount: 0, count: 0 };
+    prev.amount += amt;
+    prev.count += 1;
+    costDriverMap.set(key, prev);
+  });
+  if (profitSnapshot.vendorCosts > 0) {
+    costDriverMap.set('DIRECT:VENDOR_PARTNERS', {
+      category: 'Vendor & Creator Payables',
+      bucket: 'DIRECT',
+      amount: profitSnapshot.vendorCosts,
+      count: periodVendorsForOrders.length
+    });
+  }
+  const costDriverRows = Array.from(costDriverMap.values())
+    .map(d => ({
+      ...d,
+      shareOfCostPct: profitSnapshot.totalCosts > 0 ? Math.round((d.amount / profitSnapshot.totalCosts) * 1000) / 10 : 0,
+      shareOfRevenuePct: profitSnapshot.netRevenue > 0 ? Math.round((d.amount / profitSnapshot.netRevenue) * 1000) / 10 : 0
+    }))
+    .sort((a, b) => b.amount - a.amount);
 
   // Liquid Reserves & Cash Runway
   const liquidReserves = ((metrics?.totalCollectionsInBank || 0) + (metrics?.totalCollectionsInCash || 0)) || (metrics?.clientCollectedTotal || 0);
@@ -616,8 +1033,11 @@ export default function Dashboard() {
           >
             <option value="THIS_MONTH">This Month</option>
             <option value="LAST_MONTH">Last Month</option>
-            <option value="Q3">Quarter</option>
-            <option value="ALL_TIME">All Time</option>
+            <option value="Q3">Quarter (3M)</option>
+            <option value="ALL_TIME">Overall / All Time</option>
+            {availableMonths.map(ym => (
+              <option key={ym} value={`MONTH:${ym}`}>{formatMonthLabel(ym)}</option>
+            ))}
           </select>
 
           <button
@@ -636,6 +1056,272 @@ export default function Dashboard() {
           <button onClick={() => setActionNotice(null)} className="text-emerald-700 hover:text-emerald-900 font-extrabold text-sm">✕</button>
         </div>
       )}
+
+      {/* =========================================================================
+          EXECUTIVE PROFIT ANALYSIS & GROWTH INTELLIGENCE SUITE (Hero Module)
+         ========================================================================= */}
+      <section className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white rounded-2xl border border-slate-800 shadow-lg overflow-hidden">
+        {/* Header & Basis Toggle */}
+        <div className="px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+              <BarChart3 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h2 className="font-black text-xs sm:text-base tracking-tight text-white">Profit Analysis</h2>
+                <span className="px-2 py-0.5 rounded-full bg-white/10 text-slate-200 text-[9px] sm:text-[10px] font-bold">
+                  {periodDisplayLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center bg-slate-800/90 p-0.5 rounded-lg border border-slate-700 text-[10px] font-bold">
+              <button
+                type="button"
+                onClick={() => setProfitBasis('ACCRUAL')}
+                className={`px-2 py-1 rounded-md transition cursor-pointer ${profitBasis === 'ACCRUAL' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
+              >
+                Billed P&amp;L
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfitBasis('CASH')}
+                className={`px-2 py-1 rounded-md transition cursor-pointer ${profitBasis === 'CASH' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
+              >
+                Cash Profit
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setActiveDrillDown('PROFIT_ANALYSIS'); setProfitModalTab('MONTHLY'); setDrillDownSearch(''); }}
+              className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-[10px] sm:text-xs font-black transition shrink-0 cursor-pointer"
+            >
+              Full P&amp;L ↗
+            </button>
+          </div>
+        </div>
+
+        {/* 1-Tap Profit Timeframe & Growth Filter Strip */}
+        <div className="px-3 py-2 sm:px-5 bg-slate-900/70 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1 w-full sm:w-auto">
+            {[
+              { id: 'THIS_MONTH', label: 'This Month' },
+              { id: 'LAST_MONTH', label: 'Last Month' },
+              { id: 'Q3', label: 'Quarter' },
+              { id: 'ALL_TIME', label: 'Overall' }
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSelectedTimeframe(tab.id)}
+                className={`px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition text-center truncate cursor-pointer ${selectedTimeframe === tab.id
+                  ? 'bg-white text-slate-950 font-black shadow-xs'
+                  : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <select
+            value={selectedTimeframe.startsWith('MONTH:') ? selectedTimeframe : ''}
+            onChange={(e) => setSelectedTimeframe(e.target.value || 'THIS_MONTH')}
+            aria-label="Inspect Specific Month Profit"
+            className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-[10px] sm:text-[11px] font-bold rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-400 cursor-pointer"
+          >
+            <option value="">Jump to Month...</option>
+            {availableMonths.map(ym => (
+              <option key={ym} value={`MONTH:${ym}`}>{formatMonthLabel(ym)} Profit</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Hero Net Profit & Growth Row */}
+        <div className="p-3 sm:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div
+              onClick={() => { setActiveDrillDown('PROFIT_ANALYSIS'); setProfitModalTab('MONTHLY'); setDrillDownSearch(''); }}
+              className="cursor-pointer group min-w-0"
+            >
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                {profitBasis === 'CASH' ? 'Net Cash Profit (Excl. GST)' : 'Net Operating Profit (Excl. GST)'}
+              </span>
+              <div className="flex items-baseline gap-2.5 flex-wrap mt-0.5">
+                <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${profitSnapshot.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {profitSnapshot.netProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.netProfit))}
+                </span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${profitSnapshot.netMarginPct >= 20
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  : profitSnapshot.netMarginPct >= 0
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                  }`}>
+                  Margin: {profitSnapshot.netMarginPct}%
+                </span>
+                <span className="text-[10px] text-slate-400 font-semibold">
+                  Cost Ratio: <strong className="text-slate-200 font-mono">{profitSnapshot.costRatioPct}%</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Growth & Comparison Card */}
+            <div className="bg-slate-800/70 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between sm:justify-end gap-4 shrink-0">
+              <div>
+                <span className="block text-[9px] font-bold uppercase text-slate-400">Profit Growth ({comparisonLabel})</span>
+                <div className="flex items-center gap-1 mt-0.5">
+                  {profitDelta >= 0 ? (
+                    <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  ) : (
+                    <ArrowDownRight className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  )}
+                  <span className={`text-xs sm:text-sm font-black font-mono ${profitDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {profitDelta >= 0 ? '+' : '-'}{formatINR(Math.abs(profitDelta))}
+                  </span>
+                  {profitGrowthPct !== null && (
+                    <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${profitGrowthPct >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
+                      {profitGrowthPct >= 0 ? '+' : ''}{profitGrowthPct}%
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="pl-3 border-l border-slate-700 text-right">
+                <span className="block text-[9px] font-bold uppercase text-slate-400">Rev Growth</span>
+                <span className={`text-xs font-black font-mono mt-0.5 block ${(revenueGrowthPct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {revenueGrowthPct === null ? (revenueDelta > 0 ? 'New' : '0%') : `${revenueGrowthPct >= 0 ? '+' : ''}${revenueGrowthPct}%`}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 4-Card Detailed Profit Breakdown */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 block truncate">Net Revenue (Ex-GST)</span>
+              <p className="text-sm sm:text-base font-black font-mono text-white mt-0.5 truncate">{formatINR(profitSnapshot.netRevenue)}</p>
+              <span className="text-[9px] text-slate-400 truncate block mt-0.5">
+                Billed: {formatINR(profitSnapshot.grossSales)} • GST: {formatINR(profitSnapshot.gstCollected)}
+              </span>
+            </div>
+
+            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 block truncate">Gross Profit</span>
+              <p className={`text-sm sm:text-base font-black font-mono mt-0.5 truncate ${profitSnapshot.grossProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {profitSnapshot.grossProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.grossProfit))}
+              </p>
+              <span className="text-[9px] text-emerald-300/90 font-semibold truncate block mt-0.5">
+                Gross Margin: {profitSnapshot.grossMarginPct}%
+              </span>
+            </div>
+
+            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 block truncate">Total Costs &amp; Expenses</span>
+              <p className="text-sm sm:text-base font-black font-mono text-amber-300 mt-0.5 truncate">{formatINR(profitSnapshot.totalCosts)}</p>
+              <span className="text-[9px] text-slate-400 truncate block mt-0.5">
+                Direct: {formatINR(profitSnapshot.directTotal)} • Office: {formatINR(profitSnapshot.operatingExpenses)}
+              </span>
+            </div>
+
+            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 block truncate">Cash Collected Profit</span>
+              <p className={`text-sm sm:text-base font-black font-mono mt-0.5 truncate ${profitSnapshot.realizedCashProfit >= 0 ? 'text-sky-300' : 'text-rose-400'}`}>
+                {profitSnapshot.realizedCashProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.realizedCashProfit))}
+              </p>
+              <span className="text-[9px] text-slate-400 truncate block mt-0.5">
+                Pending Due: {formatINR(profitSnapshot.pendingReceivables)}
+              </span>
+            </div>
+          </div>
+
+          {/* Revenue Split Waterfall Bar */}
+          {(() => {
+            const denom = Math.max(1, profitSnapshot.grossSales, profitSnapshot.totalCosts + profitSnapshot.gstCollected);
+            const profitShare = Math.max(0, Math.round((profitSnapshot.netProfit / denom) * 100));
+            const directShare = Math.max(0, Math.round((profitSnapshot.directTotal / denom) * 100));
+            const officeShare = Math.max(0, Math.round((profitSnapshot.operatingExpenses / denom) * 100));
+            const gstShare = Math.max(0, Math.round((profitSnapshot.gstCollected / denom) * 100));
+            return (
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="font-bold text-slate-300">Profit vs. Cost Allocation</span>
+                  <span className="text-slate-400 font-mono">
+                    {profitSnapshot.invoiceCount} Invoices • {profitSnapshot.expenseCount} Cost Entries
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden flex">
+                  {profitShare > 0 && <div className="bg-emerald-500 h-full" style={{ width: `${profitShare}%` }} title={`Net Profit: ${profitShare}%`} />}
+                  {directShare > 0 && <div className="bg-indigo-500 h-full" style={{ width: `${directShare}%` }} title={`Direct & Vendor: ${directShare}%`} />}
+                  {officeShare > 0 && <div className="bg-amber-500 h-full" style={{ width: `${officeShare}%` }} title={`Office & Payroll: ${officeShare}%`} />}
+                  {gstShare > 0 && <div className="bg-slate-500 h-full" style={{ width: `${gstShare}%` }} title={`GST Reserve: ${gstShare}%`} />}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] text-slate-300">
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Net Profit ({profitShare}%)</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-indigo-500" /> Direct/Vendor ({directShare}%)</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> Office/Payroll ({officeShare}%)</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-500" /> GST ({gstShare}%)</span>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Interactive 6-Month Growth Trend */}
+          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 sm:p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[10px]">
+              <span className="font-bold text-slate-300 uppercase tracking-wider">6-Month Profit &amp; Growth Trend</span>
+              <span className="text-slate-400 text-[9px]">Tap any month to inspect</span>
+            </div>
+
+            <div className="grid grid-cols-6 gap-1.5 items-end h-20 pt-2">
+              {monthlyTrendSeries.map(m => {
+                const isSelected = activeTrendMonth.ym === m.ym;
+                const revH = m.netRevenue > 0 ? Math.max(10, Math.round((m.netRevenue / trendScaleMax) * 100)) : 4;
+                const costH = m.totalCosts > 0 ? Math.max(10, Math.round((m.totalCosts / trendScaleMax) * 100)) : 4;
+                const profH = m.netProfit !== 0 ? Math.max(12, Math.round((Math.abs(m.netProfit) / trendScaleMax) * 100)) : 4;
+                return (
+                  <button
+                    key={m.ym}
+                    type="button"
+                    onClick={() => setSelectedChartMonth(m.ym)}
+                    className={`flex flex-col items-center gap-1 p-1 rounded-lg transition cursor-pointer ${isSelected ? 'bg-slate-800 ring-1 ring-emerald-400/70' : 'hover:bg-slate-800/50'}`}
+                  >
+                    <div className="w-full h-12 flex items-end justify-center gap-0.5">
+                      <div className="w-1.5 sm:w-2 rounded-t bg-sky-400/80" style={{ height: `${revH}%` }} />
+                      <div className="w-1.5 sm:w-2 rounded-t bg-amber-400/80" style={{ height: `${costH}%` }} />
+                      <div className={`w-1.5 sm:w-2 rounded-t ${m.netProfit >= 0 ? 'bg-emerald-400' : 'bg-rose-500'}`} style={{ height: `${profH}%` }} />
+                    </div>
+                    <span className={`text-[9px] font-bold ${isSelected ? 'text-white' : 'text-slate-400'}`}>
+                      {m.shortLabel.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Month Trend Readout */}
+            <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+              <div className="flex items-center gap-1.5">
+                <span className="font-black text-white">{activeTrendMonth.fullLabel}:</span>
+                <span className="text-sky-300 font-mono">Rev {formatINR(activeTrendMonth.netRevenue)}</span>
+                <span className="text-slate-600">•</span>
+                <span className="text-amber-300 font-mono">Cost {formatINR(activeTrendMonth.totalCosts)}</span>
+              </div>
+              <div className="flex items-center gap-1.5 font-mono">
+                <span className={`font-black ${activeTrendMonth.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  Profit {activeTrendMonth.netProfit < 0 ? '-' : ''}{formatINR(Math.abs(activeTrendMonth.netProfit))}
+                </span>
+                {activeTrendMonth.momGrowthPct !== null && (
+                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-black ${activeTrendMonth.momGrowthPct >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
+                    {activeTrendMonth.momGrowthPct >= 0 ? '+' : ''}{activeTrendMonth.momGrowthPct}% MoM
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* TOP 5 CORE ACCOUNTS & PERFORMANCE KPI CARDS (Appears Immediately) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3.5">
@@ -2077,6 +2763,202 @@ export default function Dashboard() {
             </div>
           </div>
         );
+
+        // 0. PROFIT_ANALYSIS (Full P&L Statement, Monthly Growth & Order Margins)
+        if (activeDrillDown === 'PROFIT_ANALYSIS') {
+          const filteredMonths = allMonthlyProfitRows.filter(m =>
+            !query || m.label.toLowerCase().includes(query) || m.ym.includes(query)
+          );
+          const filteredOrders = serviceProfitRows.filter(o =>
+            !query || o.title.toLowerCase().includes(query) || o.clientName.toLowerCase().includes(query) || o.category.toLowerCase().includes(query)
+          );
+          const filteredCosts = costDriverRows.filter(c =>
+            !query || c.category.toLowerCase().includes(query) || c.bucket.toLowerCase().includes(query)
+          );
+
+          return renderShell({
+            icon: <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-emerald-500/20 text-emerald-400',
+            title: `Profit & Growth Statement (${profitBasis === 'CASH' ? 'Cash' : 'Billed'})`,
+            badgeText: `${profitSnapshot.netMarginPct}% Margin`,
+            badgeClass: profitSnapshot.netProfit >= 0
+              ? 'bg-emerald-900/60 text-emerald-300 border-emerald-700/50'
+              : 'bg-rose-900/60 text-rose-300 border-rose-700/50',
+            searchPlaceholder: 'Search month, client, service, cost...',
+            focusRingClass: 'focus:ring-emerald-500',
+            onExportCsv: () => {
+              if (profitModalTab === 'SERVICES') {
+                exportDrillDownCSV(
+                  'Profit_By_Order_Service',
+                  ['Service / Order', 'Client', 'Category', 'Gross Sales (INR)', 'GST (INR)', 'Net Revenue (INR)', 'Direct Cost (INR)', 'Net Contribution (INR)', 'Margin %'],
+                  filteredOrders.map(o => [o.title, o.clientName, o.category, o.grossSales, o.gst, o.netRevenue, o.directCost, o.netContribution, `${o.marginPct}%`])
+                );
+              } else if (profitModalTab === 'COSTS') {
+                exportDrillDownCSV(
+                  'Profit_Cost_Drivers',
+                  ['Category', 'Bucket', 'Entries', 'Total Cost (INR)', '% of Total Cost', '% of Net Revenue'],
+                  filteredCosts.map(c => [c.category, c.bucket, c.count, c.amount, `${c.shareOfCostPct}%`, `${c.shareOfRevenuePct}%`])
+                );
+              } else {
+                exportDrillDownCSV(
+                  'Monthly_Profit_Growth_Analysis',
+                  ['Month', 'Gross Sales (INR)', 'GST Reserve (INR)', 'Net Revenue (INR)', 'Direct & Vendor Costs (INR)', 'Office & Payroll (INR)', 'Total Costs (INR)', 'Net Profit (INR)', 'Margin %', 'MoM Growth %'],
+                  filteredMonths.map(m => [m.label, m.grossSales, m.gstCollected, m.netRevenue, m.directTotal, m.operatingExpenses, m.totalCosts, m.netProfit, `${m.netMarginPct}%`, m.momGrowthPct === null ? 'N/A' : `${m.momGrowthPct}%`])
+                );
+              }
+            },
+            topControls: (
+              <div className="space-y-1.5 w-full">
+                <div className="grid grid-cols-3 gap-1.5 w-full">
+                  <button
+                    type="button"
+                    onClick={() => setProfitModalTab('MONTHLY')}
+                    className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-center truncate cursor-pointer ${profitModalTab === 'MONTHLY'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}
+                  >
+                    Monthly Growth ({filteredMonths.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProfitModalTab('SERVICES')}
+                    className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-center truncate cursor-pointer ${profitModalTab === 'SERVICES'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-emerald-800 hover:bg-emerald-50'
+                      }`}
+                  >
+                    Order Margins ({filteredOrders.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProfitModalTab('COSTS')}
+                    className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-center truncate cursor-pointer ${profitModalTab === 'COSTS'
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-amber-800 hover:bg-amber-50'
+                      }`}
+                  >
+                    Cost Drivers ({filteredCosts.length})
+                  </button>
+                </div>
+              </div>
+            ),
+            body: profitModalTab === 'MONTHLY' ? (
+              filteredMonths.length === 0 ? (
+                <div className="py-12 px-4 text-center text-xs text-slate-400">No monthly profit records found.</div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {filteredMonths.map(m =>
+                    renderRowItem({
+                      id: `pm-${m.ym}`,
+                      title: m.label,
+                      subtitle: (
+                        <>
+                          <span>Rev: {formatINR(m.netRevenue)}</span>
+                          <span>•</span>
+                          <span>Cost: {formatINR(m.totalCosts)}</span>
+                          {m.momGrowthPct !== null && (
+                            <>
+                              <span>•</span>
+                              <span className={`font-bold ${m.momGrowthPct >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {m.momGrowthPct >= 0 ? '+' : ''}{m.momGrowthPct}% MoM
+                              </span>
+                            </>
+                          )}
+                        </>
+                      ),
+                      amount: `${m.netProfit < 0 ? '-' : ''}${formatINR(Math.abs(m.netProfit))}`,
+                      amountClassName: m.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-600',
+                      details: [
+                        { label: 'Billing Month', value: m.label },
+                        { label: 'Gross Sales', value: <span className="font-mono">{formatINR(m.grossSales)}</span> },
+                        { label: 'GST Reserve', value: <span className="font-mono text-amber-700">{formatINR(m.gstCollected)}</span> },
+                        { label: 'Net Revenue (Ex-GST)', value: <span className="font-mono font-bold">{formatINR(m.netRevenue)}</span> },
+                        { label: 'Direct & Vendor Costs', value: <span className="font-mono text-indigo-700">{formatINR(m.directTotal)}</span> },
+                        { label: 'Gross Profit', value: <span className="font-mono font-bold">{m.grossProfit < 0 ? '-' : ''}{formatINR(Math.abs(m.grossProfit))} ({m.grossMarginPct}%)</span> },
+                        { label: 'Office & Payroll', value: <span className="font-mono text-amber-700">{formatINR(m.operatingExpenses)}</span> },
+                        { label: 'Net Profit', value: <span className={`font-mono font-black ${m.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{m.netProfit < 0 ? '-' : ''}{formatINR(Math.abs(m.netProfit))}</span> },
+                        { label: 'Net Margin / MoM', value: `${m.netMarginPct}% • ${m.momGrowthPct === null ? 'Baseline' : `${m.momGrowthPct >= 0 ? '+' : ''}${m.momGrowthPct}% MoM`}` }
+                      ]
+                    })
+                  )}
+                </div>
+              )
+            ) : profitModalTab === 'SERVICES' ? (
+              filteredOrders.length === 0 ? (
+                <div className="py-12 px-4 text-center text-xs text-slate-400">No orders or invoices found in {periodDisplayLabel}.</div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {filteredOrders.map(o =>
+                    renderRowItem({
+                      id: `po-${o.id}`,
+                      title: o.title,
+                      subtitle: (
+                        <>
+                          <span className="truncate">{o.clientName}</span>
+                          <span>•</span>
+                          <span className="font-bold text-emerald-700">{o.marginPct}% margin</span>
+                        </>
+                      ),
+                      amount: `${o.netContribution < 0 ? '-' : ''}${formatINR(Math.abs(o.netContribution))}`,
+                      amountClassName: o.netContribution >= 0 ? 'text-emerald-700' : 'text-rose-600',
+                      details: [
+                        { label: 'Service / Order', value: o.title, fullWidth: true },
+                        { label: 'Client', value: o.clientName },
+                        { label: 'Category', value: o.category },
+                        { label: 'Status', value: o.status },
+                        { label: 'Gross Sales', value: <span className="font-mono">{formatINR(o.grossSales)}</span> },
+                        { label: 'GST Tax', value: <span className="font-mono">{formatINR(o.gst)}</span> },
+                        { label: 'Net Revenue', value: <span className="font-mono font-bold">{formatINR(o.netRevenue)}</span> },
+                        { label: 'Attributed Direct Cost', value: <span className="font-mono text-rose-600">{formatINR(o.directCost)}</span> },
+                        { label: 'Net Contribution', value: <span className="font-mono font-black text-emerald-700">{formatINR(o.netContribution)} ({o.marginPct}%)</span> }
+                      ]
+                    })
+                  )}
+                </div>
+              )
+            ) : (
+              filteredCosts.length === 0 ? (
+                <div className="py-12 px-4 text-center text-xs text-slate-400">No expense or vendor costs in {periodDisplayLabel}.</div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {filteredCosts.map((c, idx) =>
+                    renderRowItem({
+                      id: `pc-${idx}-${c.category}`,
+                      title: c.category,
+                      subtitle: (
+                        <>
+                          <span>{c.bucket === 'OFFICE' ? 'Office & Payroll' : 'Direct & Ops'}</span>
+                          <span>•</span>
+                          <span>{c.shareOfCostPct}% of costs</span>
+                        </>
+                      ),
+                      amount: formatINR(c.amount),
+                      amountClassName: 'text-amber-700',
+                      details: [
+                        { label: 'Cost Category', value: c.category },
+                        { label: 'Bucket', value: c.bucket === 'OFFICE' ? 'Office & Payroll' : 'Direct & Operations' },
+                        { label: 'Entries Count', value: String(c.count) },
+                        { label: 'Amount', value: <span className="font-mono font-black">{formatINR(c.amount)}</span> },
+                        { label: 'Share of Total Cost', value: `${c.shareOfCostPct}%` },
+                        { label: 'Share of Net Revenue', value: `${c.shareOfRevenuePct}%` }
+                      ]
+                    })
+                  )}
+                </div>
+              )
+            ),
+            footerSummary: (
+              <>
+                <span className="text-slate-300">Net Rev: <strong className="font-mono text-white">{formatINR(profitSnapshot.netRevenue)}</strong></span>
+                <span className="text-amber-400">Cost: <strong className="font-mono text-white">{formatINR(profitSnapshot.totalCosts)}</strong></span>
+                <span className={profitSnapshot.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  Net Profit: <strong className="font-mono font-black">{profitSnapshot.netProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.netProfit))}</strong>
+                </span>
+              </>
+            )
+          });
+        }
 
         // 1. CONTRACT_VALUE
         if (activeDrillDown === 'CONTRACT_VALUE') {
