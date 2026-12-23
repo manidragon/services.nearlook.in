@@ -1075,30 +1075,24 @@ export default function ServicesMarketplacePage() {
             <button
               type="button"
               onClick={() => setActiveCatalogTab('PROVIDERS')}
-              className={`py-2 px-2.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer border ${activeCatalogTab === 'PROVIDERS'
+              className={`py-2 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer border whitespace-nowrap ${activeCatalogTab === 'PROVIDERS'
                 ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
             >
-              <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${activeCatalogTab === 'PROVIDERS' ? 'text-orange-400' : 'text-orange-600'}`} />
-              <span className="truncate">Service Providers</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black shrink-0 ${activeCatalogTab === 'PROVIDERS' ? 'bg-orange-500 text-white' : 'bg-slate-200 text-slate-700'}`}>
-                {providers.length}
-              </span>
+              <ShieldCheck className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${activeCatalogTab === 'PROVIDERS' ? 'text-orange-400' : 'text-orange-600'}`} />
+              <span>Service Providers</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveCatalogTab('PACKAGES')}
-              className={`py-2 px-2.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer border ${activeCatalogTab === 'PACKAGES'
+              className={`py-2 px-1.5 sm:px-4 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer border whitespace-nowrap ${activeCatalogTab === 'PACKAGES'
                 ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
             >
-              <ShoppingBag className={`w-3.5 h-3.5 shrink-0 ${activeCatalogTab === 'PACKAGES' ? 'text-orange-100' : 'text-orange-600'}`} />
-              <span className="truncate">Service Packages</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black shrink-0 ${activeCatalogTab === 'PACKAGES' ? 'bg-white text-orange-700' : 'bg-slate-200 text-slate-700'}`}>
-                {displayedServices.length}
-              </span>
+              <ShoppingBag className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${activeCatalogTab === 'PACKAGES' ? 'text-orange-100' : 'text-orange-600'}`} />
+              <span>Service Packages</span>
             </button>
           </div>
         </div>
