@@ -1188,6 +1188,7 @@ export interface Organization {
   ownerLoginId?: string;
   operatingHours?: DayOperatingHours[];
   zone?: string; // e.g. "Theni", "Periyakulam", "Aundipatty", "Bodi", "Chinnamanur", "Palayam", "Cumbum"
+  googleMapUrl?: string; // Direct Google Maps link or pin URL set by provider
   rating?: number;
   reviewsCount?: number;
   coverUrl?: string;

@@ -51,7 +51,8 @@ import {
   CalendarRange,
   ChevronLeft,
   Image as ImageIcon,
-  Pencil
+  Pencil,
+  Navigation
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { ServiceCatalogueItem, Organization, CustomerUser, TimeSlot, DayAvailabilitySchedule, RentalReservation } from '@/lib/types';
@@ -65,6 +66,7 @@ interface EnrichedService extends ServiceCatalogueItem {
   providerZone?: string;
   providerState: string;
   providerAddress: string;
+  providerGoogleMapUrl?: string;
   providerPhone: string;
   providerEmail: string;
   providerLogo: string;
@@ -705,17 +707,26 @@ export default function ServicesMarketplacePage() {
 
     const matchedProv = providers.find(p => p.id === orgId);
     const matchedService = services.find(s => s.organizationId === orgId);
+    const rawMapUrl = matchedProv?.googleMapUrl || matchedService?.providerGoogleMapUrl || '';
+    const providerNameVal = matchedProv?.name || matchedService?.providerName || 'Verified Service Provider';
+    const providerZoneVal = matchedProv?.zone || matchedProv?.city || matchedService?.providerZone || 'Primary Hub';
+    const providerAddressVal = matchedProv?.address || matchedService?.providerAddress || 'Verified Business Center';
+    const directionsHref = rawMapUrl && /^https?:\/\//i.test(rawMapUrl.trim())
+      ? rawMapUrl.trim()
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([providerNameVal, providerAddressVal, providerZoneVal].filter(Boolean).join(', '))}`;
 
     return {
       id: orgId,
-      name: matchedProv?.name || matchedService?.providerName || 'Verified Service Provider',
+      name: providerNameVal,
       tagline: matchedProv?.tagline || matchedService?.providerAbout || 'Professional services and verified expert care',
       logoUrl: matchedProv?.logoUrl || matchedService?.providerLogo || '/logo.png',
       coverUrl: matchedProv?.coverUrl || matchedService?.providerCoverUrl || 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=1200',
       rating: matchedProv?.rating || matchedService?.rating || 4.9,
       reviewsCount: matchedProv?.reviewsCount || matchedService?.reviewsCount || 140,
-      zone: matchedProv?.zone || matchedProv?.city || matchedService?.providerZone || 'Primary Hub',
-      address: matchedProv?.address || matchedService?.providerAddress || 'Verified Business Center',
+      zone: providerZoneVal,
+      address: providerAddressVal,
+      googleMapUrl: rawMapUrl,
+      directionsHref,
       phone: matchedProv?.phone || matchedService?.providerPhone || '+91 94882 10101',
       email: matchedProv?.email || matchedService?.providerEmail || 'contact@provider.com',
       facilities: matchedProv?.facilities || matchedService?.providerFacilities || ['Verified Experts', 'Instant Booking', 'Card & UPI Accepted', 'Satisfaction Guarantee'],
@@ -1612,7 +1623,7 @@ export default function ServicesMarketplacePage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <a
                   href={`tel:${modalProviderDetails.phone}`}
                   className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 rounded-lg text-xs font-bold border border-slate-200 transition shadow-2xs"
@@ -1626,6 +1637,16 @@ export default function ServicesMarketplacePage() {
                   className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold transition shadow-xs"
                 >
                   WhatsApp
+                </a>
+                <a
+                  href={modalProviderDetails.directionsHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition shadow-xs flex items-center gap-1"
+                  title="Open in Google Maps"
+                >
+                  <Navigation className="w-3.5 h-3.5" />
+                  <span>Direction</span>
                 </a>
               </div>
             </div>

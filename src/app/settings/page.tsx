@@ -83,6 +83,7 @@ export default function OrganizationSettingsPage() {
   const [state, setState] = useState('');
   const [country, setCountry] = useState('India');
   const [postalCode, setPostalCode] = useState('');
+  const [googleMapUrl, setGoogleMapUrl] = useState('');
 
   // Bank & Settlement Details
   const [bankAccountName, setBankAccountName] = useState('');
@@ -160,6 +161,7 @@ export default function OrganizationSettingsPage() {
     setState(org.state || '');
     setCountry(org.country || 'India');
     setPostalCode(org.postalCode || '');
+    setGoogleMapUrl(org.googleMapUrl || '');
 
     setBankAccountName(org.bankDetails?.accountName || '');
     setBankAccountNumber(org.bankDetails?.accountNumber || '');
@@ -237,6 +239,7 @@ export default function OrganizationSettingsPage() {
         state,
         country,
         postalCode,
+        googleMapUrl: googleMapUrl.trim(),
         bankDetails: {
           accountName: bankAccountName,
           accountNumber: bankAccountNumber,
@@ -643,6 +646,32 @@ export default function OrganizationSettingsPage() {
                   placeholder="560038"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono"
                 />
+              </div>
+
+              <div className="sm:col-span-2 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="font-semibold text-slate-700">Google Maps Location Link (For Customer Direction Button)</label>
+                  {googleMapUrl.trim() && (
+                    <a
+                      href={googleMapUrl.trim()}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[11px] font-bold text-blue-600 hover:underline"
+                    >
+                      Test Map Link ↗
+                    </a>
+                  )}
+                </div>
+                <input
+                  type="url"
+                  value={googleMapUrl}
+                  onChange={(e) => setGoogleMapUrl(e.target.value)}
+                  placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/place/..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+                <p className="text-[10px] text-slate-400">
+                  Paste your Google Maps share link so customers can tap &quot;Direction&quot; on your storefront profile to navigate directly to your location.
+                </p>
               </div>
             </div>
           </div>

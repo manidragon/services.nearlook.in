@@ -35,6 +35,7 @@ export async function GET(request: Request) {
         providerZone: org?.zone || org?.city || 'Theni',
         providerState: org?.state || 'Tamil Nadu',
         providerAddress: org?.address || '',
+        providerGoogleMapUrl: org?.googleMapUrl || '',
         providerPhone: org?.phone || '',
         providerEmail: org?.email || '',
         providerLogo: org?.logoUrl || '/logo.png',
