@@ -45,3 +45,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const { id, name, email, phone, city, avatar } = body || {};
+    if (!id) {
+      return NextResponse.json({ success: false, error: 'Customer id is required' }, { status: 400 });
+    }
+    const updated = DataService.updateCustomerUser(id, {
+      ...(name !== undefined ? { name } : {}),
+      ...(email !== undefined ? { email } : {}),
+      ...(phone !== undefined ? { phone } : {}),
+      ...(city !== undefined ? { city } : {}),
+      ...(avatar !== undefined ? { avatar } : {})
+    });
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
