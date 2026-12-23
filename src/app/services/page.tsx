@@ -32,7 +32,8 @@ import {
   Phone,
   CreditCard,
   AlertTriangle,
-  User
+  User,
+  Eye
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, RentalDurationUnit, RentalReservation, formatRentalUnitLabel, getRentalUnitDays, hasFeature } from '@/lib/types';
@@ -135,6 +136,7 @@ export default function ServicesPage() {
   const [rentalCoverImage, setRentalCoverImage] = useState<string>('');
   const [rentalNewImageUrl, setRentalNewImageUrl] = useState('');
   const [cardSlideIndex, setCardSlideIndex] = useState<Record<string, number>>({});
+  const [selectedDetailService, setSelectedDetailService] = useState<ServiceCatalogueItem | null>(null);
 
   const currencySymbol = activeOrganization?.currencySymbol || '₹';
   const currencyCode = activeOrganization?.currency || 'INR';
@@ -1328,32 +1330,33 @@ export default function ServicesPage() {
             const billingUnitText = formatRentalUnitLabel(service);
 
             if (isRental) {
+              const totalStock = Number(service.availableStock || 1);
+              const outCount = rentalReservations.filter(r => r.productId === service.id && r.status === 'PICKED_UP').length;
+              const remainingStock = Math.max(0, totalStock - outCount);
+              const imgs = service.galleryImages && service.galleryImages.length > 0
+                ? service.galleryImages
+                : (service.coverImage || service.imageUrl ? [service.coverImage || service.imageUrl!] : []);
+              const currentIdx = Math.min(cardSlideIndex[service.id] || 0, Math.max(0, imgs.length - 1));
+
               return (
                 <div
                   key={service.id}
-                  className="bg-white border-2 border-purple-200/80 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 relative"
+                  className="bg-white border-2 border-purple-200/80 rounded-xl sm:rounded-2xl shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative min-w-0 overflow-hidden"
                 >
                   {/* Rental Tag */}
-                  <div className="absolute top-3 left-3 z-10 px-2 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[10px] font-black rounded-lg uppercase tracking-wider flex items-center gap-1 shadow">
-                    <Package className="w-3 h-3 text-purple-200" />
-                    <span>Rental Product</span>
+                  <div className="absolute top-2 left-2 z-10 px-1.5 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[9px] font-black rounded-md uppercase tracking-wider flex items-center gap-1 shadow">
+                    <Package className="w-2.5 h-2.5 text-purple-200" />
+                    <span>Rent</span>
                   </div>
 
                   {/* Cover Image & Sliding Gallery */}
-                  {(() => {
-                    const imgs = service.galleryImages && service.galleryImages.length > 0
-                      ? service.galleryImages
-                      : (service.coverImage || service.imageUrl ? [service.coverImage || service.imageUrl!] : []);
-                    const currentIdx = Math.min(cardSlideIndex[service.id] || 0, Math.max(0, imgs.length - 1));
-                    if (imgs.length === 0) {
-                      return (
-                        <div className="h-28 -mx-5 -mt-5 mb-1 rounded-t-2xl bg-gradient-to-br from-purple-50 to-indigo-100 flex items-center justify-center text-purple-400">
-                          <Package className="w-10 h-10" />
-                        </div>
-                      );
-                    }
-                    return (
-                      <div className="relative h-44 -mx-5 -mt-5 mb-1 rounded-t-2xl overflow-hidden bg-purple-50 group">
+                  <div>
+                    {imgs.length === 0 ? (
+                      <div className="h-20 sm:h-28 w-full bg-gradient-to-br from-purple-50 to-indigo-100 flex items-center justify-center text-purple-400">
+                        <Package className="w-8 h-8 sm:w-10 sm:h-10" />
+                      </div>
+                    ) : (
+                      <div className="relative h-24 sm:h-40 w-full overflow-hidden bg-purple-50 group">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={imgs[currentIdx]}
@@ -1368,7 +1371,7 @@ export default function ServicesPage() {
                                 e.stopPropagation();
                                 setCardSlideIndex(prev => ({ ...prev, [service.id]: (currentIdx - 1 + imgs.length) % imgs.length }));
                               }}
-                              className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white font-black text-sm flex items-center justify-center opacity-80 group-hover:opacity-100 transition cursor-pointer"
+                              className="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white font-black text-xs flex items-center justify-center opacity-85 cursor-pointer"
                               title="Previous photo"
                             >
                               ‹
@@ -1379,145 +1382,71 @@ export default function ServicesPage() {
                                 e.stopPropagation();
                                 setCardSlideIndex(prev => ({ ...prev, [service.id]: (currentIdx + 1) % imgs.length }));
                               }}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 text-white font-black text-sm flex items-center justify-center opacity-80 group-hover:opacity-100 transition cursor-pointer"
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white font-black text-xs flex items-center justify-center opacity-85 cursor-pointer"
                               title="Next photo"
                             >
                               ›
                             </button>
-                            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-black/50 px-2 py-0.5 rounded-full">
-                              {imgs.map((_, i) => (
-                                <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === currentIdx ? 'bg-white' : 'bg-white/40'}`} />
-                              ))}
-                            </div>
-                            <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow">
-                              <ImageIcon className="w-3 h-3 text-purple-300" />
+                            <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/75 text-white text-[9px] font-mono font-bold rounded flex items-center gap-0.5">
+                              <ImageIcon className="w-2.5 h-2.5 text-purple-300" />
                               {currentIdx + 1}/{imgs.length}
                             </span>
                           </>
                         )}
                       </div>
-                    );
-                  })()}
-
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                            {service.category}
-                          </span>
-                          {service.subcategory && (
-                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                              {service.subcategory}
-                            </span>
-                          )}
-                          {service.sku && (
-                            <span className="text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                              #{service.sku}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="font-black text-sm text-slate-900 pt-0.5 leading-snug">{service.name}</h3>
-                      </div>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditRentalModal(service)}
-                          className="p-1.5 text-purple-600 hover:text-purple-800 hover:bg-purple-50 rounded-lg transition-colors cursor-pointer"
-                          title="Edit Rental Product"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteService(service.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                          title="Delete Rental Item"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                      {service.description || 'No description provided.'}
-                    </p>
-
-                    {/* Stock & Availability Badges */}
-                    {(() => {
-                      const totalStock = Number(service.availableStock || 1);
-                      const outCount = rentalReservations.filter(r => r.productId === service.id && r.status === 'PICKED_UP').length;
-                      const remainingStock = Math.max(0, totalStock - outCount);
-                      return (
-                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                          {remainingStock > 0 ? (
-                            <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded border border-emerald-200">
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span>In Stock ({remainingStock} of {totalStock} available)</span>
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 px-2 py-0.5 bg-rose-50 text-rose-700 font-bold rounded border border-rose-200">
-                              <AlertTriangle className="w-3 h-3 text-rose-600" />
-                              <span>Out on Rent (0 of {totalStock} available)</span>
-                            </span>
-                          )}
-
-                          <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 font-bold rounded border border-purple-200">
-                            <CalendarRange className="w-3 h-3" />
-                            <span>{service.rentalBillingUnit === 'PER_WEEK' ? 'Weekly Hire' : service.rentalBillingUnit === 'PER_EVENT' ? 'Event Hire (3 Days)' : 'Daily Hire'}</span>
-                          </span>
-
-                          {service.featuredOnMarketplace && (
-                            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded border border-blue-200">
-                              Marketplace Live
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })()}
-
-                    {/* Care / Terms Instructions */}
-                    {service.termsAndCare && (
-                      <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl space-y-0.5">
-                        <div className="text-[10px] font-black text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                          <ShieldCheck className="w-3 h-3 text-slate-400" />
-                          <span>Care & Pickup Terms</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 line-clamp-2">
-                          {service.termsAndCare}
-                        </p>
-                      </div>
                     )}
+
+                    <div className="p-2.5 sm:p-4 space-y-1.5 min-w-0">
+                      <div className="flex items-center justify-between gap-1 min-w-0">
+                        <span className="text-[9px] font-bold uppercase text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200 truncate min-w-0">
+                          {service.subcategory || service.category}
+                        </span>
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap ${remainingStock > 0
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          }`}>
+                          {remainingStock > 0 ? `${remainingStock}/${totalStock} Left` : `Out (${remainingStock}/${totalStock})`}
+                        </span>
+                      </div>
+
+                      <h3 className="font-black text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">
+                        {service.name}
+                      </h3>
+
+                      <p className="text-[10px] sm:text-xs text-slate-500 line-clamp-1">
+                        {service.sku ? `#${service.sku} • ` : ''}{service.featuredOnMarketplace ? 'Live on Market' : 'Hidden'}
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Rental Pricing & Refundable Deposit Footer */}
-                  <div className="pt-3 border-t border-purple-100 flex items-center justify-between">
-                    <div>
-                      <div className="text-[10px] text-purple-700 font-bold uppercase tracking-wider">Rental Price</div>
-                      <div className="text-base font-black text-slate-900 font-mono">
-                        {currencySymbol}{rentalRateVal.toLocaleString()} <span className="text-xs font-normal text-slate-500">{billingUnitText}</span>
+                  {/* Compact Mobile-Safe Rental Footer */}
+                  <div className="px-2.5 pb-2.5 pt-2 sm:px-4 sm:pb-4 border-t border-purple-100 flex flex-col gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-base font-black text-slate-900 font-mono truncate">
+                        {currencySymbol}{rentalRateVal.toLocaleString()} <span className="text-[9px] sm:text-xs font-normal text-slate-500">{billingUnitText}</span>
                       </div>
-                      <div className="text-[11px] text-slate-500 font-medium">
-                        + {currencySymbol}{(service.securityDeposit || 0).toLocaleString()} refundable deposit
+                      <div className="text-[9px] sm:text-[11px] text-slate-500 font-medium truncate">
+                        + {currencySymbol}{(service.securityDeposit || 0).toLocaleString()} deposit
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="grid grid-cols-2 gap-1 sm:gap-1.5">
                       <button
                         type="button"
-                        onClick={() => handleOpenEditRentalModal(service)}
-                        className="px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs rounded-xl border border-purple-200 transition cursor-pointer"
+                        onClick={() => setSelectedDetailService(service)}
+                        className="py-1 px-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-[10px] sm:text-xs rounded-lg border border-purple-200 transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
                       >
-                        Edit
+                        <Eye className="w-3 h-3 shrink-0" />
+                        <span>View</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleOpenBookRentalModal(service)}
-                        className="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1"
+                        className="py-1 px-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-[10px] sm:text-xs rounded-lg shadow-xs transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
                       >
-                        <CalendarRange className="w-3.5 h-3.5" />
-                        <span>Book Dates</span>
+                        <CalendarRange className="w-3 h-3 shrink-0" />
+                        <span className="sm:hidden">Book</span>
+                        <span className="hidden sm:inline">Book Dates</span>
                       </button>
                     </div>
                   </div>
@@ -1528,119 +1457,82 @@ export default function ServicesPage() {
             return (
               <div
                 key={service.id}
-                className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl shadow-xs hover:shadow-md transition-all flex flex-col justify-between min-w-0 overflow-hidden"
               >
-                {/* Cover Image & Gallery Count Banner (Phase 17) */}
-                {(service.coverImage || service.imageUrl) && (
-                  <div className="relative h-36 -mx-5 -mt-5 mb-1 rounded-t-2xl overflow-hidden bg-slate-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={service.coverImage || service.imageUrl}
-                      alt={service.name}
-                      className="w-full h-full object-cover"
-                    />
-                    {service.galleryImages && service.galleryImages.length > 1 && (
-                      <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow">
-                        <ImageIcon className="w-3 h-3 text-orange-400" />
-                        {service.galleryImages.length} Photos
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap gap-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
-                          {service.category}
+                <div>
+                  {/* Cover Image & Gallery Count Banner */}
+                  {(service.coverImage || service.imageUrl) && (
+                    <div className="relative h-24 sm:h-36 w-full overflow-hidden bg-slate-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={service.coverImage || service.imageUrl}
+                        alt={service.name}
+                        className="w-full h-full object-cover"
+                      />
+                      {service.galleryImages && service.galleryImages.length > 1 && (
+                        <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/75 text-white text-[9px] font-mono font-bold rounded flex items-center gap-0.5">
+                          <ImageIcon className="w-2.5 h-2.5 text-orange-400" />
+                          {service.galleryImages.length}
                         </span>
-                        {service.subcategory && (
-                          <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                            {service.subcategory}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="font-bold text-sm text-slate-900 pt-0.5 leading-snug">{service.name}</h3>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditModal(service)}
-                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                        title="Edit Service"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteService(service.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                        title="Delete Service"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                    {service.description}
-                  </p>
-
-                  {/* Timing & Slot Requirement Badges */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                    {service.requiresAppointmentSlot ? (
-                      <span className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded border border-blue-200">
-                        <Clock className="w-3 h-3" />
-                        <span>{service.durationMinutes} mins slot</span>
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-600 font-medium rounded">
-                        <Check className="w-3 h-3 text-emerald-600" />
-                        <span>On-Demand Service</span>
-                      </span>
-                    )}
-
-                    <span className="px-2 py-0.5 bg-slate-100 text-slate-600 font-mono rounded">
-                      {PRICING_TYPE_LABELS[service.pricingType] || service.pricingType}
-                    </span>
-                  </div>
-
-                  {/* Scope Deliverables preview */}
-                  {service.serviceDeliverables && service.serviceDeliverables.length > 0 && (
-                    <div className="pt-2 border-t border-slate-100 space-y-1">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Includes</div>
-                      <ul className="text-[11px] text-slate-600 space-y-0.5">
-                        {service.serviceDeliverables.slice(0, 2).map((d, i) => (
-                          <li key={i} className="flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
-                            <span className="truncate">{d}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      )}
                     </div>
                   )}
+
+                  <div className="p-2.5 sm:p-4 space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <span className="text-[9px] font-bold uppercase text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200 truncate min-w-0">
+                        {service.subcategory || service.category}
+                      </span>
+                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 whitespace-nowrap ${service.status === 'ACTIVE'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-slate-100 text-slate-500'
+                        }`}>
+                        {service.status === 'ACTIVE' ? 'Active' : service.status}
+                      </span>
+                    </div>
+
+                    <h3 className="font-black text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">
+                      {service.name}
+                    </h3>
+
+                    <p className="text-[10px] sm:text-xs text-slate-500 line-clamp-1">
+                      {service.requiresAppointmentSlot ? `${service.durationMinutes}m slot` : 'On-Demand'} • {PRICING_TYPE_LABELS[service.pricingType] || service.pricingType}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Flexible Starting Price At Footer */}
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <div>
-                    <div className="text-[10px] text-orange-600 font-bold uppercase tracking-wider">Starting Price At</div>
-                    <div className="text-base font-black text-slate-900 font-mono">
-                      Starting at {currencySymbol}{displayPrice.toLocaleString()}
-                      <span className="text-[10px] text-slate-500 font-normal ml-1">
-                        {service.taxRatePercent > 0 ? `(+${service.taxRatePercent}% tax)` : ''}
-                      </span>
+                {/* Compact Mobile-Safe Service Footer */}
+                <div className="px-2.5 pb-2.5 pt-2 sm:px-4 sm:pb-4 border-t border-slate-100 flex flex-col gap-2 min-w-0">
+                  <div className="min-w-0">
+                    <div className="text-[9px] text-orange-600 font-bold uppercase tracking-wider truncate">Starting At</div>
+                    <div className="text-xs sm:text-base font-black text-slate-900 font-mono truncate">
+                      {currencySymbol}{displayPrice.toLocaleString()}
+                      {service.taxRatePercent > 0 && (
+                        <span className="text-[9px] sm:text-[10px] text-slate-500 font-normal ml-1">
+                          (+{service.taxRatePercent}% tax)
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${service.status === 'ACTIVE'
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-slate-100 text-slate-500'
-                    }`}>
-                    {service.status}
-                  </span>
+                  <div className="grid grid-cols-2 gap-1 sm:gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDetailService(service)}
+                      className="py-1 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] sm:text-xs rounded-lg border border-slate-200 transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
+                    >
+                      <Eye className="w-3 h-3 shrink-0" />
+                      <span>View</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditModal(service)}
+                      className="py-1 px-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-[10px] sm:text-xs rounded-lg border border-orange-200 transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
+                    >
+                      <Edit2 className="w-3 h-3 shrink-0" />
+                      <span>Edit</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -2911,6 +2803,178 @@ export default function ServicesPage() {
           </div>
         </div>
       )}
+      {/* COMPACT VIEW DETAILS MODAL FOR SERVICES & RENTAL PRODUCTS */}
+      {selectedDetailService && (() => {
+        const s = selectedDetailService;
+        const isRental = s.itemType === 'RENTAL_PRODUCT';
+        const priceVal = isRental ? (s.rentalRate ?? s.basePrice ?? 0) : (s.startingPriceAt ?? s.basePrice ?? 0);
+        const totalStock = Number(s.availableStock || 1);
+        const outCount = rentalReservations.filter(r => r.productId === s.id && r.status === 'PICKED_UP').length;
+        const remainingStock = Math.max(0, totalStock - outCount);
+        const imgs = s.galleryImages && s.galleryImages.length > 0
+          ? s.galleryImages
+          : (s.coverImage || s.imageUrl ? [s.coverImage || s.imageUrl!] : []);
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full border border-slate-200 p-3 sm:p-5 shadow-2xl relative text-slate-900 max-h-[92vh] flex flex-col overflow-hidden">
+              {/* Compact Header */}
+              <div className="pb-2 border-b border-slate-100 shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-base font-black text-slate-900 truncate min-w-0">
+                    {s.name}
+                  </h2>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`text-xs sm:text-sm font-black whitespace-nowrap ${isRental ? 'text-purple-700' : 'text-orange-600'}`}>
+                      {currencySymbol}{priceVal.toLocaleString()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDetailService(null)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                  <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border ${isRental ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-orange-50 text-orange-700 border-orange-200'}`}>
+                    {isRental ? 'Rental Product' : 'Service'}
+                  </span>
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                    {s.category}{s.subcategory ? ` • ${s.subcategory}` : ''}
+                  </span>
+                  {s.sku && (
+                    <span className="text-[9px] font-mono font-bold text-slate-500">#{s.sku}</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="overflow-y-auto flex-1 py-2.5 space-y-2 text-[11px] sm:text-xs">
+                {imgs.length > 0 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                    {imgs.map((img, i) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={i} src={img} alt="" className="w-16 h-16 rounded-lg object-cover border border-slate-200 shrink-0" />
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[9px] font-black uppercase text-slate-400">
+                      {isRental ? 'Rate & Deposit' : 'Pricing & Tax'}
+                    </div>
+                    <div className="font-bold text-slate-900 mt-0.5">
+                      {currencySymbol}{priceVal.toLocaleString()} {isRental ? formatRentalUnitLabel(s) : ''}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      {isRental
+                        ? `+ ${currencySymbol}${(s.securityDeposit || 0).toLocaleString()} refundable deposit`
+                        : s.taxRatePercent > 0 ? `+${s.taxRatePercent}% tax` : 'Tax inclusive / zero'}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[9px] font-black uppercase text-slate-400">
+                      {isRental ? 'Availability' : 'Delivery & Status'}
+                    </div>
+                    <div className="font-bold text-slate-900 mt-0.5">
+                      {isRental
+                        ? `${remainingStock} of ${totalStock} available`
+                        : s.requiresAppointmentSlot ? `${s.durationMinutes}m Slot` : 'On-Demand'}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      {s.featuredOnMarketplace ? 'Live on Marketplace' : 'Private / Hidden'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[9px] font-black uppercase text-slate-400 mb-0.5">Description</div>
+                  <p className="text-slate-700 leading-snug">{s.description || 'No description provided.'}</p>
+                </div>
+
+                {s.termsAndCare && (
+                  <div className="p-2 rounded-xl bg-amber-50/70 border border-amber-200">
+                    <div className="text-[9px] font-black uppercase text-amber-700 mb-0.5">Care &amp; Pickup Terms</div>
+                    <p className="text-slate-700 leading-snug">{s.termsAndCare}</p>
+                  </div>
+                )}
+
+                {s.serviceDeliverables && s.serviceDeliverables.length > 0 && (
+                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[9px] font-black uppercase text-slate-400 mb-1">Includes</div>
+                    <ul className="space-y-0.5">
+                      {s.serviceDeliverables.map((d, i) => (
+                        <li key={i} className="flex items-center gap-1.5 text-slate-700">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              {/* Compact Footer Buttons */}
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5 shrink-0">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const item = s;
+                      setSelectedDetailService(null);
+                      if (isRental) handleOpenEditRentalModal(item);
+                      else handleOpenEditModal(item);
+                    }}
+                    className="py-1 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const id = s.id;
+                      setSelectedDetailService(null);
+                      handleDeleteService(id);
+                    }}
+                    className="py-1 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  {isRental && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const item = s;
+                        setSelectedDetailService(null);
+                        handleOpenBookRentalModal(item);
+                      }}
+                      className="py-1 px-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <CalendarRange className="w-3 h-3" />
+                      <span>Book Dates</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDetailService(null)}
+                    className="py-1 px-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
