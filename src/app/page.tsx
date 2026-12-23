@@ -20,6 +20,7 @@ import {
   Building,
   Layers,
   ChevronRight,
+  ChevronDown,
   ArrowRight,
   Filter,
   Truck,
@@ -87,7 +88,12 @@ export default function Dashboard() {
     | null
   >(null);
   const [drillDownSearch, setDrillDownSearch] = useState('');
+  const [expandedDrillDownRowId, setExpandedDrillDownRowId] = useState<string | null>(null);
   const [expenseFilter, setExpenseFilter] = useState<'ALL' | 'OFFICE' | 'TECH'>('ALL');
+
+  useEffect(() => {
+    setExpandedDrillDownRowId(null);
+  }, [activeDrillDown]);
 
   const isOfficeExpense = (cat?: string, title?: string) => {
     const c = (cat || '').toUpperCase();
@@ -1892,12 +1898,185 @@ export default function Dashboard() {
       )}
 
       {/* =========================================================================
-          INTERACTIVE DRILL-DOWN MODALS (Requirement 4)
+          INTERACTIVE DRILL-DOWN MODALS (Single-row list + tap-to-expand details)
          ========================================================================= */}
       {activeDrillDown && (() => {
         const query = drillDownSearch.toLowerCase().trim();
         const now = new Date();
         const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const closeModal = () => {
+          setActiveDrillDown(null);
+          setExpandedDrillDownRowId(null);
+        };
+        const toggleRow = (rowId: string) =>
+          setExpandedDrillDownRowId(prev => (prev === rowId ? null : rowId));
+
+        type DrillDetailField = {
+          label: string;
+          value: React.ReactNode;
+          fullWidth?: boolean;
+        };
+
+        const renderRowItem = (opts: {
+          id: string;
+          title: string;
+          subtitle: React.ReactNode;
+          amount: string;
+          amountClassName?: string;
+          details: DrillDetailField[];
+          extraAction?: React.ReactNode;
+        }) => {
+          const isOpen = expandedDrillDownRowId === opts.id;
+          return (
+            <div key={opts.id} className="bg-white">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => toggleRow(opts.id)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleRow(opts.id);
+                  }
+                }}
+                className="flex items-center justify-between gap-2.5 px-3 py-2.5 hover:bg-slate-50 active:bg-slate-100 cursor-pointer transition select-none"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-xs sm:text-sm text-slate-900 truncate">{opts.title}</p>
+                  <div className="text-[10px] sm:text-[11px] text-slate-500 truncate mt-0.5 flex items-center gap-1.5">
+                    {opts.subtitle}
+                  </div>
+                </div>
+                <div className="shrink-0 flex items-center gap-1.5 text-right">
+                  <span className={`font-mono font-black text-xs sm:text-sm ${opts.amountClassName || 'text-slate-900'}`}>
+                    {opts.amount}
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${isOpen ? 'rotate-180 text-slate-700' : ''}`}
+                  />
+                </div>
+              </div>
+
+              {isOpen && (
+                <div className="px-3 pb-3 pt-2.5 bg-slate-50/90 border-t border-slate-100 space-y-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2 text-[11px]">
+                    {opts.details.map((d, idx) => (
+                      <div key={idx} className={d.fullWidth ? 'col-span-2 sm:col-span-3' : 'min-w-0'}>
+                        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                          {d.label}
+                        </span>
+                        <div className="font-semibold text-slate-800 mt-0.5 break-words">{d.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {opts.extraAction && <div className="pt-1 border-t border-slate-200/70">{opts.extraAction}</div>}
+                </div>
+              )}
+            </div>
+          );
+        };
+
+        const renderShell = (opts: {
+          icon: React.ReactNode;
+          iconBgClass: string;
+          title: string;
+          badgeText: string;
+          badgeClass: string;
+          searchPlaceholder?: string;
+          focusRingClass?: string;
+          onExportCsv?: () => void;
+          csvLabel?: string;
+          topControls?: React.ReactNode;
+          body: React.ReactNode;
+          footerSummary: React.ReactNode;
+          footerExtraButton?: React.ReactNode;
+        }) => (
+          <div
+            onClick={closeModal}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-1.5 sm:p-4 animate-fadeIn"
+          >
+            <div
+              onClick={e => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col h-[94vh] max-h-[94vh] overflow-hidden"
+            >
+              {/* Compact Dark Header */}
+              <div className="px-3 py-2.5 sm:px-4 sm:py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${opts.iconBgClass}`}>
+                    {opts.icon}
+                  </div>
+                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                    <h3 className="font-extrabold text-xs sm:text-base truncate">{opts.title}</h3>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${opts.badgeClass}`}>
+                      {opts.badgeText}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  aria-label="Close modal"
+                  className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition shrink-0"
+                >
+                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              </div>
+
+              {/* Search & Controls Bar */}
+              {(opts.searchPlaceholder || opts.topControls) && (
+                <div className="p-2.5 sm:p-3 bg-slate-50 border-b border-slate-200 flex flex-col gap-2 shrink-0">
+                  {opts.topControls}
+                  {opts.searchPlaceholder && (
+                    <div className="flex items-center gap-2 w-full">
+                      <div className="relative flex-1 min-w-0">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          placeholder={opts.searchPlaceholder}
+                          value={drillDownSearch}
+                          onChange={e => setDrillDownSearch(e.target.value)}
+                          className={`w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 ${opts.focusRingClass || 'focus:ring-blue-500'}`}
+                        />
+                      </div>
+                      {opts.onExportCsv && (
+                        <button
+                          type="button"
+                          onClick={opts.onExportCsv}
+                          className="flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-xs shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5 text-slate-500" />
+                          <span>{opts.csvLabel || 'CSV'}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Scrollable Single-Row Entries */}
+              <div className="overflow-y-auto flex-1 bg-white">
+                {opts.body}
+              </div>
+
+              {/* Responsive Non-Clipping Dark Footer */}
+              <div className="px-3 py-2.5 bg-slate-900 text-white shrink-0 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                  {opts.footerSummary}
+                </div>
+                <div className="w-full sm:w-auto flex items-center gap-2 shrink-0">
+                  {opts.footerExtraButton}
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="flex-1 sm:flex-initial px-4 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-bold text-xs text-center transition"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
 
         // 1. CONTRACT_VALUE
         if (activeDrillDown === 'CONTRACT_VALUE') {
@@ -1908,8 +2087,8 @@ export default function Dashboard() {
               return {
                 id: p.id,
                 title: p.title,
-                client: p.clientName || 'Enterprise Client',
-                domain: p.category || (p.domain || 'Software / Web'),
+                client: p.clientName || 'Client',
+                domain: p.category || (p.domain || 'General Service'),
                 base,
                 gst,
                 total: p.totalValue || 0,
@@ -1922,7 +2101,7 @@ export default function Dashboard() {
               const gst = total - base;
               return {
                 id: c.id,
-                title: `${c.businessName} (Annualized 12-Mo Retainer)`,
+                title: `${c.businessName} (Annual Retainer)`,
                 client: c.contactName || c.businessName,
                 domain: 'RECURRING RETAINER',
                 base,
@@ -1939,105 +2118,65 @@ export default function Dashboard() {
           const totalGst = items.reduce((s, i) => s + i.gst, 0);
           const totalVal = items.reduce((s, i) => s + i.total, 0);
 
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-              <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center">
-                      <Layers className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm sm:text-base">Total Contract Value Breakdown</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-blue-900/60 text-blue-300 text-[10px] font-bold border border-blue-700/50">
-                          {items.length} Contracts
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">Itemized active projects and active annualized client retainers</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-                  <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search project, client, or domain..."
-                      value={drillDownSearch}
-                      onChange={e => setDrillDownSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <button
-                    onClick={() => exportDrillDownCSV(
-                      'Total_Contract_Value_Breakdown',
-                      ['Project / Contract', 'Client', 'Domain / Scope', 'Base Value (INR)', 'GST 18% (INR)', 'Total Contract Value (INR)', 'Status'],
-                      items.map(i => [i.title, i.client, i.domain, i.base, i.gst, i.total, i.status])
-                    )}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-500" />
-                    Export CSV
-                  </button>
-                </div>
-
-                <div className="overflow-y-auto flex-1 p-4">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
-                        <th className="pb-2">Project / Contract</th>
-                        <th className="pb-2">Client</th>
-                        <th className="pb-2">Domain</th>
-                        <th className="pb-2 text-right">Taxable Base</th>
-                        <th className="pb-2 text-right">GST (18%)</th>
-                        <th className="pb-2 text-right">Total Contract</th>
-                        <th className="pb-2 text-center">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {items.map(item => (
-                        <tr key={item.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 font-bold text-slate-900">{item.title}</td>
-                          <td className="py-2.5 text-slate-600">{item.client}</td>
-                          <td className="py-2.5">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">
-                              {item.domain}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-right font-mono text-slate-600">{formatINR(item.base)}</td>
-                          <td className="py-2.5 text-right font-mono text-amber-600">{formatINR(item.gst)}</td>
-                          <td className="py-2.5 text-right font-mono font-bold text-slate-900">{formatINR(item.total)}</td>
-                          <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
-                              }`}>
-                              {item.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="p-3 bg-slate-900 text-white flex items-center justify-between shrink-0 text-xs">
-                  <div className="flex items-center gap-6">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Total Aggregated:</span>
-                    <span className="text-slate-300">Base: <strong className="font-mono text-white">{formatINR(totalBase)}</strong></span>
-                    <span className="text-amber-400">GST 18%: <strong className="font-mono text-white">{formatINR(totalGst)}</strong></span>
-                    <span className="text-emerald-400">Total Contract Value: <strong className="font-mono text-emerald-300 text-sm font-black">{formatINR(totalVal)}</strong></span>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs">
-                    Close
-                  </button>
-                </div>
+          return renderShell({
+            icon: <Layers className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-blue-500/20 text-blue-400',
+            title: 'Order & Contract Value',
+            badgeText: `${items.length} Orders`,
+            badgeClass: 'bg-blue-900/60 text-blue-300 border-blue-700/50',
+            searchPlaceholder: 'Search order, client, category...',
+            focusRingClass: 'focus:ring-blue-500',
+            onExportCsv: () => exportDrillDownCSV(
+              'Total_Contract_Value_Breakdown',
+              ['Order / Contract', 'Client', 'Category / Scope', 'Base Value (INR)', 'GST 18% (INR)', 'Total Value (INR)', 'Status'],
+              items.map(i => [i.title, i.client, i.domain, i.base, i.gst, i.total, i.status])
+            ),
+            body: items.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-slate-400">
+                No matching active orders or contracts found.
               </div>
-            </div>
-          );
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {items.map(item =>
+                  renderRowItem({
+                    id: `contract-${item.id}`,
+                    title: item.title,
+                    subtitle: (
+                      <>
+                        <span className="truncate">{item.client}</span>
+                        <span>•</span>
+                        <span className="font-semibold text-blue-700">{item.status}</span>
+                      </>
+                    ),
+                    amount: formatINR(item.total),
+                    details: [
+                      { label: 'Order / Contract', value: item.title, fullWidth: true },
+                      { label: 'Client', value: item.client },
+                      { label: 'Category', value: item.domain },
+                      {
+                        label: 'Status',
+                        value: (
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                            {item.status}
+                          </span>
+                        )
+                      },
+                      { label: 'Taxable Base', value: <span className="font-mono">{formatINR(item.base)}</span> },
+                      { label: 'GST (18%)', value: <span className="font-mono text-amber-600">{formatINR(item.gst)}</span> },
+                      { label: 'Total Value', value: <span className="font-mono font-black text-slate-900">{formatINR(item.total)}</span> }
+                    ]
+                  })
+                )}
+              </div>
+            ),
+            footerSummary: (
+              <>
+                <span className="text-slate-300">Base: <strong className="font-mono text-white">{formatINR(totalBase)}</strong></span>
+                <span className="text-amber-400">GST: <strong className="font-mono text-white">{formatINR(totalGst)}</strong></span>
+                <span className="text-emerald-400">Total: <strong className="font-mono text-emerald-300 font-black">{formatINR(totalVal)}</strong></span>
+              </>
+            )
+          });
         }
 
         // 2. THIS_MONTH_SALES
@@ -2051,7 +2190,7 @@ export default function Dashboard() {
                 id: i.id,
                 invNum: i.invoiceNumber,
                 date: i.issueDate || i.createdAt?.split('T')[0] || '',
-                projectName: i.projectTitle || 'Milestone Delivery',
+                projectName: i.projectTitle || 'Service Delivery',
                 clientName: i.clientName || 'Client',
                 base,
                 gst,
@@ -2066,104 +2205,68 @@ export default function Dashboard() {
           const totalGst = items.reduce((s, i) => s + i.gst, 0);
           const totalVal = items.reduce((s, i) => s + i.total, 0);
 
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-              <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                      <TrendingUp className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm sm:text-base">This Month Sales & Invoices</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 text-[10px] font-bold border border-emerald-700/50">
-                          {items.length} Invoices
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">Invoices issued and closed during active billing cycle ({currentYearMonth})</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-                  <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search invoice #, client, project..."
-                      value={drillDownSearch}
-                      onChange={e => setDrillDownSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-                  <button
-                    onClick={() => exportDrillDownCSV(
-                      'This_Month_Sales_Invoices',
-                      ['Invoice #', 'Issue Date', 'Project Name', 'Client Name', 'Taxable Base (INR)', 'GST (INR)', 'Total Amount (INR)', 'Status'],
-                      items.map(i => [i.invNum, i.date, i.projectName, i.clientName, i.base, i.gst, i.total, i.status])
-                    )}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-500" />
-                    Export CSV
-                  </button>
-                </div>
-
-                <div className="overflow-y-auto flex-1 p-4">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
-                        <th className="pb-2">Invoice #</th>
-                        <th className="pb-2">Date</th>
-                        <th className="pb-2">Client / Project</th>
-                        <th className="pb-2 text-right">Taxable Base</th>
-                        <th className="pb-2 text-right">GST (18%)</th>
-                        <th className="pb-2 text-right">Total Amount</th>
-                        <th className="pb-2 text-center">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {items.map(item => (
-                        <tr key={item.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 font-bold font-mono text-emerald-700">{item.invNum}</td>
-                          <td className="py-2.5 text-slate-500 font-mono text-[11px]">{item.date}</td>
-                          <td className="py-2.5">
-                            <p className="font-bold text-slate-900">{item.projectName}</p>
-                            <p className="text-[11px] text-slate-500">{item.clientName}</p>
-                          </td>
-                          <td className="py-2.5 text-right font-mono text-slate-600">{formatINR(item.base)}</td>
-                          <td className="py-2.5 text-right font-mono text-amber-600">{formatINR(item.gst)}</td>
-                          <td className="py-2.5 text-right font-mono font-bold text-slate-900">{formatINR(item.total)}</td>
-                          <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                              }`}>
-                              {item.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="p-3 bg-slate-900 text-white flex items-center justify-between shrink-0 text-xs">
-                  <div className="flex items-center gap-6">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Sales Total:</span>
-                    <span className="text-slate-300">Base: <strong className="font-mono text-white">{formatINR(totalBase)}</strong></span>
-                    <span className="text-amber-400">GST: <strong className="font-mono text-white">{formatINR(totalGst)}</strong></span>
-                    <span className="text-emerald-400">Total Billed: <strong className="font-mono text-emerald-300 text-sm font-black">{formatINR(totalVal)}</strong></span>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs">
-                    Close
-                  </button>
-                </div>
+          return renderShell({
+            icon: <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-emerald-500/20 text-emerald-400',
+            title: 'Month Sales & Invoices',
+            badgeText: `${items.length} Invoices`,
+            badgeClass: 'bg-emerald-900/60 text-emerald-300 border-emerald-700/50',
+            searchPlaceholder: 'Search invoice #, client, service...',
+            focusRingClass: 'focus:ring-emerald-500',
+            onExportCsv: () => exportDrillDownCSV(
+              'This_Month_Sales_Invoices',
+              ['Invoice #', 'Issue Date', 'Service / Project', 'Client Name', 'Taxable Base (INR)', 'GST (INR)', 'Total Amount (INR)', 'Status'],
+              items.map(i => [i.invNum, i.date, i.projectName, i.clientName, i.base, i.gst, i.total, i.status])
+            ),
+            body: items.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-slate-400">
+                No sales invoices recorded for {currentYearMonth}.
               </div>
-            </div>
-          );
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {items.map(item =>
+                  renderRowItem({
+                    id: `sale-${item.id}`,
+                    title: `${item.clientName} — ${item.projectName}`,
+                    subtitle: (
+                      <>
+                        <span className="font-mono font-bold text-emerald-700">{item.invNum}</span>
+                        <span>•</span>
+                        <span>{item.date || 'N/A'}</span>
+                        <span>•</span>
+                        <span className={item.status === 'PAID' ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold'}>{item.status}</span>
+                      </>
+                    ),
+                    amount: formatINR(item.total),
+                    details: [
+                      { label: 'Client Name', value: item.clientName },
+                      { label: 'Invoice #', value: <span className="font-mono text-emerald-700">{item.invNum}</span> },
+                      { label: 'Issue Date', value: <span className="font-mono">{item.date || 'N/A'}</span> },
+                      { label: 'Service / Project', value: item.projectName, fullWidth: true },
+                      { label: 'Taxable Base', value: <span className="font-mono">{formatINR(item.base)}</span> },
+                      { label: 'GST (18%)', value: <span className="font-mono text-amber-600">{formatINR(item.gst)}</span> },
+                      { label: 'Total Amount', value: <span className="font-mono font-black text-slate-900">{formatINR(item.total)}</span> },
+                      {
+                        label: 'Status',
+                        value: (
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                            {item.status}
+                          </span>
+                        )
+                      }
+                    ]
+                  })
+                )}
+              </div>
+            ),
+            footerSummary: (
+              <>
+                <span className="text-slate-300">Base: <strong className="font-mono text-white">{formatINR(totalBase)}</strong></span>
+                <span className="text-amber-400">GST: <strong className="font-mono text-white">{formatINR(totalGst)}</strong></span>
+                <span className="text-emerald-400">Total Billed: <strong className="font-mono text-emerald-300 font-black">{formatINR(totalVal)}</strong></span>
+              </>
+            )
+          });
         }
 
         // 3. GST_PAYABLE
@@ -2197,7 +2300,7 @@ export default function Dashboard() {
                 id: i.id,
                 invNum: i.invoiceNumber,
                 clientName: i.clientName || 'Client',
-                projectName: i.projectTitle || 'Milestone Delivery',
+                projectName: i.projectTitle || 'Service Delivery',
                 base,
                 cgst,
                 sgst,
@@ -2213,104 +2316,68 @@ export default function Dashboard() {
           const totalSgst = items.reduce((s, i) => s + i.sgst, 0);
           const totalGst = items.reduce((s, i) => s + i.totalGst, 0);
 
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-              <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
-                      <Landmark className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm sm:text-base">GST Payable Statutory Tax Ledger</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-indigo-900/60 text-indigo-300 text-[10px] font-bold border border-indigo-700/50">
-                          GSTR-1 Monthly Ledger
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">Statutory 18% GST (CGST 9% + SGST 9%) output liability to remit</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-                  <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search invoice, client or project..."
-                      value={drillDownSearch}
-                      onChange={e => setDrillDownSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                  <button
-                    onClick={() => exportDrillDownCSV(
-                      'GST_Payable_Statutory_Ledger',
-                      ['Invoice #', 'Client Name', 'Project', 'Taxable Base (INR)', 'CGST 9% (INR)', 'SGST 9% (INR)', 'Total GST (INR)', 'Status'],
-                      items.map(i => [i.invNum, i.clientName, i.projectName, i.base, i.cgst, i.sgst, i.totalGst, i.status])
-                    )}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-500" />
-                    Export CSV
-                  </button>
-                </div>
-
-                <div className="overflow-y-auto flex-1 p-4">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
-                        <th className="pb-2">Invoice #</th>
-                        <th className="pb-2">Client Name</th>
-                        <th className="pb-2">Project</th>
-                        <th className="pb-2 text-right">Taxable Base</th>
-                        <th className="pb-2 text-right">CGST (9%)</th>
-                        <th className="pb-2 text-right">SGST (9%)</th>
-                        <th className="pb-2 text-right">Total GST (18%)</th>
-                        <th className="pb-2 text-center">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {items.map(item => (
-                        <tr key={item.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 font-bold font-mono text-indigo-700">{item.invNum}</td>
-                          <td className="py-2.5 font-bold text-slate-900">{item.clientName}</td>
-                          <td className="py-2.5 text-slate-600">{item.projectName}</td>
-                          <td className="py-2.5 text-right font-mono text-slate-600">{formatINR(item.base)}</td>
-                          <td className="py-2.5 text-right font-mono text-indigo-600">{formatINR(item.cgst)}</td>
-                          <td className="py-2.5 text-right font-mono text-indigo-600">{formatINR(item.sgst)}</td>
-                          <td className="py-2.5 text-right font-mono font-black text-indigo-900">{formatINR(item.totalGst)}</td>
-                          <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                              }`}>
-                              {item.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="p-3 bg-slate-900 text-white flex items-center justify-between shrink-0 text-xs">
-                  <div className="flex items-center gap-6">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Statutory Totals:</span>
-                    <span className="text-slate-300">Taxable Base: <strong className="font-mono text-white">{formatINR(totalBase)}</strong></span>
-                    <span className="text-indigo-300">CGST (9%): <strong className="font-mono text-white">{formatINR(totalCgst)}</strong></span>
-                    <span className="text-indigo-300">SGST (9%): <strong className="font-mono text-white">{formatINR(totalSgst)}</strong></span>
-                    <span className="text-indigo-400">Total GST Due: <strong className="font-mono text-indigo-300 text-sm font-black">{formatINR(totalGst)}</strong></span>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs">
-                    Close
-                  </button>
-                </div>
+          return renderShell({
+            icon: <Landmark className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-indigo-500/20 text-indigo-400',
+            title: 'GST Tax Ledger',
+            badgeText: `${items.length} Entries`,
+            badgeClass: 'bg-indigo-900/60 text-indigo-300 border-indigo-700/50',
+            searchPlaceholder: 'Search invoice, client, service...',
+            focusRingClass: 'focus:ring-indigo-500',
+            onExportCsv: () => exportDrillDownCSV(
+              'GST_Payable_Statutory_Ledger',
+              ['Invoice #', 'Client Name', 'Service / Project', 'Taxable Base (INR)', 'CGST 9% (INR)', 'SGST 9% (INR)', 'Total GST (INR)', 'Status'],
+              items.map(i => [i.invNum, i.clientName, i.projectName, i.base, i.cgst, i.sgst, i.totalGst, i.status])
+            ),
+            body: items.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-slate-400">
+                No GST entries found for {currentYearMonth}.
               </div>
-            </div>
-          );
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {items.map(item =>
+                  renderRowItem({
+                    id: `gst-${item.id}`,
+                    title: item.clientName,
+                    subtitle: (
+                      <>
+                        <span className="font-mono font-bold text-indigo-700">{item.invNum}</span>
+                        <span>•</span>
+                        <span className="truncate">{item.projectName}</span>
+                      </>
+                    ),
+                    amount: formatINR(item.totalGst),
+                    amountClassName: 'text-indigo-900',
+                    details: [
+                      { label: 'Client Name', value: item.clientName },
+                      { label: 'Invoice #', value: <span className="font-mono text-indigo-700">{item.invNum}</span> },
+                      {
+                        label: 'Status',
+                        value: (
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${item.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                            {item.status}
+                          </span>
+                        )
+                      },
+                      { label: 'Service / Project', value: item.projectName, fullWidth: true },
+                      { label: 'Taxable Base', value: <span className="font-mono">{formatINR(item.base)}</span> },
+                      { label: 'CGST (9%)', value: <span className="font-mono text-indigo-600">{formatINR(item.cgst)}</span> },
+                      { label: 'SGST (9%)', value: <span className="font-mono text-indigo-600">{formatINR(item.sgst)}</span> },
+                      { label: 'Total GST (18%)', value: <span className="font-mono font-black text-indigo-900">{formatINR(item.totalGst)}</span> }
+                    ]
+                  })
+                )}
+              </div>
+            ),
+            footerSummary: (
+              <>
+                <span className="text-slate-300">Base: <strong className="font-mono text-white">{formatINR(totalBase)}</strong></span>
+                <span className="text-indigo-300">CGST: <strong className="font-mono text-white">{formatINR(totalCgst)}</strong></span>
+                <span className="text-indigo-300">SGST: <strong className="font-mono text-white">{formatINR(totalSgst)}</strong></span>
+                <span className="text-indigo-400">GST Due: <strong className="font-mono text-indigo-300 font-black">{formatINR(totalGst)}</strong></span>
+              </>
+            )
+          });
         }
 
         // 4. TOTAL_EXPENSES
@@ -2322,7 +2389,7 @@ export default function Dashboard() {
               id: e.id,
               date: e.date || e.createdAt?.split('T')[0] || '',
               title: expTitle,
-              category: e.category,
+              category: e.category || 'GENERAL',
               bucket: isOffice ? ('OFFICE' as const) : ('TECH' as const),
               paymentMode: e.paymentMode || (e as any).paymentMethod || 'Bank Transfer',
               amount: e.amount || 0
@@ -2338,132 +2405,102 @@ export default function Dashboard() {
           );
 
           const totalOffice = rawItems.filter(e => e.bucket === 'OFFICE').reduce((s, e) => s + e.amount, 0);
-          const totalTech = rawItems.filter(e => e.bucket === 'TECH').reduce((s, e) => s + e.amount, 0);
-          const displayedTotal = items.reduce((s, e) => s + e.amount, 0);
+          const totalDirect = rawItems.filter(e => e.bucket === 'TECH').reduce((s, e) => s + e.amount, 0);
 
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-              <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                      <Receipt className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm sm:text-base">Expenses Itemized Ledger</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-300 text-[10px] font-bold border border-amber-700/50">
-                          {items.length} Entries
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">Strict Two-Bucket Classification: Office vs. Tech Purchases (Zero Gap)</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setExpenseFilter('ALL')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${expenseFilter === 'ALL' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                        }`}
-                    >
-                      All ({rawItems.length})
-                    </button>
-                    <button
-                      onClick={() => setExpenseFilter('OFFICE')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${expenseFilter === 'OFFICE' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-amber-800 hover:bg-amber-50'
-                        }`}
-                    >
-                      🏢 Office ({rawItems.filter(e => e.bucket === 'OFFICE').length})
-                    </button>
-                    <button
-                      onClick={() => setExpenseFilter('TECH')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${expenseFilter === 'TECH' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-indigo-800 hover:bg-indigo-50'
-                        }`}
-                    >
-                      💻 Tech & Cloud ({rawItems.filter(e => e.bucket === 'TECH').length})
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <div className="relative flex-1 sm:w-64">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        placeholder="Search expense, vendor, mode..."
-                        value={drillDownSearch}
-                        onChange={e => setDrillDownSearch(e.target.value)}
-                        className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
-                      />
-                    </div>
-                    <button
-                      onClick={() => exportDrillDownCSV(
-                        'Expenses_Itemized_Ledger',
-                        ['Date', 'Title / Vendor', 'Category', 'Classification Bucket', 'Payment Mode', 'Amount (INR)'],
-                        items.map(i => [i.date, i.title, i.category, i.bucket, i.paymentMode, i.amount])
-                      )}
-                      className="flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-xs shrink-0"
-                    >
-                      <Download className="w-3.5 h-3.5 text-slate-500" />
-                      CSV
-                    </button>
-                  </div>
-                </div>
-
-                <div className="overflow-y-auto flex-1 p-4">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
-                        <th className="pb-2">Date</th>
-                        <th className="pb-2">Title / Description</th>
-                        <th className="pb-2">Category</th>
-                        <th className="pb-2">Classification</th>
-                        <th className="pb-2">Payment Mode</th>
-                        <th className="pb-2 text-right">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {items.map(item => (
-                        <tr key={item.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 text-slate-500 font-mono text-[11px]">{item.date}</td>
-                          <td className="py-2.5 font-bold text-slate-900">{item.title}</td>
-                          <td className="py-2.5 text-slate-600">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">
-                              {item.category}
-                            </span>
-                          </td>
-                          <td className="py-2.5">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.bucket === 'OFFICE' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'
-                              }`}>
-                              {item.bucket === 'OFFICE' ? '🏢 Office' : '💻 Tech & Cloud'}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-slate-500 text-[11px]">{item.paymentMode}</td>
-                          <td className="py-2.5 text-right font-mono font-bold text-slate-900">{formatINR(item.amount)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="p-3 bg-slate-900 text-white flex items-center justify-between shrink-0 text-xs">
-                  <div className="flex items-center gap-6">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Two-Bucket Totals:</span>
-                    <span className="text-amber-400">Office: <strong className="font-mono text-white">{formatINR(totalOffice)}</strong></span>
-                    <span className="text-indigo-400">Tech/Cloud: <strong className="font-mono text-white">{formatINR(totalTech)}</strong></span>
-                    <span className="text-emerald-400">Total Expenses: <strong className="font-mono text-emerald-300 text-sm font-black">{formatINR(totalOffice + totalTech)}</strong></span>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs">
-                    Close
-                  </button>
-                </div>
+          return renderShell({
+            icon: <Receipt className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-amber-500/20 text-amber-400',
+            title: 'Expenses Ledger',
+            badgeText: `${items.length} Entries`,
+            badgeClass: 'bg-amber-900/60 text-amber-300 border-amber-700/50',
+            searchPlaceholder: 'Search expense, vendor, mode...',
+            focusRingClass: 'focus:ring-amber-500',
+            onExportCsv: () => exportDrillDownCSV(
+              'Expenses_Itemized_Ledger',
+              ['Date', 'Title / Vendor', 'Category', 'Bucket', 'Payment Mode', 'Amount (INR)'],
+              items.map(i => [i.date, i.title, i.category, i.bucket === 'OFFICE' ? 'Office' : 'Direct & Ops', i.paymentMode, i.amount])
+            ),
+            topControls: (
+              <div className="grid grid-cols-3 gap-1.5 w-full">
+                <button
+                  type="button"
+                  onClick={() => setExpenseFilter('ALL')}
+                  className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all text-center truncate ${expenseFilter === 'ALL'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                >
+                  All ({rawItems.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExpenseFilter('OFFICE')}
+                  className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all text-center truncate ${expenseFilter === 'OFFICE'
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-amber-800 hover:bg-amber-50'
+                    }`}
+                >
+                  🏢 Office ({rawItems.filter(e => e.bucket === 'OFFICE').length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExpenseFilter('TECH')}
+                  className={`px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all text-center truncate ${expenseFilter === 'TECH'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-indigo-800 hover:bg-indigo-50'
+                    }`}
+                >
+                  ⚡ Direct ({rawItems.filter(e => e.bucket === 'TECH').length})
+                </button>
               </div>
-            </div>
-          );
+            ),
+            body: items.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-slate-400">
+                No matching expense entries found.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {items.map(item =>
+                  renderRowItem({
+                    id: `exp-${item.id}`,
+                    title: item.title,
+                    subtitle: (
+                      <>
+                        <span className="font-mono">{item.date || 'N/A'}</span>
+                        <span>•</span>
+                        <span className={`font-bold ${item.bucket === 'OFFICE' ? 'text-amber-700' : 'text-indigo-700'}`}>
+                          {item.bucket === 'OFFICE' ? 'Office' : 'Direct & Ops'}
+                        </span>
+                      </>
+                    ),
+                    amount: formatINR(item.amount),
+                    details: [
+                      { label: 'Description / Vendor', value: item.title, fullWidth: true },
+                      { label: 'Date', value: <span className="font-mono">{item.date || 'N/A'}</span> },
+                      { label: 'Category', value: item.category },
+                      {
+                        label: 'Classification',
+                        value: (
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.bucket === 'OFFICE' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}`}>
+                            {item.bucket === 'OFFICE' ? '🏢 Office' : '⚡ Direct & Ops'}
+                          </span>
+                        )
+                      },
+                      { label: 'Payment Mode', value: item.paymentMode },
+                      { label: 'Amount', value: <span className="font-mono font-black text-slate-900">{formatINR(item.amount)}</span> }
+                    ]
+                  })
+                )}
+              </div>
+            ),
+            footerSummary: (
+              <>
+                <span className="text-amber-400">Office: <strong className="font-mono text-white">{formatINR(totalOffice)}</strong></span>
+                <span className="text-indigo-400">Direct: <strong className="font-mono text-white">{formatINR(totalDirect)}</strong></span>
+                <span className="text-emerald-400">Total: <strong className="font-mono text-emerald-300 font-black">{formatINR(totalOffice + totalDirect)}</strong></span>
+              </>
+            )
+          });
         }
 
         // 5. RECEIVABLES
@@ -2475,7 +2512,7 @@ export default function Dashboard() {
               invNum: i.invoiceNumber,
               clientName: i.clientName || 'Client',
               clientPhone: i.clientPhone || '',
-              projectName: i.projectTitle || 'Milestone Delivery',
+              projectName: i.projectTitle || 'Service Delivery',
               totalAmount: i.totalAmount || 0,
               paidAmount: i.paidAmount || 0,
               balanceDue: i.balanceDue !== undefined ? i.balanceDue : (i.totalAmount - (i.paidAmount || 0)),
@@ -2490,115 +2527,72 @@ export default function Dashboard() {
           const totalPaid = items.reduce((s, i) => s + i.paidAmount, 0);
           const totalDue = items.reduce((s, i) => s + i.balanceDue, 0);
 
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-              <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
-                      <Clock className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm sm:text-base">Client Invoices & Receivables Ledger</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-purple-900/60 text-purple-300 text-[10px] font-bold border border-purple-700/50">
-                          {items.length} Pending
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">Itemized unpaid client balances, scheduled due dates, and 1-click reminders</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-                  <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search client, invoice #, project..."
-                      value={drillDownSearch}
-                      onChange={e => setDrillDownSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    />
-                  </div>
-                  <button
-                    onClick={() => exportDrillDownCSV(
-                      'Client_Receivables_Ledger',
-                      ['Invoice #', 'Client Name', 'Phone', 'Project', 'Total Invoiced (INR)', 'Paid to Date (INR)', 'Balance Due (INR)', 'Scheduled Due Date', 'Late Fee Status', 'Status'],
-                      items.map(i => [i.invNum, i.clientName, i.clientPhone, i.projectName, i.totalAmount, i.paidAmount, i.balanceDue, i.dueDate, i.lateFee, i.status])
-                    )}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-500" />
-                    Export CSV
-                  </button>
-                </div>
-
-                <div className="overflow-y-auto flex-1 p-4">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
-                        <th className="pb-2">Invoice #</th>
-                        <th className="pb-2">Client / Project</th>
-                        <th className="pb-2 text-right">Invoiced</th>
-                        <th className="pb-2 text-right">Paid</th>
-                        <th className="pb-2 text-right">Balance Due</th>
-                        <th className="pb-2">Due Date</th>
-                        <th className="pb-2 text-center">Late Fee</th>
-                        <th className="pb-2 text-center">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {items.map(item => (
-                        <tr key={item.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 font-bold font-mono text-purple-700">{item.invNum}</td>
-                          <td className="py-2.5">
-                            <p className="font-bold text-slate-900">{item.clientName}</p>
-                            <p className="text-[11px] text-slate-500">{item.projectName}</p>
-                          </td>
-                          <td className="py-2.5 text-right font-mono text-slate-600">{formatINR(item.totalAmount)}</td>
-                          <td className="py-2.5 text-right font-mono text-emerald-600">{formatINR(item.paidAmount)}</td>
-                          <td className="py-2.5 text-right font-mono font-black text-rose-600">{formatINR(item.balanceDue)}</td>
-                          <td className="py-2.5 font-mono text-[11px] text-slate-700">{item.dueDate}</td>
-                          <td className="py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${item.lateFee.includes('Active') ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
-                              }`}>
-                              {item.lateFee}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-center">
-                            <a
-                              href={get2DayReminderWhatsAppUrl(item)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold inline-flex items-center gap-1 shadow-xs"
-                            >
-                              WA Reminder
-                            </a>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="p-3 bg-slate-900 text-white flex items-center justify-between shrink-0 text-xs">
-                  <div className="flex items-center gap-6">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Receivables Summary:</span>
-                    <span className="text-slate-300">Invoiced: <strong className="font-mono text-white">{formatINR(totalInvoiced)}</strong></span>
-                    <span className="text-emerald-400">Paid: <strong className="font-mono text-white">{formatINR(totalPaid)}</strong></span>
-                    <span className="text-purple-400">Total Balance Due: <strong className="font-mono text-purple-300 text-sm font-black">{formatINR(totalDue)}</strong></span>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs">
-                    Close
-                  </button>
-                </div>
+          return renderShell({
+            icon: <Clock className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-purple-500/20 text-purple-400',
+            title: 'Client Receivables',
+            badgeText: `${items.length} Pending`,
+            badgeClass: 'bg-purple-900/60 text-purple-300 border-purple-700/50',
+            searchPlaceholder: 'Search client, invoice #, service...',
+            focusRingClass: 'focus:ring-purple-500',
+            onExportCsv: () => exportDrillDownCSV(
+              'Client_Receivables_Ledger',
+              ['Invoice #', 'Client Name', 'Phone', 'Service / Project', 'Total Invoiced (INR)', 'Paid to Date (INR)', 'Balance Due (INR)', 'Scheduled Due Date', 'Late Fee Status', 'Status'],
+              items.map(i => [i.invNum, i.clientName, i.clientPhone, i.projectName, i.totalAmount, i.paidAmount, i.balanceDue, i.dueDate, i.lateFee, i.status])
+            ),
+            body: items.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-slate-400">
+                All client invoices are settled. No pending balances!
               </div>
-            </div>
-          );
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {items.map(item =>
+                  renderRowItem({
+                    id: `rec-${item.id}`,
+                    title: item.clientName,
+                    subtitle: (
+                      <>
+                        <span className="font-mono font-bold text-purple-700">{item.invNum}</span>
+                        <span>•</span>
+                        <span>Due: {item.dueDate}</span>
+                      </>
+                    ),
+                    amount: formatINR(item.balanceDue),
+                    amountClassName: 'text-rose-600',
+                    details: [
+                      { label: 'Client Name', value: item.clientName },
+                      { label: 'Invoice #', value: <span className="font-mono text-purple-700">{item.invNum}</span> },
+                      { label: 'Due Date', value: <span className="font-mono">{item.dueDate}</span> },
+                      { label: 'Service / Project', value: item.projectName, fullWidth: true },
+                      { label: 'Invoiced', value: <span className="font-mono">{formatINR(item.totalAmount)}</span> },
+                      { label: 'Paid to Date', value: <span className="font-mono text-emerald-700">{formatINR(item.paidAmount)}</span> },
+                      { label: 'Balance Due', value: <span className="font-mono font-black text-rose-600">{formatINR(item.balanceDue)}</span> },
+                      { label: 'Late Fee', value: item.lateFee },
+                      { label: 'Status', value: item.status }
+                    ],
+                    extraAction: (
+                      <a
+                        href={get2DayReminderWhatsAppUrl(item)}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={e => e.stopPropagation()}
+                        className="w-full sm:w-auto px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs"
+                      >
+                        Send WhatsApp Payment Reminder
+                      </a>
+                    )
+                  })
+                )}
+              </div>
+            ),
+            footerSummary: (
+              <>
+                <span className="text-slate-300">Invoiced: <strong className="font-mono text-white">{formatINR(totalInvoiced)}</strong></span>
+                <span className="text-emerald-400">Paid: <strong className="font-mono text-white">{formatINR(totalPaid)}</strong></span>
+                <span className="text-purple-400">Balance Due: <strong className="font-mono text-purple-300 font-black">{formatINR(totalDue)}</strong></span>
+              </>
+            )
+          });
         }
 
         // 6. VENDOR_PAYABLES
@@ -2608,7 +2602,7 @@ export default function Dashboard() {
             name: v.companyName || (v as any).name || v.influencerName || 'Vendor / Partner',
             handle: v.platform || (v as any).handle || '',
             type: v.vendorType || (v as any).type || 'VENDOR',
-            category: v.serviceCategory || (v as any).category || 'INFRASTRUCTURE',
+            category: v.serviceCategory || (v as any).category || 'OPERATIONS',
             committed: v.totalPayable || (v as any).totalCommitted || 0,
             disbursed: v.advancePaid || (v as any).disbursedAmount || 0,
             balanceDue: v.balanceDue || 0,
@@ -2621,262 +2615,174 @@ export default function Dashboard() {
           const totalDisbursed = items.reduce((s, i) => s + i.disbursed, 0);
           const totalBalanceDue = items.reduce((s, i) => s + i.balanceDue, 0);
 
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-              <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
-                      <Truck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm sm:text-base">Vendor & Influencer Payables Breakdown</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-rose-900/60 text-rose-300 text-[10px] font-bold border border-rose-700/50">
-                          {items.length} Partners
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">Infrastructure vendors, domain registrars, hardware, and marketing influencers</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-                  <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search vendor, influencer, category..."
-                      value={drillDownSearch}
-                      onChange={e => setDrillDownSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
-                    />
-                  </div>
-                  <button
-                    onClick={() => exportDrillDownCSV(
-                      'Vendor_Influencer_Payables',
-                      ['Partner / Vendor', 'Type', 'Category', 'Total Committed (INR)', 'Disbursed (INR)', 'Balance Due (INR)', 'Due Date'],
-                      items.map(i => [i.name, i.type, i.category, i.committed, i.disbursed, i.balanceDue, i.dueDate])
-                    )}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-500" />
-                    Export CSV
-                  </button>
-                </div>
-
-                <div className="overflow-y-auto flex-1 p-4">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
-                        <th className="pb-2">Partner / Handle</th>
-                        <th className="pb-2">Type</th>
-                        <th className="pb-2">Category</th>
-                        <th className="pb-2 text-right">Committed</th>
-                        <th className="pb-2 text-right">Disbursed</th>
-                        <th className="pb-2 text-right">Balance Due</th>
-                        <th className="pb-2">Due Date</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {items.map(item => (
-                        <tr key={item.id} className="hover:bg-slate-50">
-                          <td className="py-2.5">
-                            <p className="font-bold text-slate-900">{item.name}</p>
-                            {item.handle && <p className="text-[11px] text-slate-500">{item.handle}</p>}
-                          </td>
-                          <td className="py-2.5">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">
-                              {item.type}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-slate-600">{item.category}</td>
-                          <td className="py-2.5 text-right font-mono text-slate-600">{formatINR(item.committed)}</td>
-                          <td className="py-2.5 text-right font-mono text-emerald-600">{formatINR(item.disbursed)}</td>
-                          <td className="py-2.5 text-right font-mono font-bold text-rose-600">{formatINR(item.balanceDue)}</td>
-                          <td className="py-2.5 font-mono text-[11px] text-slate-700">{item.dueDate}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="p-3 bg-slate-900 text-white flex items-center justify-between shrink-0 text-xs">
-                  <div className="flex items-center gap-6">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Payables Total:</span>
-                    <span className="text-slate-300">Committed: <strong className="font-mono text-white">{formatINR(totalCommitted)}</strong></span>
-                    <span className="text-emerald-400">Disbursed: <strong className="font-mono text-white">{formatINR(totalDisbursed)}</strong></span>
-                    <span className="text-rose-400">Total Outstanding: <strong className="font-mono text-rose-300 text-sm font-black">{formatINR(totalBalanceDue)}</strong></span>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs">
-                    Close
-                  </button>
-                </div>
+          return renderShell({
+            icon: <Truck className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-rose-500/20 text-rose-400',
+            title: 'Vendor & Creator Payables',
+            badgeText: `${items.length} Partners`,
+            badgeClass: 'bg-rose-900/60 text-rose-300 border-rose-700/50',
+            searchPlaceholder: 'Search vendor, partner, category...',
+            focusRingClass: 'focus:ring-rose-500',
+            onExportCsv: () => exportDrillDownCSV(
+              'Vendor_Creator_Payables',
+              ['Partner / Vendor', 'Type', 'Category', 'Total Committed (INR)', 'Disbursed (INR)', 'Balance Due (INR)', 'Due Date'],
+              items.map(i => [i.name, i.type, i.category, i.committed, i.disbursed, i.balanceDue, i.dueDate])
+            ),
+            body: items.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-slate-400">
+                No vendor or creator payables recorded.
               </div>
-            </div>
-          );
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {items.map(item =>
+                  renderRowItem({
+                    id: `vend-${item.id}`,
+                    title: item.name,
+                    subtitle: (
+                      <>
+                        <span className="font-semibold text-slate-700">{item.type}</span>
+                        <span>•</span>
+                        <span>Due: {item.dueDate}</span>
+                      </>
+                    ),
+                    amount: formatINR(item.balanceDue),
+                    amountClassName: 'text-rose-600',
+                    details: [
+                      { label: 'Vendor / Partner', value: item.name, fullWidth: true },
+                      ...(item.handle ? [{ label: 'Handle / Platform', value: item.handle }] : []),
+                      { label: 'Type', value: item.type },
+                      { label: 'Category', value: item.category },
+                      { label: 'Committed', value: <span className="font-mono">{formatINR(item.committed)}</span> },
+                      { label: 'Disbursed', value: <span className="font-mono text-emerald-700">{formatINR(item.disbursed)}</span> },
+                      { label: 'Balance Due', value: <span className="font-mono font-black text-rose-600">{formatINR(item.balanceDue)}</span> },
+                      { label: 'Due Date', value: <span className="font-mono">{item.dueDate}</span> }
+                    ]
+                  })
+                )}
+              </div>
+            ),
+            footerSummary: (
+              <>
+                <span className="text-slate-300">Committed: <strong className="font-mono text-white">{formatINR(totalCommitted)}</strong></span>
+                <span className="text-emerald-400">Paid: <strong className="font-mono text-white">{formatINR(totalDisbursed)}</strong></span>
+                <span className="text-rose-400">Due: <strong className="font-mono text-rose-300 font-black">{formatINR(totalBalanceDue)}</strong></span>
+              </>
+            )
+          });
         }
 
         // 7. FIXED_LIABILITIES & CASH_RUNWAY
         if (activeDrillDown === 'FIXED_LIABILITIES' || activeDrillDown === 'CASH_RUNWAY') {
           const liabilitiesBreakdown = [
-            { category: 'Human Capital', item: `Core Staff Salaries (${staff.length || 7} team members)`, monthly: staffPayroll, detail: 'Monthly payroll commitment' },
-            { category: 'Infrastructure', item: 'Office Lease Rent (Tech Hub Suite 402)', monthly: rentMonthly, detail: 'Commercial office lease' },
-            { category: 'Technology', item: 'Cloud Hosting, AWS, Vercel & SaaS Tools', monthly: cloudHostingMonthly, detail: 'Production cloud & developer tools' },
-            { category: 'Utilities', item: 'Electricity EB & Facility Maintenance', monthly: utilitiesMonthly, detail: 'Monthly utility bills' }
+            { id: 'staff', category: 'Team Payroll', item: `Core Staff Salaries (${staff.length || 0} members)`, monthly: staffPayroll, detail: 'Monthly payroll commitment' },
+            { id: 'rent', category: 'Workspace', item: 'Facility & Workspace Lease', monthly: rentMonthly, detail: 'Commercial rent commitment' },
+            { id: 'ops', category: 'Operations & Tools', item: 'Software, Subscriptions & Tools', monthly: cloudHostingMonthly, detail: 'Recurring business tools' },
+            { id: 'util', category: 'Utilities', item: 'Electricity & Facility Maintenance', monthly: utilitiesMonthly, detail: 'Monthly utility bills' }
           ];
 
           const reservesBreakdown = [
-            { account: 'HDFC Bank Current Account', type: 'Primary Operational Account', balance: Math.round(liquidReserves * 0.55), status: 'Active' },
-            { account: 'ICICI Bank Enterprise Account', type: 'Client Retainers & Advance Vault', balance: Math.round(liquidReserves * 0.38), status: 'Active' },
-            { account: 'Petty Cash & Emergency Vault', type: 'Cash in Hand', balance: Math.round(liquidReserves * 0.07), status: 'Liquid' }
+            { id: 'hdfc', account: 'Primary Current Account', type: 'Operational Bank Account', balance: Math.round(liquidReserves * 0.55), status: 'Active' },
+            { id: 'icici', account: 'Secondary / Retainer Vault', type: 'Client Advances & Reserves', balance: Math.round(liquidReserves * 0.38), status: 'Active' },
+            { id: 'cash', account: 'Petty Cash & Emergency', type: 'Cash in Hand', balance: Math.round(liquidReserves * 0.07), status: 'Liquid' }
           ];
 
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-              <div className="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-                <div className="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                      <Flame className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm sm:text-base">Fixed Commitments & Operating Runway Analysis</h3>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-300 text-[10px] font-bold border border-amber-700/50">
-                          {runwayMonths} Months Runway
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400">Itemized breakdown of monthly fixed obligations vs. liquid cash reserves</p>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveDrillDown(null)} className="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <X className="w-5 h-5" />
-                  </button>
+          return renderShell({
+            icon: <Flame className="w-4 h-4 sm:w-5 sm:h-5" />,
+            iconBgClass: 'bg-amber-500/20 text-amber-400',
+            title: 'Fixed Burn & Cash Runway',
+            badgeText: `${runwayMonths} Mos Runway`,
+            badgeClass: 'bg-amber-900/60 text-amber-300 border-amber-700/50',
+            topControls: (
+              <div className="grid grid-cols-3 gap-1.5">
+                <div className="bg-white p-2 rounded-xl border border-slate-200 min-w-0">
+                  <span className="block text-[9px] font-bold text-slate-500 uppercase truncate">Monthly Burn</span>
+                  <p className="text-xs sm:text-base font-black text-slate-900 font-mono truncate mt-0.5">{formatINR(totalFixedMonthlyCommitments)}</p>
                 </div>
-
-                <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border-b border-slate-200 shrink-0">
-                  <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase">Monthly Fixed Burn</span>
-                    <p className="text-lg font-black text-slate-900 font-mono mt-1">{formatINR(totalFixedMonthlyCommitments)}</p>
-                    <span className="text-[10px] text-amber-700 font-semibold">Salaries, Rent & Cloud</span>
-                  </div>
-                  <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase">Total Liquid Reserves</span>
-                    <p className="text-lg font-black text-emerald-600 font-mono mt-1">{formatINR(liquidReserves)}</p>
-                    <span className="text-[10px] text-emerald-700 font-semibold">Bank accounts + Cash</span>
-                  </div>
-                  <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase">Net Operating Runway</span>
-                    <p className="text-lg font-black text-blue-600 font-mono mt-1">{runwayMonths} Months</p>
-                    <span className="text-[10px] text-blue-700 font-semibold">Safe threshold: &gt; 3.0 mos</span>
-                  </div>
+                <div className="bg-white p-2 rounded-xl border border-slate-200 min-w-0">
+                  <span className="block text-[9px] font-bold text-slate-500 uppercase truncate">Reserves</span>
+                  <p className="text-xs sm:text-base font-black text-emerald-600 font-mono truncate mt-0.5">{formatINR(liquidReserves)}</p>
                 </div>
-
-                <div className="overflow-y-auto flex-1 p-4 space-y-6">
-                  <div>
-                    <h4 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
-                      <span>1. Monthly Fixed Obligations Breakdown</span>
-                      <span className="font-mono text-slate-600 font-bold">{formatINR(totalFixedMonthlyCommitments)} / mo</span>
-                    </h4>
-                    <div className="border border-slate-200 rounded-xl overflow-hidden">
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-bold">
-                            <th className="p-2.5">Category</th>
-                            <th className="p-2.5">Commitment Item</th>
-                            <th className="p-2.5">Frequency</th>
-                            <th className="p-2.5 text-right">Monthly Amount</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium">
-                          {liabilitiesBreakdown.map((l, idx) => (
-                            <tr key={idx} className="hover:bg-slate-50">
-                              <td className="p-2.5">
-                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">
-                                  {l.category}
-                                </span>
-                              </td>
-                              <td className="p-2.5 font-bold text-slate-900">
-                                {l.item}
-                                <span className="block text-[10px] font-normal text-slate-500">{l.detail}</span>
-                              </td>
-                              <td className="p-2.5 text-slate-600 text-[11px]">Monthly Recurring</td>
-                              <td className="p-2.5 text-right font-mono font-bold text-slate-900">{formatINR(l.monthly)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
-                      <span>2. Liquid Reserves & Vault Account Balances</span>
-                      <span className="font-mono text-emerald-600 font-bold">{formatINR(liquidReserves)} Available</span>
-                    </h4>
-                    <div className="border border-slate-200 rounded-xl overflow-hidden">
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-bold">
-                            <th className="p-2.5">Financial Vault / Account</th>
-                            <th className="p-2.5">Account Purpose</th>
-                            <th className="p-2.5 text-center">Liquidity</th>
-                            <th className="p-2.5 text-right">Available Balance</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium">
-                          {reservesBreakdown.map((r, idx) => (
-                            <tr key={idx} className="hover:bg-slate-50">
-                              <td className="p-2.5 font-bold text-slate-900">{r.account}</td>
-                              <td className="p-2.5 text-slate-600 text-[11px]">{r.type}</td>
-                              <td className="p-2.5 text-center">
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                                  {r.status}
-                                </span>
-                              </td>
-                              <td className="p-2.5 text-right font-mono font-bold text-emerald-700">{formatINR(r.balance)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                <div className="bg-white p-2 rounded-xl border border-slate-200 min-w-0">
+                  <span className="block text-[9px] font-bold text-slate-500 uppercase truncate">Runway</span>
+                  <p className="text-xs sm:text-base font-black text-blue-600 font-mono truncate mt-0.5">{runwayMonths} mos</p>
                 </div>
-
-                <div className="p-3 bg-slate-900 text-white flex items-center justify-between shrink-0 text-xs">
-                  <div className="flex items-center gap-6">
-                    <span className="text-slate-400 font-bold uppercase text-[10px]">Net Operating Health:</span>
-                    <span className="text-amber-400">Burn: <strong className="font-mono text-white">{formatINR(totalFixedMonthlyCommitments)}</strong></span>
-                    <span className="text-emerald-400">Reserves: <strong className="font-mono text-white">{formatINR(liquidReserves)}</strong></span>
-                    <span className="text-blue-400">Runway: <strong className="font-mono text-blue-300 text-sm font-black">{runwayMonths} Months</strong></span>
+              </div>
+            ),
+            body: (
+              <div className="p-3 space-y-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5 px-1">
+                    <h4 className="font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">1. Monthly Fixed Obligations</h4>
+                    <span className="font-mono text-[11px] font-bold text-slate-600">{formatINR(totalFixedMonthlyCommitments)}/mo</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => exportDrillDownCSV(
-                        'Operating_Runway_Liabilities',
-                        ['Category', 'Item / Account', 'Monthly Commitment / Balance (INR)', 'Type'],
-                        [
-                          ...liabilitiesBreakdown.map(l => [l.category, l.item, l.monthly, 'Fixed Liability']),
-                          ...reservesBreakdown.map(r => ['Liquid Reserve', r.account, r.balance, 'Cash Asset'])
+                  <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+                    {liabilitiesBreakdown.map(l =>
+                      renderRowItem({
+                        id: `lib-${l.id}`,
+                        title: l.item,
+                        subtitle: <span>{l.category} • Monthly Recurring</span>,
+                        amount: formatINR(l.monthly),
+                        details: [
+                          { label: 'Category', value: l.category },
+                          { label: 'Frequency', value: 'Monthly Recurring' },
+                          { label: 'Details', value: l.detail, fullWidth: true },
+                          { label: 'Monthly Amount', value: <span className="font-mono font-black">{formatINR(l.monthly)}</span> }
                         ]
-                      )}
-                      className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg font-bold text-xs flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Export CSV
-                    </button>
-                    <button onClick={() => setActiveDrillDown(null)} className="px-3 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg font-bold text-xs">
-                      Close
-                    </button>
+                      })
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5 px-1">
+                    <h4 className="font-extrabold text-[11px] text-slate-700 uppercase tracking-wider">2. Liquid Cash & Reserves</h4>
+                    <span className="font-mono text-[11px] font-bold text-emerald-700">{formatINR(liquidReserves)}</span>
+                  </div>
+                  <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+                    {reservesBreakdown.map(r =>
+                      renderRowItem({
+                        id: `res-${r.id}`,
+                        title: r.account,
+                        subtitle: <span>{r.type} • {r.status}</span>,
+                        amount: formatINR(r.balance),
+                        amountClassName: 'text-emerald-700',
+                        details: [
+                          { label: 'Account', value: r.account, fullWidth: true },
+                          { label: 'Purpose', value: r.type },
+                          { label: 'Liquidity', value: r.status },
+                          { label: 'Balance', value: <span className="font-mono font-black text-emerald-700">{formatINR(r.balance)}</span> }
+                        ]
+                      })
+                    )}
                   </div>
                 </div>
               </div>
-            </div>
-          );
+            ),
+            footerSummary: (
+              <>
+                <span className="text-amber-400">Burn: <strong className="font-mono text-white">{formatINR(totalFixedMonthlyCommitments)}</strong></span>
+                <span className="text-emerald-400">Reserves: <strong className="font-mono text-white">{formatINR(liquidReserves)}</strong></span>
+                <span className="text-blue-400">Runway: <strong className="font-mono text-blue-300 font-black">{runwayMonths} Mos</strong></span>
+              </>
+            ),
+            footerExtraButton: (
+              <button
+                type="button"
+                onClick={() => exportDrillDownCSV(
+                  'Operating_Runway_Liabilities',
+                  ['Category', 'Item / Account', 'Monthly Commitment / Balance (INR)', 'Type'],
+                  [
+                    ...liabilitiesBreakdown.map(l => [l.category, l.item, l.monthly, 'Fixed Liability']),
+                    ...reservesBreakdown.map(r => ['Liquid Reserve', r.account, r.balance, 'Cash Asset'])
+                  ]
+                )}
+                className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-bold text-xs flex items-center gap-1 shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>CSV</span>
+              </button>
+            )
+          });
         }
 
         return null;
