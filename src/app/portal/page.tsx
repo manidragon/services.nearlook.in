@@ -796,26 +796,26 @@ export default function StaffPortalPage() {
       {activeTab === 'attendance' && (
         <div className="space-y-5">
           {/* Attendance KPI Summary */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-center">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Total Days Recorded</span>
-              <p className="text-2xl font-black text-slate-900 mt-1">{attendance.length}</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
+            <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs text-center min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase block truncate">Recorded</span>
+              <p className="text-base sm:text-xl font-black text-slate-900 mt-0.5">{attendance.length}</p>
             </div>
-            <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl shadow-sm text-center">
-              <span className="text-[10px] font-bold text-emerald-700 uppercase">Days Present</span>
-              <p className="text-2xl font-black text-emerald-800 mt-1">
+            <div className="bg-emerald-50 border border-emerald-200 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl shadow-xs text-center min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-bold text-emerald-700 uppercase block truncate">Present</span>
+              <p className="text-base sm:text-xl font-black text-emerald-800 mt-0.5">
                 {attendance.filter(a => a.status === 'PRESENT').length}
               </p>
             </div>
-            <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl shadow-sm text-center">
-              <span className="text-[10px] font-bold text-amber-700 uppercase">Approved Leaves</span>
-              <p className="text-2xl font-black text-amber-800 mt-1">
+            <div className="bg-amber-50 border border-amber-200 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl shadow-xs text-center min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-bold text-amber-700 uppercase block truncate">Leaves</span>
+              <p className="text-base sm:text-xl font-black text-amber-800 mt-0.5">
                 {attendance.filter(a => a.status === 'PRE_APPLIED_LEAVE').length}
               </p>
             </div>
-            <div className="bg-rose-50 border border-rose-200 p-4 rounded-2xl shadow-sm text-center">
-              <span className="text-[10px] font-bold text-rose-700 uppercase">Unapproved Absences</span>
-              <p className="text-2xl font-black text-rose-800 mt-1">
+            <div className="bg-rose-50 border border-rose-200 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl shadow-xs text-center min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-bold text-rose-700 uppercase block truncate">Absent</span>
+              <p className="text-base sm:text-xl font-black text-rose-800 mt-0.5">
                 {absentDays}
               </p>
             </div>

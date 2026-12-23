@@ -240,62 +240,62 @@ export default function ClientVaultPage() {
 
         <button
           onClick={() => setIsUploadModalOpen(true)}
-          className="flex items-center gap-1 px-2.5 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all shrink-0 whitespace-nowrap"
+          className="flex items-center gap-1 px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all shrink-0 whitespace-nowrap"
         >
-          <Upload className="w-3.5 h-3.5" />
+          <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
           <span>Upload File</span>
         </button>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Vault Files</span>
-            <div className="p-2 rounded-xl bg-orange-50 text-orange-600 border border-orange-100">
-              <HardDrive className="w-4 h-4" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide truncate">Total Files</span>
+            <div className="p-1.5 rounded-lg bg-orange-50 text-orange-600 border border-orange-100 shrink-0">
+              <HardDrive className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{stats.total}</div>
-          <div className="text-[11px] text-slate-400 mt-1">Across all onboarded agency clients</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 mt-1">{stats.total}</div>
+          <div className="text-[9px] sm:text-[10px] text-slate-400 truncate">All client records</div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Contracts & NDAs</span>
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-              <ShieldCheck className="w-4 h-4" />
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide truncate">Contracts</span>
+            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{stats.contractsCount}</div>
-          <div className="text-[11px] text-emerald-600 font-semibold mt-1">Legally binding agreements</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 mt-1">{stats.contractsCount}</div>
+          <div className="text-[9px] sm:text-[10px] text-emerald-600 font-semibold truncate">Signed agreements</div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Creative & Design Assets</span>
-            <div className="p-2 rounded-xl bg-purple-50 text-purple-600 border border-purple-100">
-              <Palette className="w-4 h-4" />
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide truncate">Brand Assets</span>
+            <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 shrink-0">
+              <Palette className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{stats.creativeCount}</div>
-          <div className="text-[11px] text-purple-600 font-semibold mt-1">Logos, mockups & design kits</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 mt-1">{stats.creativeCount}</div>
+          <div className="text-[9px] sm:text-[10px] text-purple-600 font-semibold truncate">Photos &amp; files</div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">SOWs & Delivery Reports</span>
-            <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-              <FileCheck className="w-4 h-4" />
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide truncate">Deliverables</span>
+            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-100 shrink-0">
+              <FileCheck className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{stats.reportsCount}</div>
-          <div className="text-[11px] text-amber-600 font-semibold mt-1">Proof of delivery & milestones</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 mt-1">{stats.reportsCount}</div>
+          <div className="text-[9px] sm:text-[10px] text-amber-600 font-semibold truncate">Work proofs</div>
         </div>
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs flex flex-col md:flex-row items-center justify-between gap-2.5">
         {/* Search Input */}
         <div className="relative w-full md:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

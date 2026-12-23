@@ -171,41 +171,41 @@ export default function WhatsAppCenterPage() {
       </div>
 
       {/* Meta API Status Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Engine Status</span>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
+        <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Engine</span>
+          <div className="mt-1 flex items-center gap-1.5">
+            <span className="relative flex h-2 w-2 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <span className="text-sm font-bold text-slate-900">Active / Online</span>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">Active</span>
           </div>
-          <span className="text-[10px] text-emerald-600 font-bold">Meta Graph API v20.0</span>
+          <span className="text-[9px] sm:text-[10px] text-emerald-600 font-bold truncate block">API v20.0</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Dispatched Messages</span>
-          <div className="mt-1 text-2xl font-black text-slate-900">
+        <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Dispatched</span>
+          <div className="mt-1 text-base sm:text-xl font-black text-slate-900">
             {logs.length}
           </div>
-          <span className="text-[10px] text-slate-500 font-medium">Total automated & manual triggers</span>
+          <span className="text-[9px] sm:text-[10px] text-slate-500 font-medium truncate block">Total messages</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Delivery Rate</span>
-          <div className="mt-1 text-2xl font-black text-emerald-600">
+        <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Delivery</span>
+          <div className="mt-1 text-base sm:text-xl font-black text-emerald-600">
             100%
           </div>
-          <span className="text-[10px] text-slate-500 font-medium">Success across delivered & simulated</span>
+          <span className="text-[9px] sm:text-[10px] text-slate-500 font-medium truncate block">Success rate</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active Automated Hooks</span>
-          <div className="mt-1 text-sm font-bold text-orange-600">
-            8 Event Triggers (₹)
+        <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white border border-slate-200 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Hooks</span>
+          <div className="mt-1 text-xs sm:text-sm font-bold text-orange-600 truncate">
+            8 Triggers
           </div>
-          <span className="text-[10px] text-slate-500 font-medium">Retainers, Leads, Tasks, Overdue</span>
+          <span className="text-[9px] sm:text-[10px] text-slate-500 font-medium truncate block">Auto alerts</span>
         </div>
       </div>
 

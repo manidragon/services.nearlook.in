@@ -476,45 +476,43 @@ export default function AICopilotPage() {
       </div>
 
       {/* KPI Metrics Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Total AI Prompts</span>
-            <Bot className="w-4 h-4 text-orange-600" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">AI Prompts</span>
+            <Bot className="w-3.5 h-3.5 text-orange-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{auditLogs.length}</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Logged across all dates</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 mt-1">{auditLogs.length}</div>
+          <div className="text-[9px] sm:text-[10px] text-slate-400 truncate">Total queries</div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Actions Executed</span>
-            <Zap className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">Actions Run</span>
+            <Zap className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-emerald-600 mt-2">{actionCount}</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Tasks created, dues & attendance logged</div>
+          <div className="text-base sm:text-xl font-black text-emerald-600 mt-1">{actionCount}</div>
+          <div className="text-[9px] sm:text-[10px] text-slate-400 truncate">Automated tasks</div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Audit Date History</span>
-            <Calendar className="w-4 h-4 text-blue-600" />
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">History</span>
+            <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{availableDates.length} Days</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Chronologically recorded</div>
+          <div className="text-base sm:text-xl font-black text-slate-900 mt-1">{availableDates.length}d</div>
+          <div className="text-[9px] sm:text-[10px] text-slate-400 truncate">Logged days</div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>RBAC Safety Gate</span>
-            <ShieldCheck className="w-4 h-4 text-purple-600" />
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">Access</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-purple-600 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-purple-700 mt-2">
-            {isFieldStaff ? 'Field Guard' : 'Executive'}
+          <div className="text-sm sm:text-lg font-black text-purple-700 mt-1 truncate">
+            {isFieldStaff ? 'Restricted' : 'Full Access'}
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5">
-            {isFieldStaff ? 'Financial values shielded' : 'Full commercial access'}
-          </div>
+          <div className="text-[9px] sm:text-[10px] text-slate-400 truncate">Role permissions</div>
         </div>
       </div>
 

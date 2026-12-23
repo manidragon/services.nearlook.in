@@ -311,49 +311,41 @@ export default function InventoryPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Total Valuation</span>
-            <Boxes className="w-4 h-4 text-emerald-600" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">Total Value</span>
+            <Boxes className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           </div>
-          <p className="text-xl font-black text-slate-900 mt-2">{formatINR(totalValuation)}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Combined consumables & tools</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-slate-900 mt-1 truncate">{formatINR(totalValuation)}</p>
+          <div className="text-[9px] sm:text-[10px] text-slate-500 truncate">Tools &amp; stock</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Tools & Equipment</span>
-            <Laptop className="w-4 h-4 text-blue-500" />
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">Equipment</span>
+            <Laptop className="w-3.5 h-3.5 text-blue-500 shrink-0" />
           </div>
-          <p className="text-xl font-black text-blue-600 mt-2">{hardwareCount}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Equipment, tools & machines</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-blue-600 mt-1">{hardwareCount}</p>
+          <div className="text-[9px] sm:text-[10px] text-slate-500 truncate">Active items</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Subscriptions & Licenses</span>
-            <Key className="w-4 h-4 text-purple-500" />
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">Licenses</span>
+            <Key className="w-3.5 h-3.5 text-purple-500 shrink-0" />
           </div>
-          <p className="text-xl font-black text-purple-700 mt-2">{subscriptionsCount}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Software & operational tools</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-purple-700 mt-1">{subscriptionsCount}</p>
+          <div className="text-[9px] sm:text-[10px] text-slate-500 truncate">Active plans</div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>In-Stock Ready for Use</span>
-            <CheckCircle2 className="w-4 h-4 text-amber-500" />
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs min-w-0">
+          <div className="flex items-center justify-between gap-1 text-slate-500 text-[10px] sm:text-xs font-bold">
+            <span className="truncate">In Stock</span>
+            <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           </div>
-          <p className="text-xl font-black text-amber-600 mt-2">{inStoreCount}</p>
-          <div className="text-[11px] text-slate-500 mt-1">
-            <span>Available in stock room</span>
-          </div>
+          <p className="text-base sm:text-xl font-black text-amber-600 mt-1">{inStoreCount}</p>
+          <div className="text-[9px] sm:text-[10px] text-slate-500 truncate">Ready for use</div>
         </div>
       </div>
 

@@ -271,41 +271,41 @@ export default function InfluencersPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Active Creators</span>
-          <p className="text-xl font-black text-slate-900 mt-1 font-mono">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide block truncate">Active Creators</span>
+          <p className="text-base sm:text-xl font-black text-slate-900 mt-1 font-mono">
             {influencers.filter(i => i.status === 'ACTIVE').length}
           </p>
-          <span className="text-[10px] text-emerald-600 font-bold block mt-0.5">Verified Roster</span>
+          <span className="text-[9px] sm:text-[10px] text-emerald-600 font-bold block truncate">Verified roster</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Instagram Creators</span>
-          <p className="text-xl font-black text-pink-600 mt-1 font-mono">
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide block truncate">Instagram</span>
+          <p className="text-base sm:text-xl font-black text-pink-600 mt-1 font-mono">
             {influencers.filter(i => i.platform?.toLowerCase() === 'instagram').length}
           </p>
-          <span className="text-[10px] text-slate-400 block mt-0.5">Reels & Collabs</span>
+          <span className="text-[9px] sm:text-[10px] text-slate-400 block truncate">Reels &amp; collabs</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">YouTube Channels</span>
-          <p className="text-xl font-black text-red-600 mt-1 font-mono">
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide block truncate">YouTube</span>
+          <p className="text-base sm:text-xl font-black text-red-600 mt-1 font-mono">
             {influencers.filter(i => i.platform?.toLowerCase() === 'youtube').length}
           </p>
-          <span className="text-[10px] text-slate-400 block mt-0.5">Reviews & Integrations</span>
+          <span className="text-[9px] sm:text-[10px] text-slate-400 block truncate">Channels</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Avg Commercial Rate</span>
-          <p className="text-xl font-black text-emerald-700 mt-1 font-mono">
+        <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs min-w-0">
+          <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide block truncate">Avg Rate</span>
+          <p className="text-base sm:text-xl font-black text-emerald-700 mt-1 font-mono truncate">
             {formatINR(
               influencers.length > 0 
                 ? Math.round(influencers.reduce((s, i) => s + (i.standardRate || 0), 0) / influencers.length) 
                 : 0
             )}
           </p>
-          <span className="text-[10px] text-slate-400 block mt-0.5">Standard Reel / Video Fee</span>
+          <span className="text-[9px] sm:text-[10px] text-slate-400 block truncate">Standard fee</span>
         </div>
       </div>
 

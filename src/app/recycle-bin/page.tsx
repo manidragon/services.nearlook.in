@@ -396,48 +396,48 @@ export default function RecycleBinPage() {
       </div>
 
       {/* Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total in Recycle Bin</span>
-            <div className="text-2xl font-black text-slate-900 mt-1">{totalCount} Items</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Recoverable at any time</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-1.5 min-w-0">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Deleted Items</span>
+            <div className="text-base sm:text-xl font-black text-slate-900 mt-0.5 truncate">{totalCount}</div>
+            <div className="text-[9px] sm:text-[10px] text-slate-500 truncate">Recoverable</div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold">
-            <Trash2 className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Preserved Pipeline Value</span>
-            <div className="text-2xl font-black text-slate-900 mt-1">₹{leadPipelinePreserved.toLocaleString('en-IN')}</div>
-            <div className="text-[11px] text-emerald-600 font-semibold mt-0.5">In deleted sales leads</div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-            <DollarSign className="w-5 h-5" />
+          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Financial Documents</span>
-            <div className="text-2xl font-black text-slate-900 mt-1">{financialDocsCount} Bills & Quotes</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Quotes, Invoices & Receipts</div>
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-1.5 min-w-0">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Lead Value</span>
+            <div className="text-base sm:text-xl font-black text-slate-900 mt-0.5 truncate">₹{leadPipelinePreserved.toLocaleString('en-IN')}</div>
+            <div className="text-[9px] sm:text-[10px] text-emerald-600 font-semibold truncate">In deleted leads</div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
-            <FileText className="w-5 h-5" />
+          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Restoration Fidelity</span>
-            <div className="text-2xl font-black text-slate-900 mt-1">100%</div>
-            <div className="text-[11px] text-blue-600 font-semibold mt-0.5">Preserves links & history</div>
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-1.5 min-w-0">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Bills &amp; Quotes</span>
+            <div className="text-base sm:text-xl font-black text-slate-900 mt-0.5 truncate">{financialDocsCount}</div>
+            <div className="text-[9px] sm:text-[10px] text-slate-500 truncate">Invoices &amp; quotes</div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-            <Sparkles className="w-5 h-5" />
+          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          </div>
+        </div>
+
+        <div className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-1.5 min-w-0">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wide block truncate">Restoration</span>
+            <div className="text-base sm:text-xl font-black text-slate-900 mt-0.5">100%</div>
+            <div className="text-[9px] sm:text-[10px] text-blue-600 font-semibold truncate">Full history kept</div>
+          </div>
+          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         </div>
       </div>
