@@ -1207,185 +1207,190 @@ export default function Dashboard() {
       )}
 
       {/* =========================================================================
-          EXECUTIVE PROFIT ANALYSIS & GROWTH INTELLIGENCE SUITE (Hero Module)
+          EXECUTIVE PROFIT ANALYSIS & GROWTH INTELLIGENCE SUITE (Light Pastel UI)
          ========================================================================= */}
-      <section className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white rounded-2xl border border-slate-800 shadow-lg overflow-hidden">
-        {/* Header & Basis Toggle */}
-        <div className="px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
-              <BarChart3 className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h2 className="font-black text-xs sm:text-base tracking-tight text-white">Profit Analysis</h2>
-                <span className="px-2 py-0.5 rounded-full bg-white/10 text-slate-200 text-[9px] sm:text-[10px] font-bold">
-                  {periodDisplayLabel}
-                </span>
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden p-3 sm:p-5 space-y-3">
+        {/* Header Row + Basis & Full P&L Pills */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <BarChart3 className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               </div>
+              <h2 className="font-black text-sm sm:text-base tracking-tight text-slate-900">Profit Analysis</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-slate-800 border border-orange-200/80 text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
+                <Calendar className="w-3 h-3 text-orange-600 shrink-0" />
+                <span>{periodDisplayLabel}</span>
+              </span>
             </div>
-          </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div className="flex items-center bg-slate-800/90 p-0.5 rounded-lg border border-slate-700 text-[10px] font-bold">
+            <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setProfitBasis('ACCRUAL')}
-                className={`px-2 py-1 rounded-md transition cursor-pointer ${profitBasis === 'ACCRUAL' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${profitBasis === 'ACCRUAL'
+                  ? 'bg-orange-500 text-white font-black shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/70'
+                  }`}
               >
                 Billed P&amp;L
               </button>
               <button
                 type="button"
                 onClick={() => setProfitBasis('CASH')}
-                className={`px-2 py-1 rounded-md transition cursor-pointer ${profitBasis === 'CASH' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'}`}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${profitBasis === 'CASH'
+                  ? 'bg-orange-500 text-white font-black shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/70'
+                  }`}
               >
                 Cash Profit
               </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => { setActiveDrillDown('PROFIT_ANALYSIS'); setProfitModalTab('MONTHLY'); setDrillDownSearch(''); }}
-              className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-[10px] sm:text-xs font-black transition shrink-0 cursor-pointer"
-            >
-              Full P&amp;L ↗
-            </button>
-          </div>
-        </div>
-
-        {/* 1-Tap Profit Timeframe & Growth Filter Strip */}
-        <div className="px-3 py-2 sm:px-5 bg-slate-900/70 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-1.5">
-          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1 w-full sm:w-auto">
-            {[
-              { id: 'THIS_MONTH', label: 'This Month' },
-              { id: 'LAST_MONTH', label: 'Last Month' },
-              { id: 'Q3', label: 'Quarter' },
-              { id: 'ALL_TIME', label: 'Overall' }
-            ].map(tab => (
               <button
-                key={tab.id}
                 type="button"
-                onClick={() => setSelectedTimeframe(tab.id)}
-                className={`px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition text-center truncate cursor-pointer ${selectedTimeframe === tab.id
-                  ? 'bg-white text-slate-950 font-black shadow-xs'
-                  : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                onClick={() => { setActiveDrillDown('PROFIT_ANALYSIS'); setProfitModalTab('MONTHLY'); setDrillDownSearch(''); }}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/70 rounded-full text-[11px] font-black transition shrink-0 cursor-pointer"
               >
-                {tab.label}
+                Full P&amp;L ↗
               </button>
-            ))}
+            </div>
           </div>
 
-          <select
-            value={selectedTimeframe.startsWith('MONTH:') ? selectedTimeframe : ''}
-            onChange={(e) => setSelectedTimeframe(e.target.value || 'THIS_MONTH')}
-            aria-label="Inspect Specific Month Profit"
-            className="w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 text-[10px] sm:text-[11px] font-bold rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-400 cursor-pointer"
-          >
-            <option value="">Jump to Month...</option>
-            {availableMonths.map(ym => (
-              <option key={ym} value={`MONTH:${ym}`}>{formatMonthLabel(ym)} Profit</option>
-            ))}
-          </select>
+          {/* 1-Tap Period Filter Pills + Month Selector */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
+              {[
+                { id: 'THIS_MONTH', label: 'This Month' },
+                { id: 'LAST_MONTH', label: 'Last Month' },
+                { id: 'Q3', label: 'Quarter' },
+                { id: 'ALL_TIME', label: 'Overall' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedTimeframe(tab.id)}
+                  className={`px-1 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-bold transition text-center whitespace-nowrap cursor-pointer ${selectedTimeframe === tab.id
+                    ? 'bg-orange-50 text-slate-950 font-black border border-orange-400 shadow-2xs'
+                    : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/80 border border-slate-200/60'
+                    }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <select
+              value={selectedTimeframe.startsWith('MONTH:') ? selectedTimeframe : ''}
+              onChange={(e) => setSelectedTimeframe(e.target.value || 'THIS_MONTH')}
+              aria-label="Inspect Specific Month Profit"
+              className="w-full sm:w-auto bg-slate-100/80 border border-slate-200 text-slate-800 text-[11px] font-bold rounded-full px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-orange-400 cursor-pointer"
+            >
+              <option value="">Jump to Month...</option>
+              {availableMonths.map(ym => (
+                <option key={ym} value={`MONTH:${ym}`}>{formatMonthLabel(ym)} Profit</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {/* Hero Net Profit & Growth Row */}
-        <div className="p-3 sm:p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div
-              onClick={() => { setActiveDrillDown('PROFIT_ANALYSIS'); setProfitModalTab('MONTHLY'); setDrillDownSearch(''); }}
-              className="cursor-pointer group min-w-0"
-            >
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                {profitBasis === 'CASH' ? 'Net Cash Profit (Excl. GST)' : 'Net Operating Profit (Excl. GST)'}
+        {/* Hero Net Profit Box + Growth Cards */}
+        <div className="space-y-2.5">
+          <div
+            onClick={() => { setActiveDrillDown('PROFIT_ANALYSIS'); setProfitModalTab('MONTHLY'); setDrillDownSearch(''); }}
+            className="bg-gradient-to-br from-orange-50/85 via-amber-50/45 to-orange-50/60 border border-orange-200/80 rounded-2xl p-3 sm:p-4 cursor-pointer hover:border-orange-300 transition"
+          >
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 block">
+              {profitBasis === 'CASH' ? 'Net Cash Profit (Excl. GST)' : 'Net Operating Profit (Excl. GST)'}
+            </span>
+            <div className="flex items-center gap-2 flex-wrap mt-1">
+              <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${profitSnapshot.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {profitSnapshot.netProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.netProfit))}
               </span>
-              <div className="flex items-baseline gap-2.5 flex-wrap mt-0.5">
-                <span className={`text-2xl sm:text-3xl font-black font-mono tracking-tight ${profitSnapshot.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {profitSnapshot.netProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.netProfit))}
-                </span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${profitSnapshot.netMarginPct >= 20
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                  : profitSnapshot.netMarginPct >= 0
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                  }`}>
-                  Margin: {profitSnapshot.netMarginPct}%
-                </span>
-                <span className="text-[10px] text-slate-400 font-semibold">
-                  Cost Ratio: <strong className="text-slate-200 font-mono">{profitSnapshot.costRatioPct}%</strong>
-                </span>
-              </div>
-            </div>
-
-            {/* Growth & Comparison Card */}
-            <div className="bg-slate-800/70 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between sm:justify-end gap-4 shrink-0">
-              <div>
-                <span className="block text-[9px] font-bold uppercase text-slate-400">Profit Growth ({comparisonLabel})</span>
-                <div className="flex items-center gap-1 mt-0.5">
-                  {profitDelta >= 0 ? (
-                    <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  ) : (
-                    <ArrowDownRight className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                  )}
-                  <span className={`text-xs sm:text-sm font-black font-mono ${profitDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {profitDelta >= 0 ? '+' : '-'}{formatINR(Math.abs(profitDelta))}
-                  </span>
-                  {profitGrowthPct !== null && (
-                    <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${profitGrowthPct >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
-                      {profitGrowthPct >= 0 ? '+' : ''}{profitGrowthPct}%
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="pl-3 border-l border-slate-700 text-right">
-                <span className="block text-[9px] font-bold uppercase text-slate-400">Rev Growth</span>
-                <span className={`text-xs font-black font-mono mt-0.5 block ${(revenueGrowthPct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                  {revenueGrowthPct === null ? (revenueDelta > 0 ? 'New' : '0%') : `${revenueGrowthPct >= 0 ? '+' : ''}${revenueGrowthPct}%`}
-                </span>
-              </div>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${profitSnapshot.netMarginPct >= 20
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-orange-100 text-slate-900'
+                }`}>
+                Margin: {profitSnapshot.netMarginPct}%
+              </span>
+              <span className="text-[11px] text-slate-600 font-semibold">
+                Cost Ratio: <strong className="text-slate-900 font-mono">{profitSnapshot.costRatioPct}%</strong>
+              </span>
             </div>
           </div>
 
-          {/* 4-Card Detailed Profit Breakdown */}
+          {/* Growth Comparison Split Cards */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className={`col-span-2 rounded-xl p-2.5 border ${profitDelta >= 0
+              ? 'bg-emerald-50/70 border-emerald-200/80'
+              : 'bg-rose-50/70 border-rose-200/80'
+              }`}>
+              <span className="block text-[9px] font-black uppercase tracking-wide text-slate-600 truncate">
+                Profit Growth ({comparisonLabel})
+              </span>
+              <div className="flex items-center gap-1 mt-1 flex-wrap">
+                {profitDelta >= 0 ? (
+                  <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                ) : (
+                  <ArrowDownRight className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                )}
+                <span className={`text-xs sm:text-sm font-black font-mono ${profitDelta >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {profitDelta >= 0 ? '+' : '-'}{formatINR(Math.abs(profitDelta))}
+                </span>
+                {profitGrowthPct !== null && (
+                  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${profitGrowthPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}>
+                    {profitGrowthPct >= 0 ? '+' : ''}{profitGrowthPct}%
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="col-span-1 rounded-xl p-2.5 bg-emerald-50/60 border border-emerald-200/70 text-right flex flex-col justify-between">
+              <span className="block text-[9px] font-black uppercase tracking-wide text-slate-600 truncate">Rev Growth</span>
+              <span className={`text-xs sm:text-sm font-black font-mono mt-1 block ${(revenueGrowthPct ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                {revenueGrowthPct === null ? (revenueDelta > 0 ? 'New' : '0%') : `${revenueGrowthPct >= 0 ? '+' : ''}${revenueGrowthPct}%`}
+              </span>
+            </div>
+          </div>
+
+          {/* 4-Card Pastel Profit Breakdown */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 block truncate">Net Revenue (Ex-GST)</span>
-              <p className="text-sm sm:text-base font-black font-mono text-white mt-0.5 truncate">{formatINR(profitSnapshot.netRevenue)}</p>
-              <span className="text-[9px] text-slate-400 truncate block mt-0.5">
+            <div className="bg-blue-50/65 border border-blue-200/70 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-700 block truncate">Net Revenue (Ex-GST)</span>
+              <p className="text-sm sm:text-base font-black font-mono text-slate-900 mt-0.5 truncate">{formatINR(profitSnapshot.netRevenue)}</p>
+              <span className="text-[9px] text-slate-600 truncate block mt-0.5">
                 Billed: {formatINR(profitSnapshot.grossSales)} • GST: {formatINR(profitSnapshot.gstCollected)}
               </span>
             </div>
 
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 block truncate">Gross Profit</span>
-              <p className={`text-sm sm:text-base font-black font-mono mt-0.5 truncate ${profitSnapshot.grossProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <div className="bg-emerald-50/65 border border-emerald-200/70 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-700 block truncate">Gross Profit</span>
+              <p className={`text-sm sm:text-base font-black font-mono mt-0.5 truncate ${profitSnapshot.grossProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                 {profitSnapshot.grossProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.grossProfit))}
               </p>
-              <span className="text-[9px] text-emerald-300/90 font-semibold truncate block mt-0.5">
+              <span className="text-[9px] text-emerald-700 font-bold truncate block mt-0.5">
                 Gross Margin: {profitSnapshot.grossMarginPct}%
               </span>
             </div>
 
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 block truncate">Total Costs &amp; Expenses</span>
-              <p className="text-sm sm:text-base font-black font-mono text-amber-300 mt-0.5 truncate">{formatINR(profitSnapshot.totalCosts)}</p>
-              <span className="text-[9px] text-slate-400 truncate block mt-0.5">
+            <div className="bg-indigo-50/60 border border-indigo-200/70 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-700 block truncate">Total Costs &amp; Expenses</span>
+              <p className="text-sm sm:text-base font-black font-mono text-orange-500 mt-0.5 truncate">{formatINR(profitSnapshot.totalCosts)}</p>
+              <span className="text-[9px] text-slate-600 truncate block mt-0.5">
                 Direct: {formatINR(profitSnapshot.directTotal)} • Office: {formatINR(profitSnapshot.operatingExpenses)}
               </span>
             </div>
 
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 block truncate">Cash Collected Profit</span>
-              <p className={`text-sm sm:text-base font-black font-mono mt-0.5 truncate ${profitSnapshot.realizedCashProfit >= 0 ? 'text-sky-300' : 'text-rose-400'}`}>
+            <div className="bg-rose-50/65 border border-rose-200/70 rounded-xl p-2.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-700 block truncate">Cash Collected Profit</span>
+              <p className={`text-sm sm:text-base font-black font-mono mt-0.5 truncate ${profitSnapshot.realizedCashProfit >= 0 ? 'text-sky-700' : 'text-rose-600'}`}>
                 {profitSnapshot.realizedCashProfit < 0 ? '-' : ''}{formatINR(Math.abs(profitSnapshot.realizedCashProfit))}
               </p>
-              <span className="text-[9px] text-slate-400 truncate block mt-0.5">
+              <span className="text-[9px] text-slate-600 truncate block mt-0.5">
                 Pending Due: {formatINR(profitSnapshot.pendingReceivables)}
               </span>
             </div>
           </div>
 
-          {/* Revenue Split Waterfall Bar */}
+          {/* Profit vs. Cost Allocation Card */}
           {(() => {
             const denom = Math.max(1, profitSnapshot.grossSales, profitSnapshot.totalCosts + profitSnapshot.gstCollected);
             const profitShare = Math.max(0, Math.round((profitSnapshot.netProfit / denom) * 100));
@@ -1393,34 +1398,34 @@ export default function Dashboard() {
             const officeShare = Math.max(0, Math.round((profitSnapshot.operatingExpenses / denom) * 100));
             const gstShare = Math.max(0, Math.round((profitSnapshot.gstCollected / denom) * 100));
             return (
-              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="font-bold text-slate-300">Profit vs. Cost Allocation</span>
-                  <span className="text-slate-400 font-mono">
+              <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-2.5 sm:p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[10px]">
+                  <span className="font-black text-slate-900">Profit vs. Cost Allocation</span>
+                  <span className="text-slate-500 font-mono font-semibold">
                     {profitSnapshot.invoiceCount} Invoices • {profitSnapshot.expenseCount} Cost Entries
                   </span>
                 </div>
-                <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden flex">
+                <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden flex">
                   {profitShare > 0 && <div className="bg-emerald-500 h-full" style={{ width: `${profitShare}%` }} title={`Net Profit: ${profitShare}%`} />}
                   {directShare > 0 && <div className="bg-indigo-500 h-full" style={{ width: `${directShare}%` }} title={`Direct & Vendor: ${directShare}%`} />}
-                  {officeShare > 0 && <div className="bg-amber-500 h-full" style={{ width: `${officeShare}%` }} title={`Office & Payroll: ${officeShare}%`} />}
-                  {gstShare > 0 && <div className="bg-slate-500 h-full" style={{ width: `${gstShare}%` }} title={`GST Reserve: ${gstShare}%`} />}
+                  {officeShare > 0 && <div className="bg-orange-500 h-full" style={{ width: `${officeShare}%` }} title={`Office & Payroll: ${officeShare}%`} />}
+                  {gstShare > 0 && <div className="bg-slate-400 h-full" style={{ width: `${gstShare}%` }} title={`GST Reserve: ${gstShare}%`} />}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] text-slate-300">
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Net Profit ({profitShare}%)</span>
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-indigo-500" /> Direct/Vendor ({directShare}%)</span>
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> Office/Payroll ({officeShare}%)</span>
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-500" /> GST ({gstShare}%)</span>
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-700 font-medium">
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" /> Net Profit ({profitShare}%)</span>
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" /> Direct/Vendor ({directShare}%)</span>
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" /> Office/Payroll ({officeShare}%)</span>
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" /> GST ({gstShare}%)</span>
                 </div>
               </div>
             );
           })()}
 
-          {/* Interactive 6-Month Growth Trend */}
-          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 sm:p-3 space-y-2">
+          {/* Interactive 6-Month Profit & Growth Trend Card */}
+          <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-2.5 sm:p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-[10px]">
-              <span className="font-bold text-slate-300 uppercase tracking-wider">6-Month Profit &amp; Growth Trend</span>
-              <span className="text-slate-400 text-[9px]">Tap any month to inspect</span>
+              <span className="font-black text-slate-900 uppercase tracking-wider">6-Month Profit &amp; Growth</span>
+              <span className="text-slate-500 text-[9px] font-medium">Tap any month to inspect</span>
             </div>
 
             <div className="grid grid-cols-6 gap-1.5 items-end h-20 pt-2">
@@ -1434,14 +1439,14 @@ export default function Dashboard() {
                     key={m.ym}
                     type="button"
                     onClick={() => setSelectedChartMonth(m.ym)}
-                    className={`flex flex-col items-center gap-1 p-1 rounded-lg transition cursor-pointer ${isSelected ? 'bg-slate-800 ring-1 ring-emerald-400/70' : 'hover:bg-slate-800/50'}`}
+                    className={`flex flex-col items-center gap-1 p-1 rounded-lg transition cursor-pointer ${isSelected ? 'bg-white shadow-2xs ring-1 ring-orange-400' : 'hover:bg-white/70'}`}
                   >
                     <div className="w-full h-12 flex items-end justify-center gap-0.5">
-                      <div className="w-1.5 sm:w-2 rounded-t bg-sky-400/80" style={{ height: `${revH}%` }} />
-                      <div className="w-1.5 sm:w-2 rounded-t bg-amber-400/80" style={{ height: `${costH}%` }} />
-                      <div className={`w-1.5 sm:w-2 rounded-t ${m.netProfit >= 0 ? 'bg-emerald-400' : 'bg-rose-500'}`} style={{ height: `${profH}%` }} />
+                      <div className="w-1.5 sm:w-2 rounded-t bg-sky-500" style={{ height: `${revH}%` }} />
+                      <div className="w-1.5 sm:w-2 rounded-t bg-orange-400" style={{ height: `${costH}%` }} />
+                      <div className={`w-1.5 sm:w-2 rounded-t ${m.netProfit >= 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ height: `${profH}%` }} />
                     </div>
-                    <span className={`text-[9px] font-bold ${isSelected ? 'text-white' : 'text-slate-400'}`}>
+                    <span className={`text-[9px] font-bold ${isSelected ? 'text-slate-900 font-black' : 'text-slate-500'}`}>
                       {m.shortLabel.split(' ')[0]}
                     </span>
                   </button>
@@ -1450,19 +1455,19 @@ export default function Dashboard() {
             </div>
 
             {/* Selected Month Trend Readout */}
-            <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+            <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[10px]">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-white">{activeTrendMonth.fullLabel}:</span>
-                <span className="text-sky-300 font-mono">Rev {formatINR(activeTrendMonth.netRevenue)}</span>
-                <span className="text-slate-600">•</span>
-                <span className="text-amber-300 font-mono">Cost {formatINR(activeTrendMonth.totalCosts)}</span>
+                <span className="font-black text-slate-900">{activeTrendMonth.fullLabel}:</span>
+                <span className="text-sky-700 font-bold font-mono">Rev {formatINR(activeTrendMonth.netRevenue)}</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-orange-600 font-bold font-mono">Cost {formatINR(activeTrendMonth.totalCosts)}</span>
               </div>
               <div className="flex items-center gap-1.5 font-mono">
-                <span className={`font-black ${activeTrendMonth.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <span className={`font-black ${activeTrendMonth.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                   Profit {activeTrendMonth.netProfit < 0 ? '-' : ''}{formatINR(Math.abs(activeTrendMonth.netProfit))}
                 </span>
                 {activeTrendMonth.momGrowthPct !== null && (
-                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-black ${activeTrendMonth.momGrowthPct >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
+                  <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black ${activeTrendMonth.momGrowthPct >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}>
                     {activeTrendMonth.momGrowthPct >= 0 ? '+' : ''}{activeTrendMonth.momGrowthPct}% MoM
                   </span>
                 )}
