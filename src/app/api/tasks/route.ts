@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       description: description || '',
       status: status || 'TO_DO',
       priority: priority || 'MEDIUM',
-      serviceCategory: serviceCategory || 'SOFTWARE_DEV',
+      serviceCategory: serviceCategory || 'GENERAL_SERVICE',
       assignedStaffId: assignedStaffId || undefined,
       dueDate: dueDate || undefined,
       estimatedHours: Number(estimatedHours) || 2,

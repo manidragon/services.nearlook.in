@@ -2488,6 +2488,8 @@ const rawDataService = {
     if (newLead.nextFollowUpDate) {
       const followUpTask: Task = {
         id: `task-fu-${Date.now()}`,
+        organizationId: newLead.organizationId,
+        taskType: 'INTERNAL_OFFICE',
         clientId: 'internal-ops',
         clientName: newLead.businessName,
         title: `Follow-up: ${newLead.leadName} (${newLead.businessName})`,
@@ -2496,6 +2498,7 @@ const rawDataService = {
         priority: 'HIGH',
         serviceCategory: newLead.serviceType || 'GENERAL_SERVICE',
         assignedStaffId: newLead.assignedManagerId,
+        assignedStaffName: newLead.assignedManager?.name,
         dueDate: newLead.nextFollowUpDate,
         estimatedHours: 1,
         isRecurring: false,
@@ -2657,29 +2660,39 @@ const rawDataService = {
     }
 
     // Auto-create or sync follow-up task on Calendar
-    if (data.nextFollowUpDate !== undefined && data.nextFollowUpDate !== lead.nextFollowUpDate) {
-      if (data.nextFollowUpDate) {
-        if (lead.followUpTaskId) {
-          const existingTask = tasksList.find(t => t.id === lead.followUpTaskId);
-          if (existingTask) {
-            existingTask.dueDate = data.nextFollowUpDate;
-            if (data.followUpNotes) {
-              existingTask.description = `Scheduled Lead Follow-up: Call/WhatsApp ${lead.leadName} (${lead.whatsappNumber}). Notes: ${data.followUpNotes}`;
-            }
-            existingTask.updatedAt = new Date().toISOString();
-          }
-        } else {
+    const resolvedMgrId = data.assignedManagerId !== undefined ? data.assignedManagerId : lead.assignedManagerId;
+    const resolvedMgr = staffList.find(s => s.id === resolvedMgrId);
+    if (data.assignedManagerId !== undefined) {
+      lead.assignedManager = resolvedMgr;
+    }
+
+    if (data.nextFollowUpDate !== undefined || data.followUpNotes !== undefined || data.assignedManagerId !== undefined) {
+      const targetDue = data.nextFollowUpDate !== undefined ? data.nextFollowUpDate : lead.nextFollowUpDate;
+      const targetNotes = data.followUpNotes !== undefined ? data.followUpNotes : lead.followUpNotes;
+      if (targetDue) {
+        const existingTask = lead.followUpTaskId ? tasksList.find(t => t.id === lead.followUpTaskId) : undefined;
+        if (existingTask) {
+          existingTask.organizationId = lead.organizationId;
+          existingTask.dueDate = targetDue;
+          existingTask.assignedStaffId = resolvedMgrId;
+          existingTask.assignedStaffName = resolvedMgr?.name;
+          existingTask.description = `Scheduled Lead Follow-up: Call/WhatsApp ${lead.leadName} (${lead.whatsappNumber}). Notes: ${targetNotes || 'Client requested callback.'}`;
+          existingTask.updatedAt = new Date().toISOString();
+        } else if (data.nextFollowUpDate) {
           const followUpTask: Task = {
             id: `task-fu-${Date.now()}`,
+            organizationId: lead.organizationId,
+            taskType: 'INTERNAL_OFFICE',
             clientId: 'internal-ops',
             clientName: lead.businessName,
             title: `Follow-up: ${lead.leadName} (${lead.businessName})`,
-            description: `Scheduled Lead Follow-up: Call/WhatsApp ${lead.leadName} (${lead.whatsappNumber}). Notes: ${data.followUpNotes || lead.followUpNotes || 'Client requested callback.'}`,
+            description: `Scheduled Lead Follow-up: Call/WhatsApp ${lead.leadName} (${lead.whatsappNumber}). Notes: ${targetNotes || 'Client requested callback.'}`,
             status: 'TO_DO',
             priority: 'HIGH',
             serviceCategory: lead.serviceType || 'GENERAL_SERVICE',
-            assignedStaffId: data.assignedManagerId || lead.assignedManagerId,
-            dueDate: data.nextFollowUpDate,
+            assignedStaffId: resolvedMgrId,
+            assignedStaffName: resolvedMgr?.name,
+            dueDate: targetDue,
             estimatedHours: 1,
             isRecurring: false,
             recurringRule: 'NONE',
@@ -2698,6 +2711,7 @@ const rawDataService = {
     }
 
     Object.assign(lead, data, { updatedAt: new Date().toISOString() });
+    persistStore();
     return lead;
   },
 
@@ -3471,12 +3485,62 @@ const rawDataService = {
   getTasks: (orgId?: string) => {
     const targetOrgId = orgId || '';
     if (!targetOrgId) return [];
+
+    // Self-heal & ensure every lead with nextFollowUpDate in this org has a properly scoped calendar task
+    let repaired = false;
+    leadsList.forEach(lead => {
+      const leadOrg = lead.organizationId || 'org-nearlook-01';
+      if (leadOrg !== targetOrgId) return;
+      if (lead.followUpTaskId) {
+        const linked = tasksList.find(t => t.id === lead.followUpTaskId);
+        if (linked && !linked.organizationId) {
+          linked.organizationId = leadOrg;
+          if (!linked.assignedStaffName && lead.assignedManagerId) {
+            linked.assignedStaffName = staffList.find(s => s.id === lead.assignedManagerId)?.name;
+          }
+          repaired = true;
+        }
+      } else if (lead.nextFollowUpDate && lead.leadStage !== 'LOST') {
+        const assigned = staffList.find(s => s.id === lead.assignedManagerId);
+        const fuTask: Task = {
+          id: `task-fu-${lead.id}`,
+          organizationId: leadOrg,
+          taskType: 'INTERNAL_OFFICE',
+          clientId: 'internal-ops',
+          clientName: lead.businessName,
+          title: `Follow-up: ${lead.leadName} (${lead.businessName})`,
+          description: `Scheduled Lead Follow-up: Call/WhatsApp ${lead.leadName} (${lead.whatsappNumber}). Notes: ${lead.followUpNotes || 'Client requested callback.'}`,
+          status: 'TO_DO',
+          priority: 'HIGH',
+          serviceCategory: lead.serviceType || 'GENERAL_SERVICE',
+          assignedStaffId: lead.assignedManagerId,
+          assignedStaffName: assigned?.name || lead.assignedManager?.name,
+          dueDate: lead.nextFollowUpDate,
+          estimatedHours: 1,
+          isRecurring: false,
+          recurringRule: 'NONE',
+          order: 0,
+          subTasks: [],
+          createdAt: lead.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        tasksList.unshift(fuTask);
+        lead.followUpTaskId = fuTask.id;
+        repaired = true;
+      }
+    });
+    if (repaired) persistStore();
+
     return tasksList
       .filter(task => targetOrgId === 'org-nearlook-01' ? (task.organizationId || 'org-nearlook-01') === 'org-nearlook-01' : task.organizationId === targetOrgId)
-      .map(task => ({
-        ...task,
-        assignedStaff: staffList.find(s => s.id === task.assignedStaffId)
-      }));
+      .map(task => {
+        const assigned = staffList.find(s => s.id === task.assignedStaffId);
+        return {
+          ...task,
+          assignedStaff: assigned,
+          assignedStaffName: task.assignedStaffName || assigned?.name
+        };
+      });
   },
 
   createTask: async (data: {
@@ -3558,7 +3622,25 @@ const rawDataService = {
   updateTask: (taskId: string, updates: Partial<Task>) => {
     const task = tasksList.find(t => t.id === taskId);
     if (!task) return null;
+
+    if (updates.assignedStaffId !== undefined) {
+      const assigned = staffList.find(s => s.id === updates.assignedStaffId);
+      updates.assignedStaffName = assigned?.name || '';
+    }
+
     Object.assign(task, updates, { updatedAt: new Date().toISOString() });
+
+    // If this task is linked to a lead follow-up, keep the lead's follow-up date & staff synced
+    const linkedLead = leadsList.find(l => l.followUpTaskId === taskId);
+    if (linkedLead) {
+      if (updates.dueDate !== undefined) linkedLead.nextFollowUpDate = updates.dueDate;
+      if (updates.assignedStaffId !== undefined) {
+        linkedLead.assignedManagerId = updates.assignedStaffId;
+        linkedLead.assignedManager = staffList.find(s => s.id === updates.assignedStaffId);
+      }
+      linkedLead.updatedAt = new Date().toISOString();
+    }
+
     persistStore();
     return task;
   },

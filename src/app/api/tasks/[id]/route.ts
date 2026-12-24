@@ -27,13 +27,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       return NextResponse.json({ success: true, data: task });
     }
 
-    if (body.status) {
+    if (body.status && Object.keys(body).filter(k => !['status', 'staffId', 'staffName', 'staffRole', 'staffPhone'].includes(k)).length === 0) {
       const staffList = DataService.getStaff();
       const staff = staffList.find(s => s.id === body.staffId) || {
         id: 'staff-3',
-        name: body.staffName || 'David Chen',
+        name: body.staffName || 'Team Member',
         role: body.staffRole || 'DEVELOPER',
-        phone: body.staffPhone || '+919876543203'
+        phone: body.staffPhone || ''
       } as any;
 
       const task = await DataService.updateTaskStatus(id, body.status, staff);
