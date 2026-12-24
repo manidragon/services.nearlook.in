@@ -56,6 +56,8 @@ import {
   LeadStage,
   ServiceType,
   AgencyService,
+  ServiceCatalogueItem,
+  CustomServiceAddon,
   StaffTeam,
   ConsultationNote,
   LeadSource,
@@ -126,6 +128,7 @@ export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [services, setServices] = useState<AgencyService[]>([]);
+  const [catalogItems, setCatalogItems] = useState<ServiceCatalogueItem[]>([]);
   const [clients, setClients] = useState<any[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
@@ -143,10 +146,15 @@ export default function LeadsPage() {
   const [loadingNotes, setLoadingNotes] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
 
-  // New Service Addition State
+  // New Custom Add-on / Service Addition State
   const [isAddingService, setIsAddingService] = useState(false);
   const [newServiceName, setNewServiceName] = useState('');
+  const [newServicePrice, setNewServicePrice] = useState('');
+  const [newServiceNotes, setNewServiceNotes] = useState('');
+  const [saveAddonToCatalog, setSaveAddonToCatalog] = useState(false);
   const [isSavingService, setIsSavingService] = useState(false);
+  const [serviceSearch, setServiceSearch] = useState('');
+  const [serviceTypeFilter, setServiceTypeFilter] = useState<'ALL' | 'SERVICE' | 'RENTAL_PRODUCT'>('ALL');
 
   // Custom Departments (per service provider, synced with Staff & Office)
   const [customTeams, setCustomTeams] = useState<{ key: string; label: string }[]>([]);
@@ -220,6 +228,7 @@ export default function LeadsPage() {
     email: '',
     serviceType: '' as ServiceType,
     servicesInterested: [] as string[],
+    customServiceAddons: [] as CustomServiceAddon[],
     leadStage: 'NEW' as LeadStage,
     source: 'WORD_OF_MOUTH' as LeadSource,
     referrerName: '',
@@ -305,6 +314,7 @@ export default function LeadsPage() {
     email: '',
     serviceType: '' as ServiceType,
     servicesInterested: [] as string[],
+    customServiceAddons: [] as CustomServiceAddon[],
     leadStage: 'NEW' as LeadStage,
     source: 'WORD_OF_MOUTH' as LeadSource,
     referrerName: '',
@@ -345,14 +355,78 @@ export default function LeadsPage() {
     return Math.max(0, diff);
   };
 
-  const getServiceLabel = (serviceId: string) => {
-    const found = services.find(s => s.id === serviceId);
-    return found ? found.label : serviceId.replace(/_/g, ' ');
+  const resolvedCatalogOptions = React.useMemo(() => {
+    const map = new Map<string, {
+      id: string;
+      name: string;
+      itemType: 'SERVICE' | 'RENTAL_PRODUCT';
+      category: string;
+      sku?: string;
+      price: number;
+      durationLabel?: string;
+    }>();
+
+    catalogItems
+      .filter(c => c.status !== 'INACTIVE')
+      .forEach(c => {
+        const isRental = c.itemType === 'RENTAL_PRODUCT';
+        const price = isRental
+          ? Number(c.rentalRate ?? c.basePrice ?? c.startingPriceAt ?? 0)
+          : Number(c.startingPriceAt ?? c.basePrice ?? 0);
+        const durationLabel = isRental
+          ? (c.rentalBillingLabel || (c.rentalDurationValue ? `${c.rentalDurationValue} ${(c.rentalDurationUnit || 'days').toLowerCase()}` : 'rental'))
+          : (c.durationMinutes ? `${c.durationMinutes} min` : undefined);
+        map.set(c.id, {
+          id: c.id,
+          name: c.name,
+          itemType: isRental ? 'RENTAL_PRODUCT' : 'SERVICE',
+          category: c.category || 'Services',
+          sku: c.sku,
+          price,
+          durationLabel
+        });
+      });
+
+    services.forEach(s => {
+      if (map.has(s.id)) return;
+      const cleanName = s.label.replace(/\s*\((?:Starting at ₹[^)]+|Custom Services|[^)]+)\)\s*$/i, '').trim() || s.label;
+      const alreadyByName = Array.from(map.values()).some(v => v.name.toLowerCase() === cleanName.toLowerCase());
+      if (!alreadyByName) {
+        map.set(s.id, {
+          id: s.id,
+          name: cleanName,
+          itemType: 'SERVICE',
+          category: 'Service',
+          price: 0
+        });
+      }
+    });
+
+    return Array.from(map.values());
+  }, [catalogItems, services]);
+
+  const computeServicesSum = (serviceIds: string[] = [], addons: CustomServiceAddon[] = []) => {
+    const catSum = serviceIds.reduce((sum, id) => {
+      const opt = resolvedCatalogOptions.find(o => o.id === id);
+      return sum + (opt?.price || 0);
+    }, 0);
+    const addonSum = addons.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
+    return catSum + addonSum;
   };
 
-  const formatServicesList = (serviceIds: string[] = []) => {
-    if (!serviceIds || serviceIds.length === 0) return 'Requested Services';
-    const labels = serviceIds.map(id => getServiceLabel(id));
+  const getServiceLabel = (serviceId: string) => {
+    const catFound = resolvedCatalogOptions.find(c => c.id === serviceId);
+    if (catFound) return catFound.name;
+    const found = services.find(s => s.id === serviceId);
+    return found ? found.label.replace(/\s*\(Custom Services\)\s*$/i, '') : serviceId.replace(/_/g, ' ');
+  };
+
+  const formatServicesList = (serviceIds: string[] = [], addons: CustomServiceAddon[] = []) => {
+    const labels = [
+      ...(serviceIds || []).filter(id => id && id !== 'CUSTOM_ADDON').map(id => getServiceLabel(id)),
+      ...(addons || []).map(a => a.name).filter(Boolean)
+    ];
+    if (labels.length === 0) return 'Requested Services';
     if (labels.length === 1) return labels[0];
     return labels.slice(0, -1).join(', ') + ' & ' + labels[labels.length - 1];
   };
@@ -361,7 +435,7 @@ export default function LeadsPage() {
     const svcList = lead.servicesInterested && lead.servicesInterested.length > 0
       ? lead.servicesInterested
       : (lead.serviceType ? [lead.serviceType] : []);
-    const servicesText = formatServicesList(svcList);
+    const servicesText = formatServicesList(svcList, lead.customServiceAddons || []);
     const company = activeOrganization?.name || 'our company';
     const clientNameTarget = lead.businessName ? `${lead.businessName}` : `${lead.leadName}`;
     const specialist = lead.assignedManager?.name || 'our dedicated specialist';
@@ -438,11 +512,14 @@ export default function LeadsPage() {
       const updated = exists
         ? current.filter(id => id !== serviceId)
         : [...current, serviceId];
-      const finalServices = updated.length > 0 ? updated : [serviceId];
+      const prevSum = computeServicesSum(current, prev.customServiceAddons || []);
+      const nextSum = computeServicesSum(updated, prev.customServiceAddons || []);
+      const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
       return {
         ...prev,
-        servicesInterested: finalServices,
-        serviceType: finalServices[0] as ServiceType
+        servicesInterested: updated,
+        serviceType: (updated[0] || 'GENERAL_SERVICE') as ServiceType,
+        estimatedDealValue: shouldSyncDeal ? (nextSum > 0 ? String(nextSum) : '') : prev.estimatedDealValue
       };
     });
   };
@@ -454,13 +531,46 @@ export default function LeadsPage() {
       const updated = exists
         ? current.filter(id => id !== serviceId)
         : [...current, serviceId];
-      const finalServices = updated.length > 0 ? updated : [serviceId];
+      const prevSum = computeServicesSum(current, prev.customServiceAddons || []);
+      const nextSum = computeServicesSum(updated, prev.customServiceAddons || []);
+      const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
       return {
         ...prev,
-        servicesInterested: finalServices,
-        serviceType: finalServices[0] as ServiceType
+        servicesInterested: updated,
+        serviceType: (updated[0] || 'GENERAL_SERVICE') as ServiceType,
+        estimatedDealValue: shouldSyncDeal ? (nextSum > 0 ? String(nextSum) : '') : prev.estimatedDealValue
       };
     });
+  };
+
+  const removeCustomAddon = (mode: 'create' | 'edit', addonId: string) => {
+    if (mode === 'create') {
+      setFormData(prev => {
+        const currentAddons = prev.customServiceAddons || [];
+        const updatedAddons = currentAddons.filter(a => a.id !== addonId);
+        const prevSum = computeServicesSum(prev.servicesInterested || [], currentAddons);
+        const nextSum = computeServicesSum(prev.servicesInterested || [], updatedAddons);
+        const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
+        return {
+          ...prev,
+          customServiceAddons: updatedAddons,
+          estimatedDealValue: shouldSyncDeal ? (nextSum > 0 ? String(nextSum) : '') : prev.estimatedDealValue
+        };
+      });
+    } else {
+      setEditFormData(prev => {
+        const currentAddons = prev.customServiceAddons || [];
+        const updatedAddons = currentAddons.filter(a => a.id !== addonId);
+        const prevSum = computeServicesSum(prev.servicesInterested || [], currentAddons);
+        const nextSum = computeServicesSum(prev.servicesInterested || [], updatedAddons);
+        const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
+        return {
+          ...prev,
+          customServiceAddons: updatedAddons,
+          estimatedDealValue: shouldSyncDeal ? (nextSum > 0 ? String(nextSum) : '') : prev.estimatedDealValue
+        };
+      });
+    }
   };
 
   // Lead Acquisition Source Analytics & Filters
@@ -522,10 +632,11 @@ export default function LeadsPage() {
       const queryParam = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
       const headers: Record<string, string> = orgId ? { 'x-organization-id': orgId } : {};
 
-      const [leadsRes, staffRes, servicesRes, clientsRes, projRes, quotesRes] = await Promise.all([
+      const [leadsRes, staffRes, servicesRes, catalogRes, clientsRes, projRes, quotesRes] = await Promise.all([
         fetch(`/api/leads${queryParam}`, { headers }).then(r => r.json()),
         fetch(`/api/staff${queryParam}`, { headers }).then(r => r.json()),
         fetch(`/api/services${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/services/catalog${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
         fetch(`/api/clients${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
         fetch(`/api/projects${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
         fetch(`/api/quotations${queryParam}`, { headers }).then(r => r.json()).catch(() => ({ success: false, data: [] }))
@@ -536,6 +647,11 @@ export default function LeadsPage() {
         setServices(servicesRes.data);
       } else {
         setServices([]);
+      }
+      if (catalogRes.success && Array.isArray(catalogRes.data)) {
+        setCatalogItems(catalogRes.data);
+      } else {
+        setCatalogItems([]);
       }
       if (clientsRes?.success && Array.isArray(clientsRes.data)) {
         setClients(clientsRes.data);
@@ -608,63 +724,124 @@ export default function LeadsPage() {
     }
   }, [leads]);
 
-  const handleAddNewService = async () => {
+  const handleAddNewService = async (mode: 'create' | 'edit' = 'create') => {
     const trimmed = newServiceName.trim();
     if (!trimmed) return;
+    const addonPrice = Math.max(0, Number(newServicePrice) || 0);
+    const addonNotes = newServiceNotes.trim();
     setIsSavingService(true);
     try {
-      const existing = services.find(s => s.label.toLowerCase() === trimmed.toLowerCase());
-      if (existing) {
-        setFormData(prev => ({
-          ...prev,
-          serviceType: existing.id,
-          servicesInterested: Array.from(new Set([...(prev.servicesInterested || []), existing.id]))
-        }));
+      // Check if an exact catalogue service already exists when trying to save permanently
+      const existingCatalog = resolvedCatalogOptions.find(s => s.name.toLowerCase() === trimmed.toLowerCase());
+      if (existingCatalog) {
+        if (mode === 'create') {
+          setFormData(prev => {
+            const updated = Array.from(new Set([...(prev.servicesInterested || []), existingCatalog.id]));
+            const prevSum = computeServicesSum(prev.servicesInterested || [], prev.customServiceAddons || []);
+            const nextSum = computeServicesSum(updated, prev.customServiceAddons || []);
+            const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
+            return {
+              ...prev,
+              serviceType: updated[0] as ServiceType,
+              servicesInterested: updated,
+              estimatedDealValue: shouldSyncDeal && nextSum > 0 ? String(nextSum) : prev.estimatedDealValue
+            };
+          });
+        } else {
+          setEditFormData(prev => {
+            const updated = Array.from(new Set([...(prev.servicesInterested || []), existingCatalog.id]));
+            const prevSum = computeServicesSum(prev.servicesInterested || [], prev.customServiceAddons || []);
+            const nextSum = computeServicesSum(updated, prev.customServiceAddons || []);
+            const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
+            return {
+              ...prev,
+              serviceType: updated[0] as ServiceType,
+              servicesInterested: updated,
+              estimatedDealValue: shouldSyncDeal && nextSum > 0 ? String(nextSum) : prev.estimatedDealValue
+            };
+          });
+        }
         setIsAddingService(false);
         setNewServiceName('');
+        setNewServicePrice('');
+        setNewServiceNotes('');
+        setSaveAddonToCatalog(false);
         return;
       }
 
-      const generatedId = trimmed.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || `SVC_${Date.now()}`;
-      const newSvc: AgencyService = {
-        id: generatedId,
-        label: trimmed,
-        isCustom: true
-      };
-
-      setServices(prev => [...prev, newSvc]);
-      setFormData(prev => ({
-        ...prev,
-        serviceType: newSvc.id,
-        servicesInterested: Array.from(new Set([...(prev.servicesInterested || []), newSvc.id]))
-      }));
-
       const orgId = activeOrganization?.id || '';
-      const res = await fetch('/api/services', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(orgId ? { 'x-organization-id': orgId } : {})
-        },
-        body: JSON.stringify({ label: trimmed, organizationId: orgId })
-      });
-      const data = await res.json();
-      if (data.success && data.data) {
-        setServices(prev => {
-          const filtered = prev.filter(s => s.id !== newSvc.id);
-          return [...filtered, data.data];
+      if (saveAddonToCatalog) {
+        // Explicitly save to Master Service Catalogue as requested
+        const res = await fetch('/api/services/catalog', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(orgId ? { 'x-organization-id': orgId } : {})
+          },
+          body: JSON.stringify({
+            organizationId: orgId,
+            name: trimmed,
+            category: 'Custom Services',
+            description: addonNotes || `Custom service: ${trimmed}`,
+            pricingType: 'FIXED',
+            basePrice: addonPrice,
+            startingPriceAt: addonPrice,
+            requiresAppointmentSlot: false,
+            taxRatePercent: 18,
+            status: 'ACTIVE'
+          })
         });
-        setFormData(prev => ({
-          ...prev,
-          serviceType: data.data.id,
-          servicesInterested: Array.from(new Set([...(prev.servicesInterested || []).filter(id => id !== newSvc.id), data.data.id]))
-        }));
+        const data = await res.json();
+        if (data.success && data.data) {
+          setCatalogItems(prev => [...prev, data.data]);
+          const updater = (prev: any) => {
+            const updated = Array.from(new Set([...(prev.servicesInterested || []), data.data.id]));
+            const prevSum = computeServicesSum(prev.servicesInterested || [], prev.customServiceAddons || []);
+            const nextSum = prevSum + addonPrice;
+            const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
+            return {
+              ...prev,
+              serviceType: (updated[0] || data.data.id) as ServiceType,
+              servicesInterested: updated,
+              estimatedDealValue: shouldSyncDeal && nextSum > 0 ? String(nextSum) : prev.estimatedDealValue
+            };
+          };
+          if (mode === 'create') setFormData(updater);
+          else setEditFormData(updater);
+          setActionAlert(`✨ "${trimmed}" saved to your Service Catalogue & selected!`);
+        }
+      } else {
+        // Default: keep Master Catalogue clean; attach as a one-off Custom Add-on on this Lead only
+        const newAddon: CustomServiceAddon = {
+          id: `addon-${Date.now()}`,
+          name: trimmed,
+          price: addonPrice,
+          ...(addonNotes ? { notes: addonNotes } : {}),
+          itemType: 'ADD_ON'
+        };
+        const updater = (prev: any) => {
+          const prevAddons = prev.customServiceAddons || [];
+          const nextAddons = [...prevAddons, newAddon];
+          const prevSum = computeServicesSum(prev.servicesInterested || [], prevAddons);
+          const nextSum = computeServicesSum(prev.servicesInterested || [], nextAddons);
+          const shouldSyncDeal = !prev.estimatedDealValue || Number(prev.estimatedDealValue) === prevSum;
+          return {
+            ...prev,
+            customServiceAddons: nextAddons,
+            estimatedDealValue: shouldSyncDeal && nextSum > 0 ? String(nextSum) : prev.estimatedDealValue
+          };
+        };
+        if (mode === 'create') setFormData(updater);
+        else setEditFormData(updater);
+        setActionAlert(`✨ Custom add-on "${trimmed}" attached to this enquiry!`);
       }
 
-      setActionAlert(`✨ New service "${trimmed}" added and selected!`);
       setTimeout(() => setActionAlert(null), 3500);
       setIsAddingService(false);
       setNewServiceName('');
+      setNewServicePrice('');
+      setNewServiceNotes('');
+      setSaveAddonToCatalog(false);
     } catch (e) {
       console.error('Error adding service:', e);
     } finally {
@@ -799,8 +976,9 @@ export default function LeadsPage() {
           customerType: formData.customerType,
           clientType: isB2C ? 'B2C' : 'B2B',
           organizationId: orgId,
-          serviceType: (selectedSvcs[0] || 'GENERAL_SERVICE') as ServiceType,
+          serviceType: (selectedSvcs[0] || (formData.customServiceAddons?.length ? 'CUSTOM_ADDON' : 'GENERAL_SERVICE')) as ServiceType,
           servicesInterested: selectedSvcs,
+          customServiceAddons: formData.customServiceAddons || [],
           estimatedDealValue: formData.estimatedDealValue ? Number(formData.estimatedDealValue) : 0
         })
       });
@@ -809,6 +987,9 @@ export default function LeadsPage() {
         setLeads(prev => [data.data, ...prev]);
         setIsModalOpen(false);
         setClientSelectionMode('NEW');
+        setServiceSearch('');
+        setServiceTypeFilter('ALL');
+        setIsAddingService(false);
         setFormData({
           customerType: 'INDIVIDUAL',
           clientId: '',
@@ -820,6 +1001,7 @@ export default function LeadsPage() {
           email: '',
           serviceType: '' as ServiceType,
           servicesInterested: [],
+          customServiceAddons: [],
           leadStage: 'NEW',
           source: 'WORD_OF_MOUTH',
           referrerName: '',
@@ -871,6 +1053,7 @@ export default function LeadsPage() {
       email: lead.email || '',
       serviceType: lead.serviceType,
       servicesInterested: existingSvcs,
+      customServiceAddons: lead.customServiceAddons ? [...lead.customServiceAddons] : [],
       leadStage: lead.leadStage,
       source: lead.source || 'WORD_OF_MOUTH',
       referrerName: lead.referrerName || '',
@@ -883,6 +1066,9 @@ export default function LeadsPage() {
       assignedTeam: resolvedTeam,
       assignedManagerId: lead.assignedManagerId || ''
     });
+    setServiceSearch('');
+    setServiceTypeFilter('ALL');
+    setIsAddingService(false);
     setIsEditModalOpen(true);
   };
 
@@ -893,15 +1079,16 @@ export default function LeadsPage() {
     try {
       const selectedSvcs = editFormData.servicesInterested && editFormData.servicesInterested.length > 0
         ? editFormData.servicesInterested
-        : (editFormData.serviceType ? [editFormData.serviceType] : ['GENERAL_SERVICE']);
+        : (editFormData.serviceType && editFormData.serviceType !== 'CUSTOM_ADDON' ? [editFormData.serviceType] : []);
 
       const res = await fetch(`/api/leads/${editingLead.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...editFormData,
-          serviceType: selectedSvcs[0] as ServiceType,
+          serviceType: (selectedSvcs[0] || (editFormData.customServiceAddons?.length ? 'CUSTOM_ADDON' : 'GENERAL_SERVICE')) as ServiceType,
           servicesInterested: selectedSvcs,
+          customServiceAddons: editFormData.customServiceAddons || [],
           estimatedDealValue: editFormData.estimatedDealValue ? Number(editFormData.estimatedDealValue) : 0
         })
       });
@@ -1095,6 +1282,265 @@ export default function LeadsPage() {
   const wonTotal = leads
     .filter(l => l.leadStage === 'WON')
     .reduce((sum, l) => sum + l.estimatedDealValue, 0);
+
+  const renderServicesPicker = (mode: 'create' | 'edit') => {
+    const activeData = mode === 'create' ? formData : editFormData;
+    const selectedIds = activeData.servicesInterested || [];
+    const customAddons = activeData.customServiceAddons || [];
+    const totalCount = selectedIds.length + customAddons.length;
+    const estimatedSum = computeServicesSum(selectedIds, customAddons);
+
+    const filteredCatalog = resolvedCatalogOptions.filter(opt => {
+      const matchesType = serviceTypeFilter === 'ALL' || opt.itemType === serviceTypeFilter;
+      const q = serviceSearch.trim().toLowerCase();
+      const matchesSearch = !q
+        || opt.name.toLowerCase().includes(q)
+        || opt.category.toLowerCase().includes(q)
+        || (opt.sku && opt.sku.toLowerCase().includes(q));
+      return matchesType && matchesSearch;
+    });
+
+    const toggleSvc = mode === 'create' ? toggleFormService : toggleEditFormService;
+    const syncDealVal = () => {
+      if (mode === 'create') {
+        setFormData(prev => ({ ...prev, estimatedDealValue: estimatedSum > 0 ? String(estimatedSum) : '' }));
+      } else {
+        setEditFormData(prev => ({ ...prev, estimatedDealValue: estimatedSum > 0 ? String(estimatedSum) : '' }));
+      }
+    };
+
+    return (
+      <div className="p-2.5 sm:p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1 min-w-0">
+            <Layers className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+            <span className="truncate">Catalogue &amp; Add-ons ({totalCount}) *</span>
+          </label>
+
+          {!isAddingService && (
+            <button
+              type="button"
+              onClick={() => setIsAddingService(true)}
+              className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 px-2 py-1 rounded-lg border border-orange-200 transition cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Custom Add-on</span>
+            </button>
+          )}
+        </div>
+
+        {/* Selected Chips Summary */}
+        {totalCount > 0 && (
+          <div className="flex flex-wrap items-center gap-1 p-1.5 bg-white border border-slate-200 rounded-lg">
+            {selectedIds.map(id => {
+              const opt = resolvedCatalogOptions.find(o => o.id === id);
+              return (
+                <span
+                  key={id}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-900 border border-orange-200"
+                >
+                  <span>{opt?.name || getServiceLabel(id)}</span>
+                  {opt && opt.price > 0 && (
+                    <span className="text-orange-700 font-mono">· ₹{opt.price.toLocaleString('en-IN')}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => toggleSvc(id)}
+                    className="text-orange-600 hover:text-rose-600 font-black ml-0.5 cursor-pointer"
+                    title="Remove"
+                  >
+                    ×
+                  </button>
+                </span>
+              );
+            })}
+            {customAddons.map(addon => (
+              <span
+                key={addon.id}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-900 border border-indigo-200"
+              >
+                <span>+ {addon.name}</span>
+                {Number(addon.price) > 0 && (
+                  <span className="text-indigo-700 font-mono">· ₹{Number(addon.price).toLocaleString('en-IN')}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => removeCustomAddon(mode, addon.id)}
+                  className="text-indigo-600 hover:text-rose-600 font-black ml-0.5 cursor-pointer"
+                  title="Remove add-on"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {estimatedSum > 0 && Number(activeData.estimatedDealValue || 0) !== estimatedSum && (
+              <button
+                type="button"
+                onClick={syncDealVal}
+                className="ml-auto text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full cursor-pointer whitespace-nowrap"
+              >
+                Use Sum ₹{estimatedSum.toLocaleString('en-IN')}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Inline One-Off Custom Add-on Form */}
+        {isAddingService && (
+          <div className="p-2 bg-orange-50/90 border border-orange-300 rounded-lg space-y-1.5 animate-fadeIn">
+            <div className="text-[10px] font-bold text-orange-900">Add Custom Service / Additional Work</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <input
+                type="text"
+                autoFocus
+                placeholder="e.g. Extra Saree Draping / Custom Edit"
+                value={newServiceName}
+                onChange={(e) => setNewServiceName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddNewService(mode);
+                  } else if (e.key === 'Escape') {
+                    setIsAddingService(false);
+                  }
+                }}
+                className="sm:col-span-2 bg-white border border-orange-300 rounded-lg px-2 py-1 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+              <input
+                type="number"
+                min="0"
+                placeholder="Price ₹ (Optional)"
+                value={newServicePrice}
+                onChange={(e) => setNewServicePrice(e.target.value)}
+                className="bg-white border border-orange-300 rounded-lg px-2 py-1 text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={saveAddonToCatalog}
+                  onChange={(e) => setSaveAddonToCatalog(e.target.checked)}
+                  className="rounded text-orange-600 focus:ring-orange-500"
+                />
+                <span>Also save to Catalogue for reuse</span>
+              </label>
+              <div className="flex items-center gap-1.5 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => { setIsAddingService(false); setNewServiceName(''); setNewServicePrice(''); setSaveAddonToCatalog(false); }}
+                  className="px-2 py-1 text-slate-600 hover:text-slate-800 text-[10px] font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddNewService(mode)}
+                  disabled={!newServiceName.trim() || isSavingService}
+                  className="px-2.5 py-1 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-lg text-[10px] font-bold cursor-pointer"
+                >
+                  {isSavingService ? 'Adding...' : 'Add Entry'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Search & Type Filter */}
+        {resolvedCatalogOptions.length > 0 && (
+          <div className="flex flex-col sm:flex-row gap-1.5">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search catalogue service, rental or SKU..."
+                value={serviceSearch}
+                onChange={(e) => setServiceSearch(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-lg pl-6 pr-2 py-1 text-[11px] text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              />
+            </div>
+            <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[10px] font-bold shrink-0 self-start">
+              {([
+                { k: 'ALL', l: 'All' },
+                { k: 'SERVICE', l: 'Services' },
+                { k: 'RENTAL_PRODUCT', l: 'Rentals' }
+              ] as const).map(tab => (
+                <button
+                  key={tab.k}
+                  type="button"
+                  onClick={() => setServiceTypeFilter(tab.k)}
+                  className={`px-2 py-0.5 rounded-md transition cursor-pointer ${serviceTypeFilter === tab.k
+                    ? 'bg-orange-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                >
+                  {tab.l}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {resolvedCatalogOptions.length === 0 ? (
+          <div className="p-3 bg-orange-50/50 border border-dashed border-orange-300 rounded-lg text-center space-y-1.5">
+            <p className="text-[11px] font-bold text-slate-800">No Services or Rentals in Catalogue yet</p>
+            <div className="flex items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsAddingService(true)}
+                className="px-2.5 py-1 bg-orange-600 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+              >
+                + Add Custom Service
+              </button>
+              <Link href="/services" className="px-2.5 py-1 bg-white text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold">
+                Open Catalogue ↗
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
+            {filteredCatalog.length === 0 ? (
+              <p className="col-span-full text-center text-[11px] text-slate-400 py-3">
+                No catalogue item matches &quot;{serviceSearch}&quot;. Use + Custom Add-on above.
+              </p>
+            ) : filteredCatalog.map(svc => {
+              const isSelected = selectedIds.includes(svc.id);
+              const isRental = svc.itemType === 'RENTAL_PRODUCT';
+              return (
+                <button
+                  key={svc.id}
+                  type="button"
+                  onClick={() => toggleSvc(svc.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-left border transition-all flex items-center justify-between gap-2 cursor-pointer ${isSelected
+                    ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                    }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded shrink-0 ${isRental ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}`}>
+                        {isRental ? 'Rental' : 'Service'}
+                      </span>
+                      <span className="text-[11px] leading-tight truncate">{svc.name}</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                      {svc.price > 0 ? `₹${svc.price.toLocaleString('en-IN')}` : 'Custom quote'}
+                      {svc.durationLabel ? ` · ${svc.durationLabel}` : ''}
+                      {svc.sku ? ` · ${svc.sku}` : ''}
+                    </div>
+                  </div>
+                  <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
+                    }`}>
+                    {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-3 sm:space-y-5 pb-12 animate-fadeIn">
@@ -1625,7 +2071,7 @@ export default function LeadsPage() {
                   <div className="flex flex-wrap gap-1">
                     {(lead.servicesInterested && lead.servicesInterested.length > 0
                       ? lead.servicesInterested
-                      : [lead.serviceType || 'GENERAL']
+                      : (lead.serviceType && lead.serviceType !== 'CUSTOM_ADDON' ? [lead.serviceType] : [])
                     ).map(svcId => (
                       <span
                         key={svcId}
@@ -1633,6 +2079,16 @@ export default function LeadsPage() {
                       >
                         <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
                         <span>{getServiceLabel(svcId)}</span>
+                      </span>
+                    ))}
+                    {(lead.customServiceAddons || []).map(addon => (
+                      <span
+                        key={addon.id}
+                        className="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 inline-flex items-center gap-1"
+                      >
+                        <span className="text-indigo-500">+</span>
+                        <span>{addon.name}</span>
+                        {Number(addon.price) > 0 && <span className="font-mono text-[10px]">(₹{Number(addon.price).toLocaleString('en-IN')})</span>}
                       </span>
                     ))}
                   </div>
@@ -2224,105 +2680,8 @@ export default function LeadsPage() {
                 </div>
               </div>
 
-              {/* SECTION 2: Services Inquired */}
-              <div className="p-2.5 sm:p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1 min-w-0">
-                    <Layers className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                    <span className="truncate">Services Inquired ({(formData.servicesInterested || []).length}) *</span>
-                  </label>
-
-                  {!isAddingService && (
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingService(true)}
-                      className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 px-2 py-1 rounded-lg border border-orange-200 transition cursor-pointer shrink-0 whitespace-nowrap"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Custom Service</span>
-                    </button>
-                  )}
-                </div>
-
-                {isAddingService && (
-                  <div className="p-2 bg-orange-50 border border-orange-300 rounded-lg space-y-1.5 animate-fadeIn">
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        autoFocus
-                        placeholder="New service name..."
-                        value={newServiceName}
-                        onChange={(e) => setNewServiceName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleAddNewService();
-                          } else if (e.key === 'Escape') {
-                            setIsAddingService(false);
-                          }
-                        }}
-                        className="flex-1 bg-white border border-orange-300 rounded-lg px-2 py-1 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddNewService}
-                        disabled={!newServiceName.trim() || isSavingService}
-                        className="px-2.5 py-1 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold cursor-pointer"
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setIsAddingService(false); setNewServiceName(''); }}
-                        className="p-1 text-slate-500 hover:text-slate-700 text-xs font-bold"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {services.length === 0 ? (
-                  <div className="p-3 bg-orange-50/50 border border-dashed border-orange-300 rounded-lg text-center space-y-1.5">
-                    <p className="text-[11px] font-bold text-slate-800">No Services in Catalog</p>
-                    <div className="flex items-center justify-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setIsAddingService(true)}
-                        className="px-2.5 py-1 bg-orange-600 text-white rounded-lg text-[11px] font-bold cursor-pointer"
-                      >
-                        + Add Service
-                      </button>
-                      <Link href="/services" className="px-2.5 py-1 bg-white text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold">
-                        Catalog ↗
-                      </Link>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-0.5">
-                    {services.map(svc => {
-                      const isSelected = (formData.servicesInterested || []).includes(svc.id);
-                      return (
-                        <button
-                          key={svc.id}
-                          type="button"
-                          onClick={() => toggleFormService(svc.id)}
-                          className={`px-2.5 py-1.5 rounded-lg text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
-                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold'
-                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                            }`}
-                        >
-                          <span className="text-[11px] leading-tight truncate mr-2">{svc.label}</span>
-                          <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
-                            }`}>
-                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              {/* SECTION 2: Services & Rentals from Catalogue + Custom Add-ons */}
+              {renderServicesPicker('create')}
 
               {/* Deal Value & Lead Status (2-col compact row) */}
               <div className="grid grid-cols-2 gap-2">
@@ -2759,41 +3118,7 @@ export default function LeadsPage() {
                 </div>
               </div>
 
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                    <Layers className="w-3.5 h-3.5 text-orange-600" />
-                    <span>Services Inquired ({(editFormData.servicesInterested || []).length})</span>
-                  </label>
-                </div>
-
-                {services.length === 0 ? (
-                  <p className="text-[11px] text-slate-500">No services in catalog.</p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-0.5">
-                    {services.map(svc => {
-                      const isSelected = (editFormData.servicesInterested || []).includes(svc.id);
-                      return (
-                        <button
-                          key={svc.id}
-                          type="button"
-                          onClick={() => toggleEditFormService(svc.id)}
-                          className={`px-2.5 py-1.5 rounded-lg text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
-                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold'
-                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                            }`}
-                        >
-                          <span className="text-[11px] leading-tight truncate mr-2">{svc.label}</span>
-                          <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
-                            }`}>
-                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              {renderServicesPicker('edit')}
 
               <div className="grid grid-cols-2 gap-2">
                 <div>

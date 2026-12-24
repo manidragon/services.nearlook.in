@@ -20,13 +20,13 @@ export async function POST(req: Request) {
     const targetOrgId = body.organizationId || getRequestOrgId(req);
     const { leadId, clientBusiness, clientContact, clientPhone, clientEmail, lineItems, gstType, paymentTerms, lateFeeTerms } = body;
 
-    if (!leadId || !clientBusiness || !clientContact || !clientPhone || !lineItems || lineItems.length === 0) {
-      return NextResponse.json({ success: false, error: 'Lead, client details, and at least one item are required.' }, { status: 400 });
+    if (!clientBusiness || !clientContact || !clientPhone || !lineItems || lineItems.length === 0) {
+      return NextResponse.json({ success: false, error: 'Client details and at least one item are required.' }, { status: 400 });
     }
 
     const quotation = await DataService.createQuotation({
       organizationId: targetOrgId,
-      leadId,
+      leadId: leadId || '',
       clientBusiness,
       clientContact,
       clientPhone,

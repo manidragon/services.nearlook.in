@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       clientId, leadName, businessName, businessCategory, address, city, whatsappNumber, email, serviceType, 
       leadStage, estimatedDealValue, notes, assignedTeam, assignedManagerId,
       source, referrerName, leadGeneratedDate, contactedDate, nextFollowUpDate, followUpNotes, convertedDate,
-      servicesInterested, isGreetingSent, greetingSentAt,
+      servicesInterested, customServiceAddons, isGreetingSent, greetingSentAt,
       customerType, clientType, client_type
     } = body;
 
@@ -59,6 +59,7 @@ export async function POST(req: Request) {
       email: email || undefined,
       serviceType: (multiServices[0] as any) || serviceType || '',
       servicesInterested: multiServices,
+      customServiceAddons: Array.isArray(customServiceAddons) ? customServiceAddons : undefined,
       leadStage: leadStage || 'NEW',
       source: source || 'WORD_OF_MOUTH',
       referrerName: referrerName || undefined,

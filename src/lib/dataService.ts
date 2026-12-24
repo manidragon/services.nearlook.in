@@ -2472,6 +2472,7 @@ const rawDataService = {
       serviceType: data.serviceType || (servicesList[0] as ServiceType) || '',
       servicesInterested: servicesList,
       serviceInterested: servicesList.join(', '),
+      customServiceAddons: Array.isArray(data.customServiceAddons) ? data.customServiceAddons : undefined,
       leadGeneratedDate: data.leadGeneratedDate || todayStr,
       contactedDate: data.leadStage === 'CONTACTED' ? (data.contactedDate || todayStr) : data.contactedDate,
       convertedDate: data.leadStage === 'WON' ? (data.convertedDate || todayStr) : data.convertedDate,
@@ -2531,6 +2532,7 @@ const rawDataService = {
       console.error('Auto lead WhatsApp trigger error:', e);
     }
 
+    persistStore();
     return newLead;
   },
 
@@ -2774,12 +2776,12 @@ const rawDataService = {
 
   createQuotation: async (data: {
     organizationId?: string;
-    leadId: string;
+    leadId?: string;
     clientBusiness: string;
     clientContact: string;
     clientPhone: string;
     clientEmail?: string;
-    lineItems: { description: string; quantity: number; unitPrice: number }[];
+    lineItems: { description: string; quantity: number; unitPrice: number; catalogItemId?: string; itemSource?: 'CATALOGUE_SERVICE' | 'CATALOGUE_RENTAL' | 'CUSTOM_ADDON'; sku?: string }[];
     gstType: GSTType;
     paymentTerms?: string;
     lateFeeTerms?: string;
@@ -2791,7 +2793,10 @@ const rawDataService = {
       description: item.description,
       quantity: Number(item.quantity) || 1,
       unitPrice: Number(item.unitPrice) || 0,
-      amount: (Number(item.quantity) || 1) * (Number(item.unitPrice) || 0)
+      amount: (Number(item.quantity) || 1) * (Number(item.unitPrice) || 0),
+      ...(item.catalogItemId ? { catalogItemId: item.catalogItemId } : {}),
+      ...(item.itemSource ? { itemSource: item.itemSource } : {}),
+      ...(item.sku ? { sku: item.sku } : {})
     }));
 
     const subtotal = items.reduce((sum, i) => sum + i.amount, 0);
@@ -2818,7 +2823,7 @@ const rawDataService = {
       id: `quote-${Date.now()}`,
       organizationId: targetOrgId,
       quotationNumber: nextNum,
-      leadId: data.leadId,
+      leadId: data.leadId || '',
       clientBusiness: data.clientBusiness,
       clientContact: data.clientContact,
       clientPhone: data.clientPhone,
@@ -2839,8 +2844,12 @@ const rawDataService = {
 
     quotationsList.unshift(quotation);
 
-    // 1. Update lead status to Proposal Sent automatically
-    await DataService.updateLeadStatus(data.leadId, 'PROPOSAL_SENT');
+    // 1. Update lead status to Proposal Sent automatically when linked to a lead
+    if (data.leadId) {
+      await DataService.updateLeadStatus(data.leadId, 'PROPOSAL_SENT');
+    }
+
+    persistStore();
 
     // 2. Automated WhatsApp Dispatch to Client
     try {
@@ -2896,6 +2905,7 @@ const rawDataService = {
     }
 
     Object.assign(quote, data, { updatedAt: new Date().toISOString() });
+    persistStore();
     return quote;
   },
 
@@ -5498,14 +5508,7 @@ const rawDataService = {
       isCustom: true
     };
     agencyServicesList.push(newService);
-    try {
-      DataService.createServiceItem({
-        organizationId: targetOrgId,
-        name: trimmed,
-        category: 'Custom Services',
-        basePrice: 0
-      });
-    } catch (e) { }
+    persistStore();
     return newService;
   },
 

@@ -245,6 +245,14 @@ export interface ConsultationNote {
   isPrivate?: boolean;
 }
 
+export interface CustomServiceAddon {
+  id: string;
+  name: string;
+  price?: number;
+  notes?: string;
+  itemType?: 'CUSTOM_SERVICE' | 'ADD_ON';
+}
+
 export interface Lead {
   id: string;
   organizationId?: string;
@@ -261,6 +269,7 @@ export interface Lead {
   contactName?: string;
   serviceInterested?: string;
   servicesInterested?: string[]; // Multiple selected services (e.g. ['WEB_DEV', 'AI_AUTOMATION', 'SOCIAL_MEDIA'])
+  customServiceAddons?: CustomServiceAddon[]; // One-off add-on services / additional scope specific to this enquiry
   assignedStaffName?: string;
   serviceType: ServiceType;
   leadStage: LeadStage;
@@ -292,6 +301,9 @@ export interface QuotationLineItem {
   quantity: number;
   unitPrice: number; // in ₹ INR
   amount: number; // in ₹ INR
+  catalogItemId?: string;
+  itemSource?: 'CATALOGUE_SERVICE' | 'CATALOGUE_RENTAL' | 'CUSTOM_ADDON';
+  sku?: string;
 }
 
 export interface Quotation {

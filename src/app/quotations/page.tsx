@@ -22,7 +22,9 @@ import {
   Lock,
   Pencil,
   FolderKanban,
-  Download
+  Download,
+  Search,
+  Check
 } from 'lucide-react';
 import { Quotation, QuotationLineItem, GSTType, Lead, Client, ServiceCatalogueItem } from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
@@ -52,6 +54,16 @@ function QuotationContent() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [actionAlert, setActionAlert] = useState<string | null>(null);
+
+  // Catalogue Picker & Custom Add-on State (shared across Create & Edit Quotation)
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogTypeFilter, setCatalogTypeFilter] = useState<'ALL' | 'SERVICE' | 'RENTAL_PRODUCT'>('ALL');
+  const [isAddingCustomItem, setIsAddingCustomItem] = useState(false);
+  const [customAddonDesc, setCustomAddonDesc] = useState('');
+  const [customAddonQty, setCustomAddonQty] = useState('1');
+  const [customAddonPrice, setCustomAddonPrice] = useState('');
+  const [saveCustomToCatalog, setSaveCustomToCatalog] = useState(false);
+  const [isSavingCustomCatalog, setIsSavingCustomCatalog] = useState(false);
 
   // Auto Convert to Project Modal
   const [showConvertModal, setShowConvertModal] = useState(false);
@@ -129,6 +141,77 @@ function QuotationContent() {
   // Sync if query params exist (Once only to prevent duplicate modals and submissions)
   const hasInitializedFromQuery = React.useRef(false);
 
+  const buildLineItemsFromLead = (lead: Lead, catalog: ServiceCatalogueItem[]): QuotationLineItem[] => {
+    const items: QuotationLineItem[] = [];
+    const svcIds = (lead.servicesInterested && lead.servicesInterested.length > 0
+      ? lead.servicesInterested
+      : (lead.serviceType && lead.serviceType !== 'CUSTOM_ADDON' && lead.serviceType !== 'GENERAL_SERVICE' ? [lead.serviceType] : [])
+    ).filter(Boolean);
+
+    svcIds.forEach((svcId, idx) => {
+      if (svcId === 'CUSTOM_ADDON' || svcId === 'GENERAL_SERVICE') return;
+      const srv = catalog.find(c => c.id === svcId);
+      if (srv) {
+        const isRental = srv.itemType === 'RENTAL_PRODUCT';
+        const price = isRental
+          ? Number(srv.rentalRate ?? srv.basePrice ?? srv.startingPriceAt ?? 0)
+          : Number(srv.startingPriceAt ?? srv.basePrice ?? 0);
+        const rentalSuffix = isRental && srv.rentalBillingLabel ? ` (${srv.rentalBillingLabel})` : '';
+        items.push({
+          id: `item-lead-${Date.now()}-${idx}`,
+          description: `${srv.name}${srv.sku ? ` [${srv.sku}]` : ''}${rentalSuffix}${srv.description ? ` - ${srv.description}` : ''}`,
+          quantity: 1,
+          unitPrice: price,
+          amount: price,
+          catalogItemId: srv.id,
+          itemSource: isRental ? 'CATALOGUE_RENTAL' : 'CATALOGUE_SERVICE',
+          sku: srv.sku
+        });
+      } else {
+        items.push({
+          id: `item-lead-${Date.now()}-${idx}`,
+          description: svcId.replace(/_/g, ' '),
+          quantity: 1,
+          unitPrice: 0,
+          amount: 0,
+          itemSource: 'CUSTOM_ADDON'
+        });
+      }
+    });
+
+    (lead.customServiceAddons || []).forEach((addon, idx) => {
+      const price = Number(addon.price) || 0;
+      items.push({
+        id: `item-addon-${Date.now()}-${idx}`,
+        description: addon.notes ? `${addon.name} - ${addon.notes}` : addon.name,
+        quantity: 1,
+        unitPrice: price,
+        amount: price,
+        itemSource: 'CUSTOM_ADDON'
+      });
+    });
+
+    if (items.length === 0) {
+      if (lead.estimatedDealValue > 0) {
+        items.push({
+          id: 'item-1',
+          description: `${(lead.serviceType || 'Service').replace(/_/g, ' ')} Scope Deliverables`,
+          quantity: 1,
+          unitPrice: lead.estimatedDealValue,
+          amount: lead.estimatedDealValue,
+          itemSource: 'CUSTOM_ADDON'
+        });
+      } else {
+        items.push({ id: 'item-1', description: '', quantity: 1, unitPrice: 0, amount: 0 });
+      }
+    } else if (lead.estimatedDealValue > 0 && items.every(i => i.unitPrice === 0)) {
+      items[0].unitPrice = lead.estimatedDealValue;
+      items[0].amount = lead.estimatedDealValue * (items[0].quantity || 1);
+    }
+
+    return items;
+  };
+
   useEffect(() => {
     if (hasInitializedFromQuery.current) return;
 
@@ -149,25 +232,16 @@ function QuotationContent() {
       if (lead) {
         hasInitializedFromQuery.current = true;
         setSelectedLeadId(lead.id);
+        setClientType(lead.clientType === 'B2B' || lead.customerType === 'BUSINESS' ? 'B2B' : 'B2C');
         setClientBusiness(lead.businessName);
         setClientContact(lead.leadName);
         setClientPhone(lead.whatsappNumber);
         setClientEmail(lead.email || '');
-        if (lead.estimatedDealValue > 0) {
-          setLineItems([
-            {
-              id: 'item-1',
-              description: `${lead.serviceType.replace(/_/g, ' ')} Development & Implementation`,
-              quantity: 1,
-              unitPrice: lead.estimatedDealValue,
-              amount: lead.estimatedDealValue
-            }
-          ]);
-        }
+        setLineItems(buildLineItemsFromLead(lead, serviceCatalog));
         setIsModalOpen(true);
       }
     }
-  }, [searchParams, leads, quotations]);
+  }, [searchParams, leads, quotations, serviceCatalog]);
 
   // Real-time synchronization across CRM pages & AI Copilot
   useEffect(() => {
@@ -182,21 +256,12 @@ function QuotationContent() {
     setSelectedLeadId(leadId);
     const lead = leads.find(l => l.id === leadId);
     if (lead) {
+      setClientType(lead.clientType === 'B2B' || lead.customerType === 'BUSINESS' ? 'B2B' : 'B2C');
       setClientBusiness(lead.businessName);
       setClientContact(lead.leadName);
       setClientPhone(lead.whatsappNumber);
       setClientEmail(lead.email || '');
-      if (lead.estimatedDealValue > 0) {
-        setLineItems([
-          {
-            id: 'item-1',
-            description: `${lead.serviceType.replace(/_/g, ' ')} Scope Deliverables`,
-            quantity: 1,
-            unitPrice: lead.estimatedDealValue,
-            amount: lead.estimatedDealValue
-          }
-        ]);
-      }
+      setLineItems(buildLineItemsFromLead(lead, serviceCatalog));
     }
   };
 
@@ -229,6 +294,425 @@ function QuotationContent() {
   const removeLineItem = (index: number) => {
     if (lineItems.length === 1) return;
     setLineItems(lineItems.filter((_, i) => i !== index));
+  };
+
+  const addCatalogueLineItem = (mode: 'create' | 'edit', srv: ServiceCatalogueItem) => {
+    const isRental = srv.itemType === 'RENTAL_PRODUCT';
+    const price = isRental
+      ? Number(srv.rentalRate ?? srv.basePrice ?? srv.startingPriceAt ?? 0)
+      : Number(srv.startingPriceAt ?? srv.basePrice ?? 0);
+    const rentalSuffix = isRental && srv.rentalBillingLabel ? ` (${srv.rentalBillingLabel})` : '';
+    const newItem: QuotationLineItem = {
+      id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      description: `${srv.name}${srv.sku ? ` [${srv.sku}]` : ''}${rentalSuffix}${srv.description ? ` - ${srv.description}` : ''}`,
+      quantity: 1,
+      unitPrice: price,
+      amount: price,
+      catalogItemId: srv.id,
+      itemSource: isRental ? 'CATALOGUE_RENTAL' : 'CATALOGUE_SERVICE',
+      sku: srv.sku
+    };
+    const setter = mode === 'create' ? setLineItems : setEditLineItems;
+    setter(prev => {
+      if (prev.length === 1 && !prev[0].description.trim() && Number(prev[0].unitPrice || 0) === 0) {
+        return [newItem];
+      }
+      return [...prev, newItem];
+    });
+  };
+
+  const handleAddCustomAddonItem = async (mode: 'create' | 'edit') => {
+    const desc = customAddonDesc.trim();
+    if (!desc) return;
+    const qty = Math.max(1, Number(customAddonQty) || 1);
+    const price = Math.max(0, Number(customAddonPrice) || 0);
+    const setter = mode === 'create' ? setLineItems : setEditLineItems;
+
+    let savedCatalogId: string | undefined;
+    if (saveCustomToCatalog) {
+      setIsSavingCustomCatalog(true);
+      try {
+        const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || '';
+        const res = await fetch('/api/services/catalog', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(orgId ? { 'x-organization-id': orgId } : {})
+          },
+          body: JSON.stringify({
+            organizationId: orgId,
+            name: desc,
+            category: 'Custom Services',
+            description: desc,
+            pricingType: 'FIXED',
+            basePrice: price,
+            startingPriceAt: price,
+            requiresAppointmentSlot: false,
+            taxRatePercent: 18,
+            status: 'ACTIVE'
+          })
+        });
+        const data = await res.json();
+        if (data.success && data.data) {
+          savedCatalogId = data.data.id;
+          setServiceCatalog(prev => [...prev, data.data]);
+        }
+      } catch (e) {
+        console.error('Error saving custom item to catalogue:', e);
+      } finally {
+        setIsSavingCustomCatalog(false);
+      }
+    }
+
+    const newItem: QuotationLineItem = {
+      id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      description: desc,
+      quantity: qty,
+      unitPrice: price,
+      amount: qty * price,
+      ...(savedCatalogId ? { catalogItemId: savedCatalogId, itemSource: 'CATALOGUE_SERVICE' as const } : { itemSource: 'CUSTOM_ADDON' as const })
+    };
+
+    setter(prev => {
+      if (prev.length === 1 && !prev[0].description.trim() && Number(prev[0].unitPrice || 0) === 0) {
+        return [newItem];
+      }
+      return [...prev, newItem];
+    });
+
+    setIsAddingCustomItem(false);
+    setCustomAddonDesc('');
+    setCustomAddonQty('1');
+    setCustomAddonPrice('');
+    setSaveCustomToCatalog(false);
+  };
+
+  const renderLineItemsBuilder = (mode: 'create' | 'edit') => {
+    const items = mode === 'create' ? lineItems : editLineItems;
+    const onItemChange = mode === 'create' ? handleItemChange : handleEditItemChange;
+    const onRemoveItem = mode === 'create' ? removeLineItem : removeEditLineItem;
+    const currency = activeOrganization?.currencySymbol || '₹';
+
+    const activeCatalog = serviceCatalog.filter(s => s.status !== 'INACTIVE');
+    const filteredCatalog = activeCatalog.filter(s => {
+      const isRental = s.itemType === 'RENTAL_PRODUCT';
+      const matchesType =
+        catalogTypeFilter === 'ALL' ||
+        (catalogTypeFilter === 'RENTAL_PRODUCT' && isRental) ||
+        (catalogTypeFilter === 'SERVICE' && !isRental);
+      const q = catalogSearch.trim().toLowerCase();
+      const matchesQ = !q ||
+        s.name.toLowerCase().includes(q) ||
+        (s.category || '').toLowerCase().includes(q) ||
+        (s.sku || '').toLowerCase().includes(q);
+      return matchesType && matchesQ;
+    });
+
+    return (
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-slate-700">
+            2. Services / Rentals &amp; Pricing ({currency}):
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsAddingCustomItem(prev => !prev)}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition-all cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add-on / Custom Service</span>
+          </button>
+        </div>
+
+        {/* Catalogue Quick-Picker (Search + Services / Rentals Filter) */}
+        {activeCatalog.length > 0 && (
+          <div className="p-2.5 bg-orange-50/50 border border-orange-200/80 rounded-xl space-y-2">
+            <div className="flex flex-col sm:flex-row gap-1.5">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Pick from Service / Rental Catalogue..."
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  className="w-full bg-white border border-orange-200 rounded-lg pl-8 pr-2.5 py-1.5 text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[10px] font-bold shrink-0 self-start">
+                {([
+                  { k: 'ALL', l: 'All' },
+                  { k: 'SERVICE', l: 'Services' },
+                  { k: 'RENTAL_PRODUCT', l: 'Rentals' }
+                ] as const).map(tab => (
+                  <button
+                    key={tab.k}
+                    type="button"
+                    onClick={() => setCatalogTypeFilter(tab.k)}
+                    className={`px-2 py-1 rounded-md transition cursor-pointer ${catalogTypeFilter === tab.k
+                      ? 'bg-orange-600 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                  >
+                    {tab.l}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-0.5">
+              {filteredCatalog.length === 0 ? (
+                <div className="col-span-full text-center text-[11px] text-slate-500 py-2">
+                  No matching catalogue entry. Click &quot;+ Add-on / Custom Service&quot; above.
+                </div>
+              ) : filteredCatalog.map(srv => {
+                const isRental = srv.itemType === 'RENTAL_PRODUCT';
+                const price = isRental
+                  ? Number(srv.rentalRate ?? srv.basePrice ?? srv.startingPriceAt ?? 0)
+                  : Number(srv.startingPriceAt ?? srv.basePrice ?? 0);
+                const addedCount = items.filter(li => li.catalogItemId === srv.id).length;
+
+                return (
+                  <button
+                    key={srv.id}
+                    type="button"
+                    onClick={() => addCatalogueLineItem(mode, srv)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${addedCount > 0
+                      ? 'bg-white border-orange-400 ring-1 ring-orange-200'
+                      : 'bg-white border-slate-200 hover:border-orange-300 hover:bg-orange-50/40'
+                      }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span className={`text-[9px] font-black uppercase px-1 rounded shrink-0 ${isRental ? 'bg-purple-100 text-purple-700' : 'bg-orange-100 text-orange-700'}`}>
+                          {isRental ? 'Rental' : 'Service'}
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-900 truncate">{srv.name}</span>
+                      </div>
+                      <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                        {currency}{price.toLocaleString('en-IN')}
+                        {isRental && srv.rentalBillingLabel ? ` ${srv.rentalBillingLabel}` : ''}
+                        {srv.sku ? ` · ${srv.sku}` : ''}
+                      </div>
+                    </div>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 inline-flex items-center gap-0.5 ${addedCount > 0
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-orange-50 text-orange-700 border border-orange-200'
+                      }`}>
+                      {addedCount > 0 ? <><Check className="w-2.5 h-2.5" /> +1</> : '+ Add'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Custom / Add-on Entry Box */}
+        {isAddingCustomItem && (
+          <div className="p-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2 animate-fadeIn">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-indigo-950">Add Custom Service / Additional Work</span>
+              <button
+                type="button"
+                onClick={() => setIsAddingCustomItem(false)}
+                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-12 gap-2">
+              <input
+                type="text"
+                autoFocus
+                placeholder="e.g. Extra Saree Draping / On-site Touchup"
+                value={customAddonDesc}
+                onChange={(e) => setCustomAddonDesc(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddCustomAddonItem(mode);
+                  }
+                }}
+                className="col-span-12 sm:col-span-6 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <input
+                type="number"
+                min="1"
+                placeholder="Qty"
+                value={customAddonQty}
+                onChange={(e) => setCustomAddonQty(e.target.value)}
+                className="col-span-4 sm:col-span-2 bg-white border border-indigo-200 rounded-lg px-2 py-1.5 text-xs text-center font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <input
+                type="number"
+                min="0"
+                placeholder={`Rate (${currency})`}
+                value={customAddonPrice}
+                onChange={(e) => setCustomAddonPrice(e.target.value)}
+                className="col-span-8 sm:col-span-4 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs text-right font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={saveCustomToCatalog}
+                  onChange={(e) => setSaveCustomToCatalog(e.target.checked)}
+                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>Also save to Service Catalogue (reusable)</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => handleAddCustomAddonItem(mode)}
+                disabled={!customAddonDesc.trim() || isSavingCustomCatalog}
+                className="ml-auto px-3 py-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+              >
+                {isSavingCustomCatalog ? 'Saving...' : 'Add to Quotation'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Card View (< 640px) - Zero Overflow */}
+        <div className="space-y-2 sm:hidden">
+          {items.map((item, idx) => (
+            <div key={item.id || idx} className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${item.itemSource === 'CATALOGUE_RENTAL'
+                  ? 'bg-purple-100 text-purple-700'
+                  : item.itemSource === 'CATALOGUE_SERVICE'
+                    ? 'bg-orange-100 text-orange-700'
+                    : 'bg-slate-100 text-slate-600'
+                  }`}>
+                  {item.itemSource === 'CATALOGUE_RENTAL' ? 'Catalogue Rental' : item.itemSource === 'CATALOGUE_SERVICE' ? 'Catalogue Service' : 'Add-on / Custom'}
+                </span>
+                {items.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveItem(idx)}
+                    className="text-slate-400 hover:text-rose-600 p-1"
+                    title="Remove item"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                required
+                placeholder="Service / add-on description..."
+                value={item.description}
+                onChange={(e) => onItemChange(idx, 'description', e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              />
+              <div className="grid grid-cols-12 gap-1.5 items-center">
+                <div className="col-span-3">
+                  <label className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Qty</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={item.quantity}
+                    onChange={(e) => onItemChange(idx, 'quantity', e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 text-xs text-center font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  />
+                </div>
+                <div className="col-span-5">
+                  <label className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Rate ({currency})</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={item.unitPrice}
+                    onChange={(e) => onItemChange(idx, 'unitPrice', e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs text-right font-mono font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  />
+                </div>
+                <div className="col-span-4 text-right">
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Amount</span>
+                  <span className="font-mono font-black text-xs text-slate-900">
+                    {currency}{(item.amount || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table View (>= 640px) */}
+        <div className="hidden sm:block border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
+              <tr>
+                <th className="p-2.5">Scope / Item Description</th>
+                <th className="p-2.5 w-20 text-center">Qty</th>
+                <th className="p-2.5 w-32 text-right">Unit Price ({currency})</th>
+                <th className="p-2.5 w-32 text-right">Amount ({currency})</th>
+                <th className="p-2.5 w-10"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {items.map((item, idx) => (
+                <tr key={item.id || idx}>
+                  <td className="p-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded shrink-0 ${item.itemSource === 'CATALOGUE_RENTAL'
+                        ? 'bg-purple-100 text-purple-700'
+                        : item.itemSource === 'CATALOGUE_SERVICE'
+                          ? 'bg-orange-100 text-orange-700'
+                          : 'bg-slate-100 text-slate-600'
+                        }`}>
+                        {item.itemSource === 'CATALOGUE_RENTAL' ? 'Rental' : item.itemSource === 'CATALOGUE_SERVICE' ? 'Catalogue' : 'Add-on'}
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Service or custom add-on description..."
+                        value={item.description}
+                        onChange={(e) => onItemChange(idx, 'description', e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                      />
+                    </div>
+                  </td>
+                  <td className="p-2">
+                    <input
+                      type="number"
+                      min="1"
+                      value={item.quantity}
+                      onChange={(e) => onItemChange(idx, 'quantity', e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 text-center font-mono focus:outline-none focus:ring-1 focus:ring-orange-500"
+                    />
+                  </td>
+                  <td className="p-2">
+                    <input
+                      type="number"
+                      min="0"
+                      value={item.unitPrice}
+                      onChange={(e) => onItemChange(idx, 'unitPrice', e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 text-right font-mono font-bold focus:outline-none focus:ring-1 focus:ring-orange-500"
+                    />
+                  </td>
+                  <td className="p-2 text-right font-mono font-black text-slate-900">
+                    {currency}{(item.amount || 0).toLocaleString('en-IN')}
+                  </td>
+                  <td className="p-2 text-center">
+                    {items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem(idx)}
+                        className="text-slate-400 hover:text-rose-600 p-1"
+                        title="Remove item"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
   };
 
   // Grand totals
@@ -1053,112 +1537,8 @@ function QuotationContent() {
                   </div>
                 </div>
 
-                {/* Line Items Table */}
-                <div>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                    <div className="text-xs font-bold text-slate-700">2. Itemized Deliverables & Pricing ({activeOrganization?.currencySymbol || '₹'}):</div>
-                    <div className="flex items-center gap-2">
-                      {serviceCatalog.length > 0 && (
-                        <select
-                          onChange={(e) => {
-                            const srv = serviceCatalog.find(s => s.id === e.target.value);
-                            if (srv) {
-                              setLineItems(prev => [
-                                ...prev,
-                                {
-                                  id: `item-${Date.now()}`,
-                                  description: `${srv.name}${srv.description ? ` - ${srv.description}` : ''}`,
-                                  quantity: 1,
-                                  unitPrice: srv.basePrice,
-                                  amount: srv.basePrice
-                                }
-                              ]);
-                              e.target.value = '';
-                            }
-                          }}
-                          className="text-[11px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 rounded-lg border border-orange-200 transition-all cursor-pointer"
-                        >
-                          <option value="">⚡ + Add from Catalogue</option>
-                          {serviceCatalog.map(s => (
-                            <option key={s.id} value={s.id}>
-                              {s.name} ({activeOrganization?.currencySymbol || '₹'}{s.basePrice.toLocaleString()})
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <button
-                        type="button"
-                        onClick={addLineItem}
-                        className="flex items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-300 transition-all"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Custom Item</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="border border-slate-200 rounded-xl overflow-hidden">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
-                        <tr>
-                          <th className="p-2.5">Scope Description</th>
-                          <th className="p-2.5 w-20 text-center">Qty</th>
-                          <th className="p-2.5 w-32 text-right">Unit Price (₹)</th>
-                          <th className="p-2.5 w-32 text-right">Amount (₹)</th>
-                          <th className="p-2.5 w-10"></th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {lineItems.map((item, idx) => (
-                          <tr key={item.id}>
-                            <td className="p-2">
-                              <input
-                                type="text"
-                                required
-                                placeholder="e.g. Next.js Full Stack Architecture & CMS..."
-                                value={item.description}
-                                onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-orange-500"
-                              />
-                            </td>
-                            <td className="p-2">
-                              <input
-                                type="number"
-                                min="1"
-                                value={item.quantity}
-                                onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 text-center font-mono focus:outline-none focus:ring-1 focus:ring-orange-500"
-                              />
-                            </td>
-                            <td className="p-2">
-                              <input
-                                type="number"
-                                min="0"
-                                value={item.unitPrice}
-                                onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 text-right font-mono font-bold focus:outline-none focus:ring-1 focus:ring-orange-500"
-                              />
-                            </td>
-                            <td className="p-2 text-right font-mono font-black text-slate-900">
-                              ₹{(item.amount || 0).toLocaleString('en-IN')}
-                            </td>
-                            <td className="p-2 text-center">
-                              {lineItems.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => removeLineItem(idx)}
-                                  className="text-slate-400 hover:text-rose-600 p-1"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                {/* Line Items & Catalogue Picker */}
+                {renderLineItemsBuilder('create')}
 
                 {/* Dynamic GST Selector (Phase 3 Core) */}
                 <div>
@@ -1416,96 +1796,9 @@ function QuotationContent() {
                   </div>
                 </div>
 
-                {/* Line Items */}
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-slate-700">2. Deliverable Scope & Pricing ({activeOrganization?.currencySymbol || '₹'}):</div>
-                    <div className="flex items-center gap-2">
-                      {serviceCatalog.length > 0 && (
-                        <select
-                          onChange={(e) => {
-                            const srv = serviceCatalog.find(s => s.id === e.target.value);
-                            if (srv) {
-                              setEditLineItems(prev => [
-                                ...prev,
-                                {
-                                  id: `item-${Date.now()}`,
-                                  description: `${srv.name}${srv.description ? ` - ${srv.description}` : ''}`,
-                                  quantity: 1,
-                                  unitPrice: srv.basePrice,
-                                  amount: srv.basePrice
-                                }
-                              ]);
-                              e.target.value = '';
-                            }
-                          }}
-                          className="text-[11px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 rounded-lg border border-orange-200 transition-all cursor-pointer"
-                        >
-                          <option value="">⚡ + Add from Catalogue</option>
-                          {serviceCatalog.map(s => (
-                            <option key={s.id} value={s.id}>
-                              {s.name} ({activeOrganization?.currencySymbol || '₹'}{s.basePrice.toLocaleString()})
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <button
-                        type="button"
-                        onClick={addEditLineItem}
-                        className="text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-300 flex items-center gap-1"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Custom Item</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    {editLineItems.map((item, idx) => (
-                      <div key={item.id || idx} className="grid grid-cols-12 gap-2 items-center">
-                        <div className="col-span-12 sm:col-span-6">
-                          <input
-                            type="text"
-                            required
-                            placeholder="Scope description..."
-                            value={item.description}
-                            onChange={(e) => handleEditItemChange(idx, 'description', e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                          />
-                        </div>
-                        <div className="col-span-4 sm:col-span-2">
-                          <input
-                            type="number"
-                            min="1"
-                            placeholder="Qty"
-                            value={item.quantity}
-                            onChange={(e) => handleEditItemChange(idx, 'quantity', e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono"
-                          />
-                        </div>
-                        <div className="col-span-6 sm:col-span-3">
-                          <input
-                            type="number"
-                            min="0"
-                            placeholder="Rate ₹"
-                            value={item.unitPrice}
-                            onChange={(e) => handleEditItemChange(idx, 'unitPrice', e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-right text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
-                          />
-                        </div>
-                        <div className="col-span-2 sm:col-span-1 text-center">
-                          <button
-                            type="button"
-                            onClick={() => removeEditLineItem(idx)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
-                            title="Remove item"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                {/* Line Items & Catalogue Picker */}
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  {renderLineItemsBuilder('edit')}
                 </div>
 
                 {/* GST & Terms */}
