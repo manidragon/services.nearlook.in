@@ -665,20 +665,20 @@ function VendorsContent() {
           SETTLE PAYMENT MODAL
          ========================================================================= */}
       {payingVendor && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h3 className="font-black text-lg text-slate-900">Record Payout</h3>
-                <p className="text-xs text-slate-500">Pay to: <strong className="text-slate-800">{payingVendor.companyName}</strong></p>
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Record Payout</h3>
+                <p className="text-[11px] text-slate-500 truncate">Pay to: <strong className="text-slate-800">{payingVendor.companyName}</strong></p>
               </div>
-              <button onClick={() => setPayingVendor(null)} className="text-slate-400 hover:text-slate-600 p-1">
-                <X className="w-5 h-5" />
+              <button onClick={() => setPayingVendor(null)} className="text-slate-400 hover:text-slate-600 p-1 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSettlePayment} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 <div className="p-3 bg-rose-50 rounded-xl border border-rose-100 flex items-center justify-between text-xs">
                   <span className="font-bold text-rose-800">Current Balance Due:</span>
                   <span className="font-black text-rose-700 text-sm">{formatINR(payingVendor.balanceDue)}</span>
@@ -745,17 +745,17 @@ function VendorsContent() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end space-x-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setPayingVendor(null)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl"
+                  className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md"
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
                 >
                   Confirm Payout
                 </button>
@@ -769,36 +769,36 @@ function VendorsContent() {
           CREATE / EDIT EXPENSE & VENDOR MODAL
          ========================================================================= */}
       {(showCreateModal || editingVendor) && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div className="flex items-center space-x-2">
-                <Truck className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-lg text-slate-900">
-                  {editingVendor ? 'Edit Project Expense / Vendor' : 'Add Project Expense & Procurement'}
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <Truck className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                  {editingVendor ? 'Edit Project Expense' : 'Add Project Expense'}
                 </h3>
               </div>
               <button
                 onClick={() => { setShowCreateModal(false); setEditingVendor(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveVendor} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
 
                 {/* Associated Project */}
-                <div className="p-3.5 bg-blue-50/60 rounded-xl border border-blue-200/80">
-                  <label className="block text-xs font-bold text-blue-900 mb-1 flex items-center space-x-1.5">
-                    <FolderKanban className="w-4 h-4 text-blue-600" />
-                    <span>Associate with Project (Allocates Expense to Project Ledger)</span>
+                <div className="p-2.5 bg-blue-50/60 rounded-xl border border-blue-200/80">
+                  <label className="block text-[11px] font-bold text-blue-900 mb-1 flex items-center gap-1.5">
+                    <FolderKanban className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>Project Ledger (Optional)</span>
                   </label>
                   <select
                     value={formProjectId}
                     onChange={(e) => setFormProjectId(e.target.value)}
-                    className="w-full p-2.5 bg-white border border-blue-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">-- General Agency Expense (No Specific Project) --</option>
                     {projects.map(p => (
@@ -807,9 +807,6 @@ function VendorsContent() {
                       </option>
                     ))}
                   </select>
-                  <p className="text-[11px] text-blue-700/80 mt-1">
-                    Attaching to a project automatically updates its Overall Expenses and Realized Net Profit margin.
-                  </p>
                 </div>
 
                 {/* Quick Platform Shortcuts */}
@@ -1041,19 +1038,19 @@ function VendorsContent() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end space-x-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => { setShowCreateModal(false); setEditingVendor(null); }}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50"
+                  className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-500/20"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
                 >
-                  {editingVendor ? 'Save Changes' : 'Record Project Expense'}
+                  {editingVendor ? 'Save Changes' : 'Save Expense'}
                 </button>
               </div>
             </form>
@@ -1065,27 +1062,27 @@ function VendorsContent() {
           VIEW DETAILS MODAL
          ========================================================================= */}
       {viewingVendor && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 uppercase">
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 uppercase">
                   {viewingVendor.vendorType || 'VENDOR'}
                 </span>
-                <h3 className="font-black text-xl text-slate-900 mt-1">{viewingVendor.companyName}</h3>
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 mt-0.5 truncate">{viewingVendor.companyName}</h3>
                 {viewingVendor.projectName && (
-                  <span className="text-xs font-bold text-blue-700 flex items-center space-x-1 mt-0.5">
-                    <FolderKanban className="w-3.5 h-3.5" />
-                    <span>Project: {viewingVendor.projectName}</span>
+                  <span className="text-[11px] font-bold text-blue-700 flex items-center gap-1 mt-0.5 truncate">
+                    <FolderKanban className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{viewingVendor.projectName}</span>
                   </span>
                 )}
               </div>
-              <button onClick={() => setViewingVendor(null)} className="text-slate-400 hover:text-slate-600 p-1">
-                <X className="w-5 h-5" />
+              <button onClick={() => setViewingVendor(null)} className="text-slate-400 hover:text-slate-600 p-1 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3 text-xs">
               <div className="grid grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <div>
                   <span className="text-[10px] text-slate-500 uppercase font-bold block">Total Payable</span>
@@ -1137,10 +1134,10 @@ function VendorsContent() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end space-x-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+            <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
                 onClick={() => setViewingVendor(null)}
-                className="px-4 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl hover:bg-slate-800"
+                className="px-4 py-1.5 bg-slate-900 text-white font-bold text-xs rounded-lg hover:bg-slate-800"
               >
                 Close
               </button>
@@ -1153,27 +1150,29 @@ function VendorsContent() {
           DELETE CONFIRMATION MODAL
          ========================================================================= */}
       {deletingVendor && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-              <AlertTriangle className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-slate-900">Move to Recycle Bin?</h3>
             </div>
-            <h3 className="font-black text-lg text-slate-900 mb-1">Move to Recycle Bin?</h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Are you sure you want to delete <strong className="text-slate-800">{deletingVendor.companyName}</strong>? Associated project expenses will be adjusted accordingly.
+            <p className="text-xs text-slate-500 mb-3.5 leading-snug">
+              Delete <strong className="text-slate-800">{deletingVendor.companyName}</strong>? Associated project expenses will be adjusted.
             </p>
-            <div className="flex items-center justify-end space-x-3">
+            <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setDeletingVendor(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteVendor}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md"
+                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
               >
-                Move to Recycle Bin
+                Delete
               </button>
             </div>
           </div>

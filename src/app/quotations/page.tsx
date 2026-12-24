@@ -741,18 +741,18 @@ function QuotationContent() {
 
       {/* Quotation Preview Modal */}
       {previewQuotation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div id="printable-document" className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[90vh] overflow-hidden printable-document">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div id="printable-document" className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[94vh] overflow-hidden printable-document">
             {/* Top Control Bar (Hidden when printed) */}
-            <div className="flex justify-between items-center px-6 py-3 border-b border-slate-200 bg-slate-50 shrink-0 no-print">
-              <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                <FileSpreadsheet className="w-4 h-4 text-orange-600" />
-                Quotation Preview & Print Sheet
+            <div className="flex justify-between items-center px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-slate-50 shrink-0 no-print">
+              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 truncate">
+                <FileSpreadsheet className="w-4 h-4 text-orange-600 shrink-0" />
+                Quotation Preview
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewQuotation(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 text-lg font-bold"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 text-sm font-bold shrink-0"
                 title="Close"
               >
                 ✕
@@ -760,7 +760,7 @@ function QuotationContent() {
             </div>
 
             {/* Scrollable Document Container */}
-            <div className="overflow-y-auto flex-1 p-6 sm:p-8 space-y-6 text-xs bg-white">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-5 space-y-4 text-xs bg-white">
               {/* Dynamic Multi-Tenant Provider Header */}
               <UniversalDocumentHeader
                 org={activeOrganization}
@@ -868,39 +868,39 @@ function QuotationContent() {
             </div>
 
             {/* Bottom Actions Bar (no-print) */}
-            <div className="flex justify-between items-center px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0 no-print">
+            <div className="flex flex-wrap justify-between items-center gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0 no-print">
               <button
                 type="button"
                 onClick={() => setPreviewQuotation(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition"
               >
                 Close
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-300"
+                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1 border border-slate-300 whitespace-nowrap"
                 >
-                  <Printer className="w-4 h-4 text-slate-600" />
-                  <span>Print Preview</span>
+                  <Printer className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Print</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                  className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-bold transition flex items-center gap-1 whitespace-nowrap"
                 >
-                  <Download className="w-4 h-4 text-amber-400" />
-                  <span>Download PDF</span>
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  <span>PDF</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSendWhatsApp(previewQuotation)}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm shadow-emerald-600/20"
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 whitespace-nowrap"
                 >
-                  <Send className="w-4 h-4" />
-                  <span>Send WhatsApp</span>
+                  <Send className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
                 </button>
               </div>
             </div>
@@ -910,24 +910,26 @@ function QuotationContent() {
 
       {/* Create Quotation Modal (Phase 3) */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleCreateQuotation} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                    <FileSpreadsheet className="w-5 h-5 text-orange-600" />
-                    Generate Sequential Quotation
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Next sequential numbering will be generated automatically (`Quotation - 0{quotations.length + 1}`).
-                  </p>
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                    <FileSpreadsheet className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">New Quotation</h2>
+                    <p className="hidden sm:block text-[11px] text-slate-500">
+                      Auto-numbered (`Quotation - 0{quotations.length + 1}`)
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold transition-colors cursor-pointer shrink-0"
                   title="Close"
                 >
                   ✕
@@ -935,12 +937,12 @@ function QuotationContent() {
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-5">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3">
                 {/* Client & Lead Selection */}
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                <div className="p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-slate-700">1. Customer / Client Details:</div>
-                    <div className="inline-flex rounded-xl bg-white border border-slate-200 p-0.5 text-[11px] font-bold">
+                    <div className="text-[11px] font-bold text-slate-700">1. Client Details</div>
+                    <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[10px] font-bold">
                       <button
                         type="button"
                         onClick={() => setClientType('B2C')}
@@ -1277,21 +1279,21 @@ function QuotationContent() {
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all disabled:opacity-60 flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm transition-all disabled:opacity-60 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Send className="w-4 h-4" />
-                  <span>{submitting ? 'Generating...' : 'Save & Dispatch Quotation (WA)'}</span>
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                  <span>{submitting ? 'Saving...' : 'Create Quotation'}</span>
                 </button>
               </div>
             </form>
@@ -1301,24 +1303,26 @@ function QuotationContent() {
 
       {/* Edit Quotation Modal */}
       {isEditModalOpen && editingQuotation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-2xl text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleUpdateQuotation} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                    <Pencil className="w-5 h-5 text-orange-600" />
-                    Edit Quotation: {editingQuotation.quotationNumber}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Update deliverables, 18% GST calculation, milestone schedules, and status.
-                  </p>
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                    <Pencil className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">Edit {editingQuotation.quotationNumber}</h2>
+                    <p className="hidden sm:block text-[11px] text-slate-500">
+                      Update deliverables, GST calculation, and status.
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => { setIsEditModalOpen(false); setEditingQuotation(null); }}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold transition-colors cursor-pointer shrink-0"
                   title="Close"
                 >
                   ✕
@@ -1326,9 +1330,9 @@ function QuotationContent() {
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-5">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3">
                 {/* Client Info */}
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                <div className="p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="text-xs font-bold text-slate-700">1. Customer / Client Contact & Status:</div>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
@@ -1556,21 +1560,21 @@ function QuotationContent() {
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => { setIsEditModalOpen(false); setEditingQuotation(null); }}
-                  className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all disabled:opacity-60 flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm transition-all disabled:opacity-60 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Pencil className="w-4 h-4" />
-                  <span>{submitting ? 'Updating...' : 'Save Changes (₹)'}</span>
+                  <Pencil className="w-3.5 h-3.5 shrink-0" />
+                  <span>{submitting ? 'Updating...' : 'Save Changes'}</span>
                 </button>
               </div>
             </form>
@@ -1582,70 +1586,66 @@ function QuotationContent() {
           AUTO CONVERT TO PROJECT MODAL (When Quotation is created / accepted)
          ========================================================================= */}
       {showConvertModal && quotationToConvert && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
             {/* Fixed Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                  <FolderKanban className="w-5 h-5" />
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <FolderKanban className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-black text-lg text-slate-900 leading-tight">Add to Projects?</h3>
-                  <p className="text-[11px] text-slate-400">Convert accepted quotation into active site</p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Add to Projects?</h3>
+                  <p className="hidden sm:block text-[11px] text-slate-400">Convert quotation into active project</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => { setShowConvertModal(false); setQuotationToConvert(null); }}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold transition-colors cursor-pointer shrink-0"
               >
                 ✕
               </button>
             </div>
 
             {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-3 text-xs">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Quotation <strong className="text-slate-800 font-bold">{quotationToConvert.quotationNumber}</strong> has been generated for <strong className="text-slate-800 font-bold">{quotationToConvert.clientBusiness}</strong>. Would you like to automatically create and track this as an active Project?
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
+              <p className="text-xs text-slate-600 leading-snug">
+                Convert <strong className="text-slate-800">{quotationToConvert.quotationNumber}</strong> for <strong className="text-slate-800">{quotationToConvert.clientBusiness}</strong> into an active Project?
               </p>
 
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
+              <div className="bg-slate-50 p-2.5 sm:p-3 rounded-xl border border-slate-200 space-y-1.5 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Total Contract Value:</span>
+                  <span className="text-slate-500 font-bold">Total Contract:</span>
                   <span className="font-mono font-black text-slate-900">₹{quotationToConvert.totalAmount.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Advance Expected (40%):</span>
+                  <span className="text-slate-500 font-bold">Advance (40%):</span>
                   <span className="font-mono font-bold text-amber-700">₹{Math.round(quotationToConvert.totalAmount * 0.4).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500 font-bold">Milestones Imported:</span>
-                  <span className="font-bold text-slate-800">{(quotationToConvert.lineItems || []).length} scope items</span>
+                  <span className="text-slate-500 font-bold">Milestones:</span>
+                  <span className="font-bold text-slate-800">{(quotationToConvert.lineItems || []).length} items</span>
                 </div>
               </div>
-
-              <p className="text-[11px] text-slate-400 italic">
-                Clicking &quot;Yes&quot; will create the project and take you directly to the Projects page showing the overall details.
-              </p>
             </div>
 
             {/* Fixed Footer */}
-            <div className="flex items-center justify-end space-x-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+            <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
               <button
                 type="button"
                 onClick={() => { setShowConvertModal(false); setQuotationToConvert(null); }}
-                className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-100 cursor-pointer"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-100 cursor-pointer whitespace-nowrap"
               >
-                No, Keep in Quotations
+                Keep Here
               </button>
               <button
                 type="button"
                 onClick={handleConfirmConvertToProject}
                 disabled={isConverting}
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-500/20 disabled:opacity-50 cursor-pointer"
+                className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
-                {isConverting ? 'Creating Project...' : 'Yes, Add to Projects'}
+                {isConverting ? 'Creating...' : 'Yes, Add Project'}
               </button>
             </div>
           </div>

@@ -833,25 +833,25 @@ export default function OfficePage() {
           LOG EXPENSE MODAL
          ========================================================================= */}
       {(showAddExpenseModal || editingExpense) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h3 className="font-black text-lg text-slate-900">
-                  {editingExpense ? 'Edit Office Expense' : 'Log Office Operational Expense'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                  {editingExpense ? 'Edit Office Expense' : 'Log Office Expense'}
                 </h3>
-                <p className="text-xs text-slate-500">Record cash/bank operational payouts with instant double-entry sync</p>
+                <p className="hidden sm:block text-[11px] text-slate-500">Record cash/bank operational payouts</p>
               </div>
               <button
                 onClick={() => { setShowAddExpenseModal(false); setEditingExpense(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveExpense} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-xs font-bold text-slate-700">Expense Category *</label>
@@ -1003,9 +1003,9 @@ export default function OfficePage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-500/20 transition"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm transition whitespace-nowrap"
                 >
-                  {editingExpense ? 'Save Changes' : 'Record Expense & Ledger'}
+                  {editingExpense ? 'Save Changes' : 'Save Expense'}
                 </button>
               </div>
             </form>
@@ -1034,23 +1034,23 @@ export default function OfficePage() {
           VIEW EXPENSE DETAILS MODAL
          ========================================================================= */}
       {viewingExpense && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h3 className="font-black text-lg text-slate-900">Expense Voucher Details</h3>
-                <p className="text-xs text-slate-500">ID: {viewingExpense.id} • {viewingExpense.category.replace(/_/g, ' ')}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Expense Voucher</h3>
+                <p className="text-[11px] text-slate-500 truncate">{viewingExpense.id} • {viewingExpense.category.replace(/_/g, ' ')}</p>
               </div>
               <button
                 onClick={() => setViewingExpense(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500">Expense Amount:</span>
                   <span className="text-lg font-black text-slate-900">{formatINR(viewingExpense.amount)}</span>
@@ -1122,16 +1122,16 @@ export default function OfficePage() {
                 )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1 shadow-sm whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5" />
-                Share Voucher (WhatsApp)
+                Share WA
               </a>
 
               <button
                 type="button"
                 onClick={() => setViewingExpense(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-100 transition"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-100 transition"
               >
                 Close
               </button>
@@ -1144,34 +1144,34 @@ export default function OfficePage() {
           VIEW STAFF MEMBER DETAILS MODAL
          ========================================================================= */}
       {viewingStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center font-black text-sm border border-orange-200 shadow-xs">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-black text-xs border border-orange-200 shrink-0">
                   {viewingStaff.name ? viewingStaff.name.slice(0, 2).toUpperCase() : 'ST'}
                 </div>
-                <div>
-                  <h3 className="font-black text-lg text-slate-900 flex items-center gap-2">
-                    <span>{viewingStaff.name}</span>
-                    <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 flex items-center gap-1.5 truncate">
+                    <span className="truncate">{viewingStaff.name}</span>
+                    <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">
                       {viewingStaff.userId}
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500">Staff Profile, Payroll Parameters & Directory Record</p>
+                  <p className="hidden sm:block text-[11px] text-slate-500">Staff Profile & Payroll Record</p>
                 </div>
               </div>
               <button
                 onClick={() => setViewingStaff(null)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
               {/* Login Credentials Card */}
               <div className="p-4 bg-gradient-to-br from-amber-50 to-orange-50/70 rounded-xl border border-amber-200 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -1370,10 +1370,10 @@ export default function OfficePage() {
                     setStaffAddress(target.address || '');
                     setStaffShiftTiming(target.shiftTiming || '09:30 AM - 07:30 PM (Standard Shift)');
                   }}
-                  className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow-2xs"
+                  className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs rounded-lg transition flex items-center gap-1 whitespace-nowrap"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
-                  Edit Staff
+                  Edit
                 </button>
                 <button
                   type="button"
@@ -1382,9 +1382,9 @@ export default function OfficePage() {
                     setViewingStaff(null);
                     handleDisburseSalary(target);
                   }}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition shadow-md shadow-emerald-600/20"
+                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg transition shadow-sm whitespace-nowrap"
                 >
-                  Disburse Salary
+                  Pay Salary
                 </button>
               </div>
             </div>
@@ -1392,27 +1392,29 @@ export default function OfficePage() {
         </div>
       )}
       {deletingExpense && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-              <AlertTriangle className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-slate-900">Move Expense to Bin?</h3>
             </div>
-            <h3 className="font-black text-lg text-slate-900 mb-1">Move Expense to Recycle Bin?</h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Are you sure you want to delete <strong className="text-slate-800">{deletingExpense.description} ({formatINR(deletingExpense.amount)})</strong>? Dashboard total expenses will automatically subtract this amount.
+            <p className="text-xs text-slate-500 mb-3.5 leading-snug">
+              Delete <strong className="text-slate-800">{deletingExpense.description} ({formatINR(deletingExpense.amount)})</strong>?
             </p>
-            <div className="flex items-center justify-end space-x-3">
+            <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setDeletingExpense(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteExpense}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md"
+                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
               >
-                Move to Recycle Bin
+                Delete
               </button>
             </div>
           </div>
@@ -1420,23 +1422,23 @@ export default function OfficePage() {
       )}
       {/* Add Custom Team Modal */}
       {showAddTeamModal && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
-            <h3 className="font-black text-base text-slate-900 mb-1">Add Custom Team / Department</h3>
-            <p className="text-xs text-slate-500 mb-4">Create a new organizational team for staff assignments.</p>
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200">
+            <h3 className="font-bold text-sm text-slate-900 mb-1">Add Custom Team</h3>
+            <p className="text-[11px] text-slate-500 mb-2.5">Create a new organizational team.</p>
             <input
               type="text"
               autoFocus
               placeholder="e.g. Quality Assurance / QA"
               value={newTeamName}
               onChange={e => setNewTeamName(e.target.value)}
-              className="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 mb-3 focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => { setShowAddTeamModal(false); setNewTeamName(''); }}
-                className="px-3.5 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -1454,9 +1456,9 @@ export default function OfficePage() {
                   setShowAddTeamModal(false);
                   setNewTeamName('');
                 }}
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-md"
+                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
               >
-                Save & Select Team
+                Save Team
               </button>
             </div>
           </div>
@@ -1465,23 +1467,23 @@ export default function OfficePage() {
 
       {/* Add Custom Role Modal */}
       {showAddRoleModal && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
-            <h3 className="font-black text-base text-slate-900 mb-1">Add Custom System Role</h3>
-            <p className="text-xs text-slate-500 mb-4">Create a custom role title for staff permissions & workload.</p>
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200">
+            <h3 className="font-bold text-sm text-slate-900 mb-1">Add Custom Role</h3>
+            <p className="text-[11px] text-slate-500 mb-2.5">Create a custom role title for staff permissions.</p>
             <input
               type="text"
               autoFocus
               placeholder="e.g. Sales Executive / BD Lead"
               value={newRoleName}
               onChange={e => setNewRoleName(e.target.value)}
-              className="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 mb-3 focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => { setShowAddRoleModal(false); setNewRoleName(''); }}
-                className="px-3.5 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -1499,9 +1501,9 @@ export default function OfficePage() {
                   setShowAddRoleModal(false);
                   setNewRoleName('');
                 }}
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-md"
+                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
               >
-                Save & Select Role
+                Save Role
               </button>
             </div>
           </div>

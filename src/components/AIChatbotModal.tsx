@@ -31,7 +31,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { AIChatMessage, AIChatAuditLog, AIChatPendingApproval } from '@/lib/types';
+import { AIChatMessage, AIChatAuditLog, AIChatPendingApproval, formatRoleLabel } from '@/lib/types';
 
 export default function AIChatbotModal() {
   const { currentStaff, isFieldStaff, canViewFinancials } = useAuth();
@@ -503,7 +503,7 @@ export default function AIChatbotModal() {
                   <div className="text-[11px] text-slate-300 flex items-center gap-1 mt-0.5">
                     <User className="w-3 h-3 text-orange-400" />
                     <span>Active: <strong>{currentStaff.name}</strong></span>
-                    <span className="text-slate-400">({currentStaff.role.replace('_', ' ')})</span>
+                    <span className="text-slate-400">({formatRoleLabel(currentStaff.role)})</span>
                   </div>
                 </div>
               </div>
@@ -835,7 +835,7 @@ export default function AIChatbotModal() {
                             <span className="text-slate-400">{log.time}</span>
                             <span>•</span>
                             <span className="text-orange-600 font-semibold">{log.staffName}</span>
-                            <span className="text-slate-400">({log.staffRole.replace('_', ' ')})</span>
+                            <span className="text-slate-400">({formatRoleLabel(log.staffRole)})</span>
                           </div>
 
                           <div className="flex items-center gap-1">

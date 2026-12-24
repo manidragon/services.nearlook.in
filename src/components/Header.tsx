@@ -21,6 +21,7 @@ import {
   Menu
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { formatRoleLabel } from '@/lib/types';
 
 export default function Header({ onMenuClick }: { onMenuClick?: () => void }) {
   const [isGenerating, setIsGenerating] = useState(false);
@@ -177,10 +178,10 @@ export default function Header({ onMenuClick }: { onMenuClick?: () => void }) {
             </div>
             <div className="text-left hidden md:block">
               <div className="text-[11px] font-bold text-slate-900 leading-tight">{currentStaff.name}</div>
-              <div className="text-[9px] text-orange-600 font-bold uppercase">{currentStaff.role.replace('_', ' ')}</div>
+              <div className="text-[9px] text-orange-600 font-bold uppercase">{formatRoleLabel(currentStaff.role)}</div>
             </div>
             <span className={`hidden sm:inline text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${getRoleBadgeColor(currentStaff.role)}`}>
-              {currentStaff.role === 'ADMIN' || currentStaff.role === 'OWNER' ? 'Owner/Admin' : currentStaff.role === 'ACCOUNT_MANAGER' ? 'Accounts' : 'Field Staff'}
+              {currentStaff.role === 'ADMIN' || currentStaff.role === 'OWNER' ? 'Owner/Admin' : currentStaff.role === 'ACCOUNT_MANAGER' ? 'Accounts' : currentStaff.role === 'FIELD_STAFF' ? 'Field Staff' : 'Staff'}
             </span>
             <ChevronDown className="w-3 h-3 text-slate-400" />
           </button>
@@ -225,7 +226,7 @@ export default function Header({ onMenuClick }: { onMenuClick?: () => void }) {
                           </div>
                         </div>
                         <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${getRoleBadgeColor(profile.role)}`}>
-                          {profile.role ? profile.role.replace('_', ' ') : 'STAFF'}
+                          {formatRoleLabel(profile.role)}
                         </span>
                       </button>
                     );

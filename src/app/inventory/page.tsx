@@ -499,26 +499,26 @@ export default function InventoryPage() {
           CREATE / EDIT ITEM MODAL
          ========================================================================= */}
       {(showCreateModal || editingItem) && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div className="flex items-center space-x-2">
-                <Boxes className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-lg text-slate-900">
-                  {editingItem ? 'Edit Inventory Item' : 'Add Material / Stock Item'}
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <Boxes className="w-4 h-4 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                  {editingItem ? 'Edit Stock Item' : 'Add Stock Item'}
                 </h3>
               </div>
               <button
                 onClick={() => { setShowCreateModal(false); setEditingItem(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveItem} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-slate-700 mb-1">Item / Asset Name *</label>
                     <input
@@ -652,7 +652,7 @@ export default function InventoryPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-500/20"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
                 >
                   {editingItem ? 'Save Changes' : 'Add Item'}
                 </button>
@@ -666,27 +666,29 @@ export default function InventoryPage() {
           VIEW DETAILS MODAL
          ========================================================================= */}
       {viewingItem && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <span className="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                  {viewingItem.itemCode}
-                </span>
-                <h3 className="font-black text-xl text-slate-900 mt-1">{viewingItem.name}</h3>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getCategoryBadge(viewingItem.category)} inline-block mt-1`}>
-                  {viewingItem.category.replace(/_/g, ' ')}
-                </span>
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-start justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                    {viewingItem.itemCode}
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getCategoryBadge(viewingItem.category)}`}>
+                    {viewingItem.category.replace(/_/g, ' ')}
+                  </span>
+                </div>
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 mt-1 truncate">{viewingItem.name}</h3>
               </div>
               <button
                 onClick={() => setViewingItem(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 p-6 space-y-3 text-xs">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2 text-xs">
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500 font-bold">Purchase Valuation:</span>
                 <span className="font-black text-slate-900 text-sm">{formatINR(viewingItem.purchaseValue)}</span>
@@ -721,10 +723,10 @@ export default function InventoryPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-end space-x-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+            <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
                 onClick={() => setViewingItem(null)}
-                className="px-4 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl hover:bg-slate-800"
+                className="px-4 py-1.5 bg-slate-900 text-white font-bold text-xs rounded-lg hover:bg-slate-800"
               >
                 Close
               </button>
@@ -737,27 +739,29 @@ export default function InventoryPage() {
           DELETE CONFIRMATION MODAL
          ========================================================================= */}
       {deletingItem && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-              <AlertTriangle className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-slate-900">Move to Recycle Bin?</h3>
             </div>
-            <h3 className="font-black text-lg text-slate-900 mb-1">Move Asset to Recycle Bin?</h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Are you sure you want to remove <strong className="text-slate-800">{deletingItem.name}</strong> from active inventory? It can be restored anytime with a new ID number.
+            <p className="text-xs text-slate-500 mb-3.5 leading-snug">
+              Remove <strong className="text-slate-800">{deletingItem.name}</strong> from active inventory?
             </p>
-            <div className="flex items-center justify-end space-x-3">
+            <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setDeletingItem(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteItem}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md"
+                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
               >
-                Move to Recycle Bin
+                Delete
               </button>
             </div>
           </div>

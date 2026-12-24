@@ -36,7 +36,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import Link from 'next/link';
-import { StaffMember, Task, TimeLog, StaffRole, StaffTeam, AttendanceRecord, MonthlyWorkCalendar } from '@/lib/types';
+import { StaffMember, Task, TimeLog, StaffRole, StaffTeam, AttendanceRecord, MonthlyWorkCalendar, formatRoleLabel } from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
 import StaffOnboardingModal from '@/components/StaffOnboardingModal';
@@ -961,7 +961,7 @@ export default function StaffPage() {
                           </div>
                           <div className="flex items-center gap-1 mt-0.5">
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${roleStyle}`}>
-                              {member.role.replace('_', ' ')}
+                              {formatRoleLabel(member.role)}
                             </span>
                             <span className="text-[10px] text-slate-500 font-semibold">
                               • {TEAM_LABELS[member.team] || member.team}
@@ -1290,7 +1290,7 @@ export default function StaffPage() {
                           </td>
                           <td className="py-3.5 px-4">
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${ROLE_COLORS[member.role] || ROLE_COLORS.DEVELOPER}`}>
-                              {member.role.replace('_', ' ')}
+                              {formatRoleLabel(member.role)}
                             </span>
                             <div className="text-[10px] text-slate-500 mt-0.5">{TEAM_LABELS[member.team] || member.team}</div>
                           </td>
@@ -1456,20 +1456,19 @@ export default function StaffPage() {
 
       {/* Phase 1: Generated Credentials Modal */}
       {newCredentials && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-orange-200 p-6 shadow-2xl relative text-slate-900">
-            <div className="w-12 h-12 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center mx-auto mb-3">
-              <Key className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-orange-200 p-4 shadow-2xl relative text-slate-900">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                <Key className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">Staff Credentials Generated!</h2>
+                <p className="text-[11px] text-slate-500 truncate">Provisioned for <strong className="text-slate-900">{newCredentials.name}</strong></p>
+              </div>
             </div>
 
-            <h2 className="text-xl font-black text-center text-slate-900">
-              Staff Credentials Generated!
-            </h2>
-            <p className="text-xs text-center text-slate-500 mt-1">
-              Automated login credentials have been provisioned for <strong className="text-slate-900">{newCredentials.name}</strong>.
-            </p>
-
-            <div className="mt-5 p-4 rounded-xl bg-orange-50/70 border border-orange-200 space-y-2.5 font-mono text-xs">
+            <div className="mt-2.5 p-3 rounded-xl bg-orange-50/70 border border-orange-200 space-y-1.5 font-mono text-xs">
               <div className="flex justify-between items-center pb-2 border-b border-orange-200/60">
                 <span className="text-slate-500 font-sans font-bold">User ID:</span>
                 <span className="font-bold text-orange-700 text-sm">{newCredentials.userId}</span>
@@ -1480,7 +1479,7 @@ export default function StaffPage() {
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-orange-200/60">
                 <span className="text-slate-500 font-sans font-bold">Assigned Role:</span>
-                <span className="font-bold text-slate-800">{newCredentials.role}</span>
+                <span className="font-bold text-slate-800">{formatRoleLabel(newCredentials.role)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-500 font-sans font-bold">Assigned Team:</span>
@@ -1488,17 +1487,17 @@ export default function StaffPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex gap-2">
+            <div className="mt-3.5 flex gap-2">
               <button
                 onClick={copyCredentialsToClipboard}
-                className="flex-1 py-2.5 px-4 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-md shadow-orange-500/20"
+                className="flex-1 py-1.5 px-3 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm whitespace-nowrap"
               >
-                {copiedKey ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                <span>{copiedKey ? 'Copied to Clipboard!' : 'Copy Login Details'}</span>
+                {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedKey ? 'Copied!' : 'Copy Details'}</span>
               </button>
               <button
                 onClick={() => setNewCredentials(null)}
-                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
+                className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all"
               >
                 Dismiss
               </button>
@@ -1523,28 +1522,28 @@ export default function StaffPage() {
 
       {/* Edit My Profile Modal (Owner / Staff) */}
       {isProfileModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-orange-50 text-orange-600 border border-orange-100">
-                  <UserCog className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 rounded-lg bg-orange-50 text-orange-600 border border-orange-100 shrink-0">
+                  <UserCog className="w-4 h-4" />
                 </div>
-                <div>
-                  <h2 className="text-base font-black text-slate-900">Edit My Profile & Details</h2>
-                  <p className="text-xs text-slate-500">Update your name, avatar, email, and phone</p>
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">Edit My Profile</h2>
+                  <p className="hidden sm:block text-[11px] text-slate-500">Update name, avatar, email & phone</p>
                 </div>
               </div>
               <button
                 onClick={() => setIsProfileModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleUpdateProfile} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-3.5">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">Full Name *</label>
                   <input
@@ -1607,19 +1606,19 @@ export default function StaffPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsProfileModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap"
                 >
-                  Save Profile Changes
+                  Save Profile
                 </button>
               </div>
             </form>
@@ -1629,28 +1628,28 @@ export default function StaffPage() {
 
       {/* Edit Attendance Modal */}
       {isEditAttendanceModalOpen && editingAttendance && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                  <Pencil className="w-4 h-4 text-orange-600" />
-                  Edit Attendance Record
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                  <Pencil className="w-4 h-4 text-orange-600 shrink-0" />
+                  Edit Attendance
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Modify logged status for <strong className="text-slate-800">{editingAttendance.staffName}</strong>.
+                <p className="text-[11px] text-slate-500 truncate">
+                  Staff: <strong className="text-slate-800">{editingAttendance.staffName}</strong>
                 </p>
               </div>
               <button
                 onClick={() => { setIsEditAttendanceModalOpen(false); setEditingAttendance(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleUpdateAttendance} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">Date *</label>
                   <input
@@ -1688,19 +1687,19 @@ export default function StaffPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => { setIsEditAttendanceModalOpen(false); setEditingAttendance(null); }}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  Update Attendance
+                  Save Attendance
                 </button>
               </div>
             </form>
@@ -1710,31 +1709,31 @@ export default function StaffPage() {
 
       {/* MODAL: Printable & Downloadable Salary Slip */}
       {showSalarySlipModal && selectedSlipStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
             {/* Fixed Header */}
-            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center">
-                  <FileText className="w-5 h-5" />
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-base">Monthly Salary Payslip</h3>
-                  <p className="text-xs text-slate-400">Nearlook Mart Pvt Ltd • Nearlook Agency HR</p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base truncate">Monthly Salary Payslip</h3>
+                  <p className="hidden sm:block text-[11px] text-slate-400">Official Staff Payslip Statement</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => { setShowSalarySlipModal(false); setSelectedSlipStaff(null); }}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             {/* Scrollable Printable Slip Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-6 bg-slate-50">
-              <div id="printable-salary-slip" className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3 bg-slate-50">
+              <div id="printable-salary-slip" className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
                 {/* Payslip Header */}
                 <div className="flex justify-between items-start border-b border-slate-200 pb-4">
                   <div className="flex items-center gap-3">
@@ -1781,7 +1780,7 @@ export default function StaffPage() {
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Designation</span>
-                    <span className="font-bold text-slate-700 mt-0.5 block">{selectedSlipStaff.staff.role.replace('_', ' ')}</span>
+                    <span className="font-bold text-slate-700 mt-0.5 block">{formatRoleLabel(selectedSlipStaff.staff.role)}</span>
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Shift Timing</span>
@@ -1929,12 +1928,12 @@ export default function StaffPage() {
       )}
       {/* Create New Team Modal */}
       {showAddTeamModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 text-slate-900">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                <Plus className="w-4 h-4 text-orange-600" />
-                Create New Department / Team
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 text-slate-900">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Plus className="w-4 h-4 text-orange-600 shrink-0" />
+                Create Department / Team
               </h3>
               <button
                 type="button"
@@ -1944,13 +1943,13 @@ export default function StaffPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="py-4 space-y-3">
+            <div className="py-2.5 space-y-2">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Team / Department Name *</label>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Team Name *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Mobile Apps & Flutter / DevOps / QA"
+                  placeholder="e.g. Mobile Apps / QA"
                   value={newTeamName}
                   onChange={(e) => setNewTeamName(e.target.value)}
                   onKeyDown={(e) => {
@@ -1959,19 +1958,16 @@ export default function StaffPage() {
                       handleAddNewTeam();
                     }
                   }}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
                   autoFocus
                 />
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                This new department will appear in all staff selectors and department matrices.
-              </p>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => { setShowAddTeamModal(false); setNewTeamName(''); }}
-                className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
+                className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200"
               >
                 Cancel
               </button>
@@ -1979,9 +1975,9 @@ export default function StaffPage() {
                 type="button"
                 onClick={handleAddNewTeam}
                 disabled={!newTeamName.trim()}
-                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-500/20"
+                className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
               >
-                Save & Select Team
+                Save Team
               </button>
             </div>
           </div>
@@ -1990,12 +1986,12 @@ export default function StaffPage() {
 
       {/* Create New Role Modal */}
       {showAddRoleModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 text-slate-900">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                <Plus className="w-4 h-4 text-orange-600" />
-                Create New System Role
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 text-slate-900">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Plus className="w-4 h-4 text-orange-600 shrink-0" />
+                Create System Role
               </h3>
               <button
                 type="button"
@@ -2005,13 +2001,13 @@ export default function StaffPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="py-4 space-y-3">
+            <div className="py-2.5 space-y-2">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Role Title / Designation *</label>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Role Title *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Flutter Engineer / QA Lead / SEO Specialist"
+                  placeholder="e.g. Sales Executive / QA Lead"
                   value={newRoleName}
                   onChange={(e) => setNewRoleName(e.target.value)}
                   onKeyDown={(e) => {
@@ -2020,7 +2016,7 @@ export default function StaffPage() {
                       handleAddNewRole();
                     }
                   }}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
                   autoFocus
                 />
               </div>
@@ -2071,34 +2067,34 @@ export default function StaffPage() {
       )}
       {/* View Staff Member Details Modal */}
       {viewingStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center font-black text-sm border border-orange-200 shadow-xs">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-black text-xs border border-orange-200 shrink-0">
                   {viewingStaff.name ? viewingStaff.name.slice(0, 2).toUpperCase() : 'ST'}
                 </div>
-                <div>
-                  <h3 className="font-black text-lg text-slate-900 flex items-center gap-2">
-                    <span>{viewingStaff.name}</span>
-                    <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 flex items-center gap-1.5 truncate">
+                    <span className="truncate">{viewingStaff.name}</span>
+                    <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200 shrink-0">
                       {viewingStaff.userId}
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500">Staff Profile, Payroll Parameters & Directory Record</p>
+                  <p className="hidden sm:block text-[11px] text-slate-500">Staff Profile & Payroll Record</p>
                 </div>
               </div>
               <button
                 onClick={() => setViewingStaff(null)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
               {/* Login Credentials Card */}
               <div className="p-4 bg-gradient-to-br from-amber-50 to-orange-50/70 rounded-xl border border-amber-200 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -2166,7 +2162,7 @@ export default function StaffPage() {
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Role & Department</span>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="text-xs font-bold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
-                      {viewingStaff.role ? viewingStaff.role.replace(/_/g, ' ') : 'STAFF'}
+                      {formatRoleLabel(viewingStaff.role)}
                     </span>
                     <span className="text-xs font-bold text-slate-600">
                       • {TEAM_LABELS[viewingStaff.team] || viewingStaff.team}
@@ -2267,11 +2263,11 @@ export default function StaffPage() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center shrink-0">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center shrink-0">
               <button
                 type="button"
                 onClick={() => setViewingStaff(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-100 transition"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-100 transition"
               >
                 Close
               </button>
@@ -2283,9 +2279,9 @@ export default function StaffPage() {
                     setViewingStaff(null);
                     openEditStaff(target);
                   }}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition shadow-md shadow-orange-600/20"
+                  className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-lg transition shadow-sm whitespace-nowrap"
                 >
-                  Edit Staff Details
+                  Edit Staff
                 </button>
               )}
             </div>

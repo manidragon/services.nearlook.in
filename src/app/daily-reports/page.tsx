@@ -565,26 +565,26 @@ export default function DailyReportsPage() {
           CREATE / EDIT REPORT MODAL
          ========================================================================= */}
       {(showCreateModal || editingReport) && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div className="flex items-center space-x-2">
-                <ClipboardList className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-lg text-slate-900">
-                  {editingReport ? 'Edit Daily Task Report' : 'Submit Daily Task Report'}
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <ClipboardList className="w-4 h-4 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                  {editingReport ? 'Edit Daily Report' : 'Submit Daily Report'}
                 </h3>
               </div>
               <button
                 onClick={() => { setShowCreateModal(false); setEditingReport(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveReport} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Report Date *</label>
                     <input
@@ -759,7 +759,7 @@ export default function DailyReportsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-amber-500/20"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
                 >
                   {editingReport ? 'Save Changes' : 'Submit Report'}
                 </button>
@@ -773,25 +773,27 @@ export default function DailyReportsPage() {
           VIEW REPORT DETAILS MODAL
          ========================================================================= */}
       {viewingReport && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <span className="font-mono text-[11px] text-slate-500 block mb-1">{viewingReport.reportDate}</span>
-                <h3 className="font-black text-lg text-slate-900">{viewingReport.staffName}</h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 uppercase">
-                  {viewingReport.staffRole}
-                </span>
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-1.5 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-start justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono text-[10px] text-slate-500">{viewingReport.reportDate}</span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 uppercase">
+                    {viewingReport.staffRole}
+                  </span>
+                </div>
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate mt-0.5">{viewingReport.staffName}</h3>
               </div>
               <button
                 onClick={() => setViewingReport(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 p-6 space-y-3 text-xs">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
               <div>
                 <span className="font-bold text-slate-500 uppercase text-[10px] block">Project & Domain</span>
                 <span className="font-bold text-slate-900">{viewingReport.projectName || 'General Platform'} ({viewingReport.domain})</span>
@@ -847,10 +849,10 @@ export default function DailyReportsPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-end px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+            <div className="flex items-center justify-end px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
                 onClick={() => setViewingReport(null)}
-                className="px-4 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl hover:bg-slate-800"
+                className="px-4 py-1.5 bg-slate-900 text-white font-bold text-xs rounded-lg hover:bg-slate-800"
               >
                 Close
               </button>
@@ -863,27 +865,29 @@ export default function DailyReportsPage() {
           DELETE CONFIRMATION MODAL
          ========================================================================= */}
       {deletingReport && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-              <AlertTriangle className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-slate-900">Move to Recycle Bin?</h3>
             </div>
-            <h3 className="font-black text-lg text-slate-900 mb-1">Move Daily Report to Recycle Bin?</h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Are you sure you want to delete the report from <strong className="text-slate-800">{deletingReport.staffName} ({deletingReport.reportDate})</strong>? It can be restored anytime with a new ID number.
+            <p className="text-xs text-slate-500 mb-3.5 leading-snug">
+              Delete report from <strong className="text-slate-800">{deletingReport.staffName} ({deletingReport.reportDate})</strong>?
             </p>
-            <div className="flex items-center justify-end space-x-3">
+            <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setDeletingReport(null)}
-                className="px-4 py-2 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteReport}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md"
+                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-sm whitespace-nowrap"
               >
-                Move to Recycle Bin
+                Delete
               </button>
             </div>
           </div>

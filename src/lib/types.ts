@@ -10,6 +10,15 @@ export type StaffRole =
   | 'MARKETER'
   | (string & {});
 
+export function formatRoleLabel(role?: string | null): string {
+  if (!role) return 'STAFF';
+  if (role === 'DEVELOPER') return 'STAFF';
+  if (role === 'ACCOUNT_MANAGER') return 'ACCOUNTS MANAGER';
+  if (role === 'PROJECT_MANAGER') return 'PROJECT MANAGER';
+  if (role === 'FIELD_STAFF') return 'FIELD STAFF';
+  return role.replace(/_/g, ' ');
+}
+
 export type StaffTeam =
   | 'MANAGEMENT'
   | 'ACCOUNTS'

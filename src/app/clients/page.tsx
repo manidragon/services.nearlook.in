@@ -635,136 +635,136 @@ export default function ClientsPage() {
 
       {/* Add Client Modal */}
       {isClientModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h2 className="text-lg font-black text-slate-900">Create New Client Account</h2>
-                <p className="text-xs text-slate-500">Configure retainer billing or one-time milestone project terms in ₹ INR.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">New Client Account</h2>
+                <p className="hidden sm:block text-[11px] text-slate-500">Configure retainer or milestone billing in ₹ INR.</p>
               </div>
               <button
                 onClick={() => setIsClientModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateClient} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Business / Company Name *</label>
+                  <label className="text-[11px] font-bold text-slate-700">Business / Company Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Acme Tech Solutions"
                     value={clientForm.businessName}
                     onChange={(e) => setClientForm({ ...clientForm, businessName: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Contact Person *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Contact Person *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Rahul Sharma"
                       value={clientForm.contactName}
                       onChange={(e) => setClientForm({ ...clientForm, contactName: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700">WhatsApp Phone *</label>
+                    <label className="text-[11px] font-bold text-slate-700">WhatsApp Phone *</label>
                     <input
                       type="tel"
                       required
                       placeholder="+91 98765 43210"
                       value={clientForm.whatsappNumber}
                       onChange={(e) => setClientForm({ ...clientForm, whatsappNumber: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Email Address *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Email Address *</label>
                     <input
                       type="email"
                       required
                       placeholder="rahul@acme.com"
                       value={clientForm.email}
                       onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Website URL</label>
+                    <label className="text-[11px] font-bold text-slate-700">Website URL</label>
                     <input
                       type="url"
                       placeholder="https://acme.com"
                       value={clientForm.website}
                       onChange={(e) => setClientForm({ ...clientForm, website: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Contract Type</label>
+                    <label className="text-[11px] font-bold text-slate-700">Contract Type</label>
                     <select
                       value={clientForm.clientType}
                       onChange={(e) => setClientForm({ ...clientForm, clientType: e.target.value as ClientType })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
-                      <option value="RECURRING_RETAINER">Recurring Monthly Retainer</option>
-                      <option value="ONE_TIME_PROJECT">One-Time Milestone Project</option>
+                      <option value="RECURRING_RETAINER">Monthly Retainer</option>
+                      <option value="ONE_TIME_PROJECT">One-Time Project</option>
                     </select>
                   </div>
 
                   {clientForm.clientType === 'RECURRING_RETAINER' ? (
                     <div>
-                      <label className="text-xs font-bold text-slate-700">Monthly Retainer (₹ INR)</label>
+                      <label className="text-[11px] font-bold text-slate-700">Retainer (₹ INR)</label>
                       <input
                         type="number"
                         placeholder="e.g. 185000"
                         value={clientForm.monthlyRetainerAmount}
                         onChange={(e) => setClientForm({ ...clientForm, monthlyRetainerAmount: e.target.value })}
-                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                       />
                     </div>
                   ) : (
                     <div>
-                      <label className="text-xs font-bold text-slate-700">Billing Day</label>
+                      <label className="text-[11px] font-bold text-slate-700">Billing Day</label>
                       <input
                         type="number"
                         placeholder="1"
                         value={clientForm.billingCycleDay}
                         onChange={(e) => setClientForm({ ...clientForm, billingCycleDay: e.target.value })}
-                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                       />
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsClientModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  Create Client
+                  Save Client
                 </button>
               </div>
             </form>
@@ -774,118 +774,118 @@ export default function ClientsPage() {
 
       {/* Add Vault Credential Modal */}
       {isVaultModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                  Store AES-256 Encrypted Credential
-                </h2>
-                <p className="text-xs text-slate-500">Credentials will be encrypted with a 32-byte secret key and stored securely.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">Add Vault Credential</h2>
+                  <p className="hidden sm:block text-[11px] text-slate-500">AES-256 encrypted client login storage.</p>
+                </div>
               </div>
               <button
                 onClick={() => setIsVaultModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddVaultCredential} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Category *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Category *</label>
                     <select
                       value={vaultForm.category}
                       onChange={(e) => setVaultForm({ ...vaultForm, category: e.target.value as CredentialCategory })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
                       <option value="WORDPRESS">WordPress CMS</option>
-                      <option value="META_BUSINESS_MANAGER">Meta Business Manager</option>
-                      <option value="HOSTING_CPANEL_AWS">Hosting / AWS / cPanel</option>
-                      <option value="GOOGLE_ANALYTICS_GTM">Google Analytics / GTM</option>
-                      <option value="SHOPIFY">Shopify Store Admin</option>
-                      <option value="CUSTOM_APP">Custom App / API Keys</option>
+                      <option value="META_BUSINESS_MANAGER">Meta Business</option>
+                      <option value="HOSTING_CPANEL_AWS">Hosting / cPanel</option>
+                      <option value="GOOGLE_ANALYTICS_GTM">Analytics / GTM</option>
+                      <option value="SHOPIFY">Shopify Admin</option>
+                      <option value="CUSTOM_APP">App / API Keys</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Label / Name *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Label / Name *</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Production WP Admin"
+                      placeholder="e.g. Production Admin"
                       value={vaultForm.label}
                       onChange={(e) => setVaultForm({ ...vaultForm, label: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Login URL</label>
+                  <label className="text-[11px] font-bold text-slate-700">Login URL</label>
                   <input
                     type="url"
-                    placeholder="https://example.com/wp-login.php"
+                    placeholder="https://example.com/login"
                     value={vaultForm.loginUrl}
                     onChange={(e) => setVaultForm({ ...vaultForm, loginUrl: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Username / Email *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Username *</label>
                     <input
                       type="text"
                       required
                       placeholder="admin_user"
                       value={vaultForm.username}
                       onChange={(e) => setVaultForm({ ...vaultForm, username: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Password / Secret *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Password *</label>
                     <input
                       type="password"
                       required
-                      placeholder="••••••••••••"
+                      placeholder="••••••••"
                       value={vaultForm.passwordText}
                       onChange={(e) => setVaultForm({ ...vaultForm, passwordText: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Internal Security Notes</label>
+                  <label className="text-[11px] font-bold text-slate-700">Security Notes</label>
                   <textarea
                     rows={2}
-                    placeholder="2FA recovery codes, IP restrictions, server port..."
+                    placeholder="2FA codes, IP rules..."
                     value={vaultForm.notes}
                     onChange={(e) => setVaultForm({ ...vaultForm, notes: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsVaultModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/20"
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  Encrypt & Save
+                  Save Secret
                 </button>
               </div>
             </form>
@@ -895,137 +895,137 @@ export default function ClientsPage() {
 
       {/* Edit Client Account Modal */}
       {isEditClientModalOpen && editingClient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-900">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <Pencil className="w-5 h-5 text-orange-600" />
-                  Edit Client Profile: {editingClient.businessName}
-                </h2>
-                <p className="text-xs text-slate-500">Update client business specifications, billing details, and contact numbers.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <Pencil className="w-4 h-4 text-orange-600 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">Edit {editingClient.businessName}</h2>
+                  <p className="hidden sm:block text-[11px] text-slate-500">Update billing terms and contact details.</p>
+                </div>
               </div>
               <button
                 onClick={() => setIsEditClientModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             <form onSubmit={handleUpdateClient} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Business / Company Name *</label>
+                  <label className="text-[11px] font-bold text-slate-700">Business / Company Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Acme Tech Solutions"
                     value={editClientForm.businessName}
                     onChange={(e) => setEditClientForm({ ...editClientForm, businessName: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Contact Person *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Contact Person *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Rahul Sharma"
                       value={editClientForm.contactName}
                       onChange={(e) => setEditClientForm({ ...editClientForm, contactName: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700">WhatsApp Phone *</label>
+                    <label className="text-[11px] font-bold text-slate-700">WhatsApp Phone *</label>
                     <input
                       type="tel"
                       required
                       placeholder="+91 98765 43210"
                       value={editClientForm.whatsappNumber}
                       onChange={(e) => setEditClientForm({ ...editClientForm, whatsappNumber: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Email Address *</label>
+                    <label className="text-[11px] font-bold text-slate-700">Email Address *</label>
                     <input
                       type="email"
                       required
                       placeholder="rahul@acme.com"
                       value={editClientForm.email}
                       onChange={(e) => setEditClientForm({ ...editClientForm, email: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Website URL</label>
+                    <label className="text-[11px] font-bold text-slate-700">Website URL</label>
                     <input
                       type="url"
                       placeholder="https://acme.com"
                       value={editClientForm.website}
                       onChange={(e) => setEditClientForm({ ...editClientForm, website: e.target.value })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Contract Type</label>
+                    <label className="text-[11px] font-bold text-slate-700">Contract Type</label>
                     <select
                       value={editClientForm.clientType}
                       onChange={(e) => setEditClientForm({ ...editClientForm, clientType: e.target.value as ClientType })}
-                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                      className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
                     >
-                      <option value="RECURRING_RETAINER">Recurring Monthly Retainer</option>
-                      <option value="ONE_TIME_PROJECT">One-Time Milestone Project</option>
+                      <option value="RECURRING_RETAINER">Monthly Retainer</option>
+                      <option value="ONE_TIME_PROJECT">One-Time Project</option>
                     </select>
                   </div>
 
                   {editClientForm.clientType === 'RECURRING_RETAINER' ? (
                     <div>
-                      <label className="text-xs font-bold text-slate-700">Monthly Retainer (₹ INR)</label>
+                      <label className="text-[11px] font-bold text-slate-700">Retainer (₹ INR)</label>
                       <input
                         type="number"
                         placeholder="e.g. 185000"
                         value={editClientForm.monthlyRetainerAmount}
                         onChange={(e) => setEditClientForm({ ...editClientForm, monthlyRetainerAmount: e.target.value })}
-                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold text-orange-600"
+                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold text-orange-600"
                       />
                     </div>
                   ) : (
                     <div>
-                      <label className="text-xs font-bold text-slate-700">Billing Day</label>
+                      <label className="text-[11px] font-bold text-slate-700">Billing Day</label>
                       <input
                         type="number"
                         placeholder="1"
                         value={editClientForm.billingCycleDay}
                         onChange={(e) => setEditClientForm({ ...editClientForm, billingCycleDay: e.target.value })}
-                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                       />
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsEditClientModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200"
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
                   Save Changes
                 </button>

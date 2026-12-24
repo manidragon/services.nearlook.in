@@ -316,34 +316,34 @@ export default function StaffOnboardingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-fadeIn font-sans">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/75 backdrop-blur-xs animate-fadeIn font-sans">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[94vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-5 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center">
-              <User className="w-5 h-5" />
+        <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center shrink-0">
+              <User className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="font-black text-base tracking-tight text-white">
-                {initialStaff ? 'Edit Staff & Role Credentials' : 'Onboard New Staff Member'}
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm sm:text-base tracking-tight text-white truncate">
+                {initialStaff ? 'Edit Staff Member' : 'Add Staff Member'}
               </h3>
-              <p className="text-xs text-slate-400">
-                {activeOrganization?.name ? `${activeOrganization.name} • Workspace Code: ${activeOrganization.companyCode || activeOrganization.id}` : 'Tenant Staff Allocation'}
+              <p className="text-[11px] text-slate-400 hidden sm:block truncate">
+                {activeOrganization?.name ? `${activeOrganization.name} • ${activeOrganization.companyCode || activeOrganization.id}` : 'Staff Allocation'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-xl transition cursor-pointer"
+            className="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1 text-xs text-slate-700">
+        <form onSubmit={handleSubmit} className="p-3 sm:p-4 space-y-3 overflow-y-auto flex-1 text-xs text-slate-700">
           {error && (
             <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-start gap-2.5 animate-fadeIn">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -698,20 +698,20 @@ export default function StaffOnboardingModal({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition"
+              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold rounded-xl text-xs shadow-md shadow-orange-500/20 flex items-center gap-2 transition disabled:opacity-50 cursor-pointer"
+              className="px-4 py-1.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              <span>{loading ? 'Saving Profile...' : initialStaff ? 'Update Staff Member' : 'Complete Staff Onboarding'}</span>
+              <span>{loading ? 'Saving...' : initialStaff ? 'Update Staff' : 'Save Staff'}</span>
             </button>
           </div>
         </form>

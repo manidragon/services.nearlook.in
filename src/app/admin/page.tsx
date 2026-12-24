@@ -1157,22 +1157,22 @@ export default function SuperAdminConsolePage() {
       {/* MODAL 1: VIEW DETAILS & CREDENTIALS MODAL (PHASE 8 REQUIREMENT) */}
       {/* ========================================================================= */}
       {viewDetailsOrg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-600/20 text-indigo-400 rounded-xl">
-                  <Building className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-3.5 sm:p-5 space-y-3 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 bg-indigo-600/20 text-indigo-400 rounded-lg shrink-0">
+                  <Building className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-base text-white">{viewDetailsOrg.name}</h3>
-                  <p className="text-[11px] text-slate-400">Workspace Code: <strong className="text-amber-400 font-mono">{viewDetailsOrg.companyCode || viewDetailsOrg.id}</strong></p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-white truncate">{viewDetailsOrg.name}</h3>
+                  <p className="text-[11px] text-slate-400 truncate">Code: <strong className="text-amber-400 font-mono">{viewDetailsOrg.companyCode || viewDetailsOrg.id}</strong></p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setViewDetailsOrg(null)}
-                className="text-slate-400 hover:text-white text-base"
+                className="text-slate-400 hover:text-white text-sm p-1 shrink-0"
               >
                 ✕
               </button>
@@ -1379,25 +1379,25 @@ export default function SuperAdminConsolePage() {
       {/* MODAL 1.5: MANAGE PLAN / VALIDITY LIFECYCLE MODAL */}
       {/* ========================================================================= */}
       {managePlanOrg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-3.5 sm:p-5 space-y-3 shadow-2xl max-h-[94vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <Sparkles className="w-5 h-5" />
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 bg-amber-500/20 text-amber-400 rounded-lg shrink-0">
+                  <Sparkles className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-base text-white">{managePlanOrg.name}</h3>
-                  <p className="text-[11px] text-slate-400">
-                    Workspace: <strong className="text-amber-400 font-mono">{managePlanOrg.companyCode || managePlanOrg.id}</strong> • Category: <strong className="text-slate-300">{managePlanOrg.categoryName || managePlanOrg.businessType}</strong>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-white truncate">{managePlanOrg.name}</h3>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    <strong className="text-amber-400 font-mono">{managePlanOrg.companyCode || managePlanOrg.id}</strong> • {managePlanOrg.categoryName || managePlanOrg.businessType}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setManagePlanOrg(null)}
-                className="text-slate-400 hover:text-white text-base"
+                className="text-slate-400 hover:text-white text-sm p-1 shrink-0"
               >
                 ✕
               </button>
@@ -1641,23 +1641,23 @@ export default function SuperAdminConsolePage() {
       {/* MODAL 2: ONBOARD NEW BUSINESS MODAL */}
       {/* ========================================================================= */}
       {showAddOrgModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-base text-white flex items-center gap-2">
-                <Plus className="w-4 h-4 text-indigo-400" />
-                <span>Onboard New Service Business</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-3.5 sm:p-5 space-y-3 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <h3 className="font-bold text-sm sm:text-base text-white flex items-center gap-1.5">
+                <Plus className="w-4 h-4 text-indigo-400 shrink-0" />
+                <span>Onboard Service Business</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddOrgModal(false)}
-                className="text-slate-400 hover:text-white text-sm"
+                className="text-slate-400 hover:text-white text-sm p-1 shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateOrganization} className="space-y-4 text-xs">
+            <form onSubmit={handleCreateOrganization} className="space-y-2.5 text-xs">
               <div className="space-y-1">
                 <label className="font-semibold text-slate-300">Business / Company Name *</label>
                 <input
@@ -1816,23 +1816,23 @@ export default function SuperAdminConsolePage() {
       {/* MODAL 3: ADD CATEGORY MODAL */}
       {/* ========================================================================= */}
       {showAddCategoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-base text-white flex items-center gap-2">
-                <Tag className="w-4 h-4 text-blue-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-3.5 sm:p-4 space-y-2.5 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="font-bold text-sm sm:text-base text-white flex items-center gap-1.5">
+                <Tag className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>Add Master Category</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddCategoryModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-400 hover:text-white p-1 shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateCategory} className="space-y-3 text-xs">
+            <form onSubmit={handleCreateCategory} className="space-y-2.5 text-xs">
               <div className="space-y-1">
                 <label className="font-semibold text-slate-300">Category Unique ID *</label>
                 <input
@@ -1903,23 +1903,23 @@ export default function SuperAdminConsolePage() {
       {/* MODAL 4: ADD SUBCATEGORY MODAL */}
       {/* ========================================================================= */}
       {showAddSubcategoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-base text-white flex items-center gap-2">
-                <Tag className="w-4 h-4 text-blue-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-3.5 sm:p-4 space-y-2.5 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="font-bold text-sm sm:text-base text-white flex items-center gap-1.5">
+                <Tag className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>Add Sub-Category</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddSubcategoryModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-400 hover:text-white p-1 shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubcategory} className="space-y-3 text-xs">
+            <form onSubmit={handleCreateSubcategory} className="space-y-2.5 text-xs">
               <div className="space-y-1">
                 <label className="font-semibold text-slate-300">Parent Category</label>
                 <input
@@ -1987,28 +1987,28 @@ export default function SuperAdminConsolePage() {
 
       {/* Success Confirmation Modal */}
       {createdTenantData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-          <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg">
-                  <CheckCircle2 className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
+          <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-lg w-full p-3.5 sm:p-5 space-y-3 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg shrink-0">
+                  <CheckCircle2 className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-base text-white">Tenant Workspace Initialized</h3>
-                  <p className="text-[11px] text-emerald-400">100% Isolated Clean Slate Workspace</p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-white truncate">Workspace Initialized</h3>
+                  <p className="text-[11px] text-emerald-400 truncate">Isolated Clean Slate Workspace</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setCreatedTenantData(null)}
-                className="text-slate-400 hover:text-white text-sm"
+                className="text-slate-400 hover:text-white text-sm p-1 shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2.5 text-xs">
+            <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2 text-xs">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <span className="text-slate-400">Business / Brand:</span>
                 <span className="font-bold text-white text-sm">{createdTenantData.organization.name}</span>

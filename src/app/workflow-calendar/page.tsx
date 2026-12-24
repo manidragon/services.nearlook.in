@@ -495,21 +495,21 @@ export default function WorkflowCalendarPage() {
 
       {/* Day Agenda Drawer / Modal */}
       {selectedDateStr && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white shrink-0">
-              <div className="flex items-center space-x-2">
-                <CalendarIcon className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-sm text-slate-900">
-                  Workflow Agenda: {selectedDateStr}
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 bg-white shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <CalendarIcon className="w-4 h-4 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-sm text-slate-900 truncate">
+                  Agenda: {selectedDateStr}
                 </h3>
               </div>
-              <button onClick={() => setSelectedDateStr(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400">
+              <button onClick={() => setSelectedDateStr(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1 space-y-3 text-xs">
+            <div className="p-3 sm:p-4 overflow-y-auto flex-1 space-y-2.5 text-xs">
               {/* Scheduled Meetings on selected date (Phase 15) */}
               {appointments.filter(a => a.date === selectedDateStr).length > 0 && (
                 <div className="space-y-2 mb-4">
@@ -643,17 +643,17 @@ export default function WorkflowCalendarPage() {
 
       {/* Proof Deliverable Upload Modal */}
       {proofTask && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div className="flex items-center space-x-2">
-                <Upload className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-sm text-slate-900">Upload Campaign & Social Media Proof</h3>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-3.5 sm:p-4 space-y-2.5 max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Upload className="w-4 h-4 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-sm text-slate-900 truncate">Upload Campaign Proof</h3>
               </div>
-              <button onClick={() => setProofTask(null)} className="p-1 text-slate-400 hover:text-slate-600">✕</button>
+              <button onClick={() => setProofTask(null)} className="p-1 text-slate-400 hover:text-slate-600 shrink-0">✕</button>
             </div>
 
-            <form onSubmit={handleUploadProof} className="space-y-4 text-xs">
+            <form onSubmit={handleUploadProof} className="space-y-2.5 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Proof / Deliverable Title *</label>
                 <input
@@ -733,15 +733,15 @@ export default function WorkflowCalendarPage() {
                 <button
                   type="button"
                   onClick={() => setProofTask(null)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl"
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 font-bold rounded-lg text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl shadow-md"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs shadow-sm whitespace-nowrap"
                 >
-                  Attach Proof to Task
+                  Attach Proof
                 </button>
               </div>
             </form>
@@ -751,13 +751,13 @@ export default function WorkflowCalendarPage() {
 
       {/* Task Details & Collaboration Trail Modal */}
       {detailTask && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
             {/* Header */}
-            <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 bg-white shrink-0">
-              <div className="space-y-1">
-                <div className="flex items-center space-x-2">
-                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-700 border">
+            <div className="flex items-start justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 bg-white shrink-0">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-white text-slate-700 border">
                     {detailTask.clientName || 'General Project'}
                   </span>
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${detailTask.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'
@@ -765,15 +765,15 @@ export default function WorkflowCalendarPage() {
                     {detailTask.status.replace(/_/g, ' ')}
                   </span>
                 </div>
-                <h3 className="font-black text-lg text-slate-900">{detailTask.title}</h3>
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">{detailTask.title}</h3>
               </div>
-              <button onClick={() => setDetailTask(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400">
-                <X className="w-5 h-5" />
+              <button onClick={() => setDetailTask(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 shrink-0">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Scrollable Content */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-5 text-xs">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3 text-xs">
 
               {/* Task Metadata */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 bg-slate-50 rounded-2xl border border-slate-200 font-medium">
@@ -956,40 +956,42 @@ export default function WorkflowCalendarPage() {
 
       {/* Task Completion & WhatsApp Share Modal */}
       {completionModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3 bg-emerald-50 -mx-6 -mt-6 p-6 rounded-t-3xl">
-              <div className="flex items-center space-x-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-black text-sm text-emerald-950">Deliverable Completed & Progress Share</h3>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh]">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b bg-emerald-50 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <h3 className="font-bold text-sm text-emerald-950 truncate">Deliverable Completed!</h3>
               </div>
-              <button onClick={() => setCompletionModal(null)} className="p-1 text-emerald-700 hover:bg-emerald-100 rounded-lg">✕</button>
+              <button onClick={() => setCompletionModal(null)} className="p-1 text-emerald-700 hover:bg-emerald-100 rounded-lg shrink-0">✕</button>
             </div>
 
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between text-xs">
+            <div className="p-3 sm:p-4 space-y-2.5 overflow-y-auto flex-1">
+              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-emerald-700 block">Project Progress</span>
+                  <p className="text-base font-black text-emerald-900">
+                    {completionModal.shareData.progressPercent}% Completed
+                  </p>
+                </div>
+                <span className="text-xl">🚀</span>
+              </div>
+
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-700 block">Overall Project Progress</span>
-                <p className="text-xl font-black text-emerald-900 mt-0.5">
-                  {completionModal.shareData.progressPercent}% Completed
-                </p>
+                <label className="block font-bold text-slate-700 mb-1 text-[11px]">Client WhatsApp Message</label>
+                <textarea
+                  rows={5}
+                  readOnly
+                  value={completionModal.shareData.clientMessage}
+                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-[11px] text-slate-800 leading-snug"
+                />
               </div>
-              <span className="text-2xl">🚀</span>
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 mb-1 text-xs">Client WhatsApp Message</label>
-              <textarea
-                rows={7}
-                readOnly
-                value={completionModal.shareData.clientMessage}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] text-slate-800 leading-relaxed"
-              />
-            </div>
-
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
                 onClick={() => setCompletionModal(null)}
-                className="px-4 py-2 bg-slate-200 text-slate-800 font-bold rounded-xl text-xs"
+                className="px-3 py-1.5 bg-slate-200 text-slate-800 font-bold rounded-lg text-xs"
               >
                 Close
               </button>
@@ -999,10 +1001,10 @@ export default function WorkflowCalendarPage() {
                   href={completionModal.shareData.clientWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-md transition"
+                  className="flex items-center gap-1 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs shadow-sm transition whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Client WhatsApp ↗</span>
+                  <span>Send WhatsApp ↗</span>
                 </a>
               )}
             </div>

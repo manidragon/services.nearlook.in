@@ -1792,19 +1792,19 @@ export default function FinancePage() {
       {/* MODAL 1: EDIT INVOICE MODAL */}
       {/* ========================================================= */}
       {editingInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <Pencil className="w-4 h-4 text-orange-600" />
-                <span>Edit Invoice: {editingInvoice.invoiceNumber}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <Pencil className="w-4 h-4 text-orange-600 shrink-0" />
+                <span className="truncate">Edit {editingInvoice.invoiceNumber}</span>
               </div>
-              <button onClick={() => setEditingInvoice(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setEditingInvoice(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateInvoice} className="p-5 space-y-4">
+            <form onSubmit={handleUpdateInvoice} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div>
                 <label className="text-xs font-bold text-slate-700">Client Name</label>
                 <input
@@ -1893,13 +1893,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setEditingInvoice(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
                   Save Changes
                 </button>
@@ -1913,19 +1913,19 @@ export default function FinancePage() {
       {/* MODAL 2: EDIT EXPENSE MODAL */}
       {/* ========================================================= */}
       {editingExpense && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <Pencil className="w-4 h-4 text-orange-600" />
-                <span>Edit Office Expense Entry</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <Pencil className="w-4 h-4 text-orange-600 shrink-0" />
+                <span className="truncate">Edit Office Expense</span>
               </div>
-              <button onClick={() => setEditingExpense(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setEditingExpense(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateExpense} className="p-5 space-y-4">
+            <form onSubmit={handleUpdateExpense} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div>
                 <label className="text-xs font-bold text-slate-700">Category *</label>
                 <select
@@ -1978,13 +1978,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setEditingExpense(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
                   Save Changes
                 </button>
@@ -1998,19 +1998,19 @@ export default function FinancePage() {
       {/* MODAL 3: EDIT VENDOR MODAL */}
       {/* ========================================================= */}
       {editingVendor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <Pencil className="w-4 h-4 text-orange-600" />
-                <span>Edit Supplier Vendor: {editingVendor.companyName}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <Pencil className="w-4 h-4 text-orange-600 shrink-0" />
+                <span className="truncate">Edit {editingVendor.companyName}</span>
               </div>
-              <button onClick={() => setEditingVendor(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setEditingVendor(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateVendor} className="p-5 space-y-4">
+            <form onSubmit={handleUpdateVendor} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div>
                 <label className="text-xs font-bold text-slate-700">Company Name *</label>
                 <input
@@ -2104,13 +2104,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setEditingVendor(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
                   Save Changes
                 </button>
@@ -2124,19 +2124,19 @@ export default function FinancePage() {
       {/* MODAL 4: CREATE INVOICE MODAL */}
       {/* ========================================================= */}
       {isInvoiceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <Plus className="w-4 h-4 text-orange-600" />
-                <span>Issue Sequential Tax Invoice (INV-2026-XXX)</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <Plus className="w-4 h-4 text-orange-600 shrink-0" />
+                <span className="truncate">Issue Tax Invoice</span>
               </div>
-              <button onClick={() => setIsInvoiceModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setIsInvoiceModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateInvoice} className="p-5 space-y-4">
+            <form onSubmit={handleCreateInvoice} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div>
                 <label className="text-xs font-bold text-slate-700">Client Account *</label>
                 <select
@@ -2261,16 +2261,16 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsInvoiceModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isFinalInvoiceBlocked}
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  Generate Invoice
+                  Create Invoice
                 </button>
               </div>
             </form>
@@ -2282,19 +2282,19 @@ export default function FinancePage() {
       {/* MODAL 5: LOG EXPENSE MODAL */}
       {/* ========================================================= */}
       {isExpenseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <Plus className="w-4 h-4 text-orange-600" />
-                <span>Record Operational Office Expense</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <Plus className="w-4 h-4 text-orange-600 shrink-0" />
+                <span className="truncate">Record Office Expense</span>
               </div>
-              <button onClick={() => setIsExpenseModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setIsExpenseModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateExpense} className="p-5 space-y-4">
+            <form onSubmit={handleCreateExpense} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div>
                 <label className="text-xs font-bold text-slate-700">Expense Category *</label>
                 <select
@@ -2377,13 +2377,13 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsExpenseModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
                   Save Expense
                 </button>
@@ -2397,19 +2397,19 @@ export default function FinancePage() {
       {/* MODAL 6: ADD VENDOR MODAL */}
       {/* ========================================================= */}
       {isVendorModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <Building className="w-4 h-4 text-orange-600" />
-                <span>Register Supplier / Vendor</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <Building className="w-4 h-4 text-orange-600 shrink-0" />
+                <span className="truncate">Add Supplier / Vendor</span>
               </div>
-              <button onClick={() => setIsVendorModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setIsVendorModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateVendor} className="p-5 space-y-4">
+            <form onSubmit={handleCreateVendor} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div>
                 <label className="text-xs font-bold text-slate-700">Company Name *</label>
                 <input
@@ -2508,15 +2508,15 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsVendorModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  Register Vendor
+                  Save Vendor
                 </button>
               </div>
             </form>
@@ -2528,19 +2528,19 @@ export default function FinancePage() {
       {/* MODAL 7: SETTLE VENDOR PAYMENT */}
       {/* ========================================================= */}
       {payingVendor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <CreditCard className="w-4 h-4 text-emerald-600" />
-                <span>Settle Vendor Balance: {payingVendor.companyName}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <CreditCard className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span className="truncate">Settle: {payingVendor.companyName}</span>
               </div>
-              <button onClick={() => setPayingVendor(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setPayingVendor(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSettleVendorPayment} className="p-5 space-y-4">
+            <form onSubmit={handleSettleVendorPayment} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
                 <div className="flex justify-between text-xs text-slate-500">
                   <span>Total Payable:</span>
@@ -2589,15 +2589,15 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setPayingVendor(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20"
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  Confirm Disbursement
+                  Confirm Payout
                 </button>
               </div>
             </form>
@@ -2609,13 +2609,13 @@ export default function FinancePage() {
       {/* MODAL 8: VIEW INVOICE MODAL */}
       {/* ========================================================= */}
       {viewInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden p-6 space-y-6 printable-document">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[94vh] overflow-y-auto p-3.5 sm:p-5 space-y-3 printable-document">
             {/* Top Close Bar (no-print) */}
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3 no-print">
-              <span className="text-xs font-bold text-slate-500">Official Invoice Sheet</span>
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2 no-print">
+              <span className="text-xs font-bold text-slate-500">Official Invoice</span>
               <button onClick={() => setViewInvoice(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
@@ -2720,19 +2720,19 @@ export default function FinancePage() {
       {/* MODAL: RECORD CLIENT SPLIT PAYMENT (DELAYED INVOICING) */}
       {/* ========================================================= */}
       {isPaymentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn overflow-y-auto">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden my-8">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <CreditCard className="w-5 h-5 text-emerald-600" />
-                <span>Record Client Payment (Split Installment)</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[94vh] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 truncate">
+                <CreditCard className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span className="truncate">Record Client Payment</span>
               </div>
-              <button onClick={() => setIsPaymentModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={() => setIsPaymentModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 shrink-0">
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleRecordPayment} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleRecordPayment} className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
               <div>
                 <label className="text-xs font-bold text-slate-700">Select Contract / Project *</label>
                 <select
@@ -2884,16 +2884,16 @@ export default function FinancePage() {
                 <button
                   type="button"
                   onClick={() => setIsPaymentModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/25 flex items-center gap-1.5"
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Confirm Payment & Issue Receipt</span>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Confirm Payment</span>
                 </button>
               </div>
             </form>
@@ -2905,8 +2905,8 @@ export default function FinancePage() {
       {/* MODAL: PAYMENT RECEIPT PREVIEW MODAL */}
       {/* ========================================================= */}
       {activeReceiptPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn overflow-y-auto">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden my-8 p-6 space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[94vh] overflow-y-auto p-3.5 sm:p-5 space-y-3">
             {/* Receipt Header */}
             <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
@@ -3028,18 +3028,18 @@ export default function FinancePage() {
                 Authorized Signature: {activeReceiptPreview.recordedByStaffName || 'Accounts Desk'}
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 <button
                   type="button"
                   onClick={() => setActiveReceiptPreview(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold"
                 >
                   Close
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 whitespace-nowrap"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print</span>
@@ -3053,10 +3053,10 @@ export default function FinancePage() {
                     const msg = `💳 *Payment Receipt ${activeReceiptPreview.receiptNumber}*\n\nHello ${activeReceiptPreview.clientName},\nPayment of *₹${activeReceiptPreview.amount.toLocaleString('en-IN')}* for [${activeReceiptPreview.milestoneLabel}] has been received.\n\n*Remaining Balance Due:* ${balText}\n${activeReceiptPreview.autoInvoiceGenerated ? `🎉 Official Tax Invoice ${activeReceiptPreview.invoiceNumber} generated!` : 'Official tax invoice will be generated upon 100% full settlement.'}\n\n- Nearlook Agency Accounts Desk`;
                     window.open(`https://api.whatsapp.com/send?phone=${encodeURIComponent(activeReceiptPreview.clientPhone || '+919876543210')}&text=${encodeURIComponent(msg)}`, '_blank');
                   }}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-1 whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Share on WhatsApp</span>
+                  <span>Share WA</span>
                 </button>
               </div>
             </div>

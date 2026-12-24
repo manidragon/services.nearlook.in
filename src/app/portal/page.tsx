@@ -32,7 +32,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { Task, AttendanceRecord, LeaveApplication, StaffMember, TaskProofFile, Appointment } from '@/lib/types';
+import { Task, AttendanceRecord, LeaveApplication, StaffMember, TaskProofFile, Appointment, formatRoleLabel } from '@/lib/types';
 import { formatCurrency } from '@/lib/currency';
 
 export default function StaffPortalPage() {
@@ -420,7 +420,7 @@ export default function StaffPortalPage() {
       monthYear: currentMonthYear,
       employeeName: currentStaff.name,
       employeeId: currentStaff.userId,
-      designation: currentStaff.role.replace(/_/g, ' '),
+      designation: formatRoleLabel(currentStaff.role),
       department: currentStaff.team || 'Operations',
       paymentMode: 'Direct Bank Transfer / NEFT',
       bankRef: `CMS-SAL-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-0921`,
@@ -515,7 +515,7 @@ export default function StaffPortalPage() {
               </span>
             </div>
             <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
-              <span className="text-amber-400 font-bold uppercase">{currentStaff.role.replace(/_/g, ' ')}</span>
+              <span className="text-amber-400 font-bold uppercase">{formatRoleLabel(currentStaff.role)}</span>
               {' • '}
               <span>{currentStaff.shiftTiming || '09:30 AM - 07:30 PM'}</span>
             </p>
@@ -539,7 +539,7 @@ export default function StaffPortalPage() {
                 .filter(p => !activeOrganization || (p.organizationId || 'org-nearlook-01') === activeOrganization.id)
                 .map(p => (
                   <option key={p.id} value={p.id} className="bg-slate-900 text-white">
-                    {p.name} ({p.role.replace(/_/g, ' ')})
+                    {p.name} ({formatRoleLabel(p.role)})
                   </option>
                 ))}
             </select>
@@ -1205,19 +1205,19 @@ export default function StaffPortalPage() {
       {/* MODAL 1: PROOF / SCREENSHOT UPLOAD MODAL */}
       {/* ===================================================================== */}
       {proofModalTask && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white shrink-0">
-              <div className="flex items-center space-x-2">
-                <Upload className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-sm text-slate-900">Upload Task Proof / Result</h3>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden animate-fadeIn">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 bg-white shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Upload className="w-4 h-4 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-sm text-slate-900 truncate">Upload Task Proof</h3>
               </div>
-              <button onClick={() => setProofModalTask(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400">
+              <button onClick={() => setProofModalTask(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddProof} className="p-6 space-y-4 text-xs overflow-y-auto flex-1">
+            <form onSubmit={handleAddProof} className="p-3 sm:p-4 space-y-2.5 text-xs overflow-y-auto flex-1">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Deliverable Title *</label>
                 <input
@@ -1252,19 +1252,19 @@ export default function StaffPortalPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-end space-x-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setProofModalTask(null)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl"
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 font-bold rounded-lg text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl shadow-md"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs shadow-sm whitespace-nowrap"
                 >
-                  Save Proof Deliverable
+                  Save Proof
                 </button>
               </div>
             </form>
@@ -1276,19 +1276,19 @@ export default function StaffPortalPage() {
       {/* MODAL 2: TASK COMPLETED & CLIENT WHATSAPP SHARE MODAL */}
       {/* ===================================================================== */}
       {completionModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-emerald-50 shrink-0">
-              <div className="flex items-center space-x-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-black text-sm text-emerald-950">Task Completed & WhatsApp Share</h3>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden animate-fadeIn">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 bg-emerald-50 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <h3 className="font-bold text-sm text-emerald-950 truncate">Task Completed!</h3>
               </div>
-              <button onClick={() => setCompletionModal(null)} className="p-1 rounded-lg hover:bg-emerald-100 text-emerald-700">
+              <button onClick={() => setCompletionModal(null)} className="p-1 rounded-lg hover:bg-emerald-100 text-emerald-700 shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-xs overflow-y-auto flex-1">
+            <div className="p-3 sm:p-4 space-y-2.5 text-xs overflow-y-auto flex-1">
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="text-[10px] uppercase font-bold text-emerald-700 block">Overall Project Progress</span>
@@ -1314,10 +1314,10 @@ export default function StaffPortalPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
                 onClick={() => setCompletionModal(null)}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs"
+                className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-xs"
               >
                 Done
               </button>
@@ -1327,10 +1327,10 @@ export default function StaffPortalPage() {
                   href={completionModal.shareData.clientWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-md transition"
+                  className="flex items-center gap-1 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs shadow-sm transition whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send to Client WhatsApp Web ↗</span>
+                  <span>Send WhatsApp ↗</span>
                 </a>
               )}
             </div>

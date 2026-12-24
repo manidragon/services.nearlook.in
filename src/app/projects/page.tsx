@@ -1832,20 +1832,20 @@ export default function ProjectsPage() {
 
         {/* Modals for Detailed View */}
         {showRecordPaymentModal && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-                <h3 className="font-black text-base text-slate-900">Record Milestone Payment Receipt</h3>
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+            <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Record Payment Receipt</h3>
                 <button
                   onClick={() => setShowRecordPaymentModal(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleRecordPayment} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                <div className="overflow-y-auto flex-1 p-6 space-y-3.5 text-xs">
+                <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Receipt Amount (₹ INR) *</label>
                     <input
@@ -1854,59 +1854,61 @@ export default function ProjectsPage() {
                       placeholder="e.g. 100000"
                       value={paymentForm.amount}
                       onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Payment Method / Channel *</label>
+                    <label className="block font-bold text-slate-700 mb-1">Payment Method *</label>
                     <select
                       value={paymentForm.paymentMethod}
                       onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     >
-                      <option value="Bank Transfer / NEFT">Bank Transfer / NEFT (Credited to Bank)</option>
-                      <option value="UPI / Google Pay">UPI / Google Pay (Credited to Bank)</option>
-                      <option value="Cash in Hand">Cash in Hand (Petty Cash)</option>
-                      <option value="Cheque Deposit">Cheque Deposit (Bank Clearing)</option>
+                      <option value="Bank Transfer / NEFT">Bank Transfer / NEFT</option>
+                      <option value="UPI / Google Pay">UPI / Google Pay</option>
+                      <option value="Cash in Hand">Cash in Hand</option>
+                      <option value="Cheque Deposit">Cheque Deposit</option>
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Transaction Ref / Cheque No.</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. HDFC-NEFT-9921004"
-                      value={paymentForm.referenceId}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, referenceId: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Ref / Cheque No.</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. HDFC-9921004"
+                        value={paymentForm.referenceId}
+                        onChange={(e) => setPaymentForm({ ...paymentForm, referenceId: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
 
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Milestone Description</label>
-                    <input
-                      type="text"
-                      value={paymentForm.milestoneLabel}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, milestoneLabel: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Milestone Label</label>
+                      <input
+                        type="text"
+                        value={paymentForm.milestoneLabel}
+                        onChange={(e) => setPaymentForm({ ...paymentForm, milestoneLabel: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end space-x-2 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+                <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowRecordPaymentModal(false)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow-sm"
+                    className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs shadow-sm whitespace-nowrap"
                   >
-                    Save & Update Collections
+                    Save Payment
                   </button>
                 </div>
               </form>
@@ -1916,20 +1918,20 @@ export default function ProjectsPage() {
 
         {/* Add Scope Deliverable Modal */}
         {showAddDeliverableModal && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-                <h3 className="font-black text-base text-slate-900">Add SOW Deliverable Milestone</h3>
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+            <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Add Deliverable Milestone</h3>
                 <button
                   onClick={() => setShowAddDeliverableModal(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleAddDeliverable} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                <div className="overflow-y-auto flex-1 p-6 space-y-3.5 text-xs">
+                <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Deliverable Title *</label>
                     <input
@@ -1966,19 +1968,19 @@ export default function ProjectsPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end space-x-2 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+                <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowAddDeliverableModal(false)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow-sm"
+                    className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs shadow-sm whitespace-nowrap"
                   >
-                    Add SOW Line
+                    Add Milestone
                   </button>
                 </div>
               </form>
@@ -1988,20 +1990,20 @@ export default function ProjectsPage() {
 
         {/* Add Task Modal */}
         {showAddTaskModal && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-                <h3 className="font-black text-base text-slate-900">Add Service Task & Calendar Sync</h3>
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+            <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Add Service Task</h3>
                 <button
                   onClick={() => setShowAddTaskModal(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleAddTask} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-                <div className="overflow-y-auto flex-1 p-6 space-y-3.5 text-xs">
+                <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Task Title *</label>
                     <input
@@ -2044,17 +2046,17 @@ export default function ProjectsPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end space-x-2 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+                <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowAddTaskModal(false)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow-sm"
+                    className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs shadow-sm whitespace-nowrap"
                   >
                     Schedule Task
                   </button>
@@ -2066,24 +2068,24 @@ export default function ProjectsPage() {
 
         {/* WhatsApp Share / Report Modal */}
         {whatsappModal?.isOpen && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-                <div className="flex items-center space-x-2">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <Send className="w-4 h-4" />
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Send className="w-3.5 h-3.5" />
                   </div>
-                  <h3 className="font-black text-base text-slate-900">{whatsappModal.title}</h3>
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">{whatsappModal.title}</h3>
                 </div>
                 <button
                   onClick={() => setWhatsappModal(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="overflow-y-auto flex-1 p-6 space-y-3 text-xs">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                 <div>
                   <span className="font-bold text-slate-500 text-[10px] uppercase block mb-1">Recipient WhatsApp Number</span>
                   <input
@@ -2543,25 +2545,25 @@ export default function ProjectsPage() {
 
       {/* Create / Edit Project Modal */}
       {(showCreateModal || editingProject) && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <h3 className="font-black text-lg text-slate-900">
-                {editingProject ? 'Edit Client Project / Service Booking' : 'New Client Project / Service Booking'}
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                {editingProject ? 'Edit Project / Booking' : 'New Project / Booking'}
               </h3>
               <button
                 onClick={() => {
                   setShowCreateModal(false);
                   setEditingProject(null);
                 }}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveProject} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                 {/* Won Lead / Quotation Quick Import Picker (Requirement 3) */}
                 {!editingProject && (
                   <div className="p-3.5 bg-amber-50/80 border border-amber-300 rounded-2xl space-y-2">
@@ -2938,26 +2940,26 @@ export default function ProjectsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end space-x-2 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     setShowCreateModal(false);
                     setEditingProject(null);
                   }}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingProject}
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold rounded-xl shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold rounded-lg text-xs shadow-sm flex items-center gap-1.5 transition whitespace-nowrap"
                 >
                   {isSavingProject ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>{editingProject ? 'Saving Changes...' : 'Creating Project...'}</span>
+                      <span>{editingProject ? 'Saving...' : 'Creating...'}</span>
                     </>
                   ) : (
                     <span>{editingProject ? 'Save Changes' : 'Create Project'}</span>
@@ -2971,20 +2973,20 @@ export default function ProjectsPage() {
 
       {/* Add Client Modal */}
       {showClientModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <h3 className="font-black text-lg text-slate-900">+ Add New Enterprise Client</h3>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">+ Add New Client</h3>
               <button
                 onClick={() => setShowClientModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveClient} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              <div className="overflow-y-auto flex-1 p-6 space-y-3.5 text-xs">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Company / Entity Name *</label>
                   <input
@@ -3035,18 +3037,18 @@ export default function ProjectsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end space-x-2 px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowClientModal(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingClient}
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow-md shadow-amber-500/20"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs shadow-sm whitespace-nowrap"
                 >
                   {savingClient ? 'Saving...' : 'Add Client'}
                 </button>
@@ -3058,27 +3060,27 @@ export default function ProjectsPage() {
 
       {/* Delete Confirmation Modal */}
       {deletingProject && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
-            <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3">
-              <Trash2 className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 text-center">
+            <div className="w-9 h-9 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-2">
+              <Trash2 className="w-4 h-4" />
             </div>
-            <h3 className="font-black text-base text-slate-900">Delete Project?</h3>
-            <p className="text-xs text-slate-500 mt-1 mb-5">
-              Are you sure you want to move <strong>"{deletingProject.title}"</strong> to the Recycle Bin?
+            <h3 className="font-bold text-sm text-slate-900">Delete Project?</h3>
+            <p className="text-xs text-slate-500 mt-1 mb-3.5">
+              Move <strong>&quot;{deletingProject.title}&quot;</strong> to the Recycle Bin?
             </p>
-            <div className="flex items-center justify-center space-x-2">
+            <div className="flex items-center justify-center gap-2">
               <button
                 onClick={() => setDeletingProject(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs"
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteProject}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs shadow-md shadow-rose-600/20"
+                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg text-xs shadow-sm whitespace-nowrap"
               >
-                Confirm Delete
+                Delete
               </button>
             </div>
           </div>
@@ -3087,24 +3089,24 @@ export default function ProjectsPage() {
 
       {/* WhatsApp Share / Report Modal (Master Directory) */}
       {whatsappModal?.isOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0 bg-white">
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                  <Send className="w-4 h-4" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Send className="w-3.5 h-3.5" />
                 </div>
-                <h3 className="font-black text-base text-slate-900">{whatsappModal.title}</h3>
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">{whatsappModal.title}</h3>
               </div>
               <button
                 onClick={() => setWhatsappModal(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 p-6 space-y-3 text-xs">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
               <div>
                 <span className="font-bold text-slate-500 text-[10px] uppercase block mb-1">Recipient WhatsApp Number</span>
                 <input
@@ -3126,22 +3128,22 @@ export default function ProjectsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(whatsappModal.message);
                   alert('Message copied to clipboard!');
                 }}
-                className="flex items-center space-x-1 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition"
+                className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-lg text-[11px] transition whitespace-nowrap"
               >
                 <Copy className="w-3.5 h-3.5" />
-                <span>Copy Text</span>
+                <span>Copy</span>
               </button>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setWhatsappModal(null)}
-                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition"
                 >
                   Close
                 </button>
@@ -3149,10 +3151,10 @@ export default function ProjectsPage() {
                   href={`https://wa.me/${(whatsappModal.phone || '').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(whatsappModal.message || '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-md transition"
+                  className="flex items-center gap-1 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs shadow-sm transition whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Open WhatsApp Web ↗</span>
+                  <span>Open WhatsApp ↗</span>
                 </a>
               </div>
             </div>

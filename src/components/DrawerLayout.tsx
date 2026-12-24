@@ -44,42 +44,42 @@ export default function DrawerLayout({
       {/* Drawer Container: Strict Flexbox Column */}
       <div className={`w-full ${WIDTH_MAP[width] || 'max-w-lg'} bg-white h-full shadow-2xl border-l border-slate-200 text-slate-900 flex flex-col min-h-0 overflow-hidden relative animate-slideInRight`}>
         {/* Fixed Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0 z-10">
-          <div className="flex items-center gap-3 min-w-0 pr-4">
+        <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0 z-10">
+          <div className="flex items-center gap-2 min-w-0 pr-2">
             {icon && <div className="shrink-0">{icon}</div>}
             <div className="min-w-0">
-              <h2 className="text-lg font-black text-slate-900 truncate tracking-tight">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate tracking-tight">
                 {title}
               </h2>
               {subtitle && (
-                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                <p className="text-[11px] text-slate-500 mt-0.5 truncate hidden sm:block">
                   {subtitle}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {headerRight}
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
               title="Close drawer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
 
         {/* Scrollable Body */}
-        <div className="overflow-y-auto flex-1 p-6 space-y-5">
+        <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3">
           {children}
         </div>
 
         {/* Fixed Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50/95 backdrop-blur-sm shrink-0 z-10">
+          <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50/95 backdrop-blur-sm shrink-0 z-10">
             {footer}
           </div>
         )}

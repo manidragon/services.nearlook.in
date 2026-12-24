@@ -2293,20 +2293,20 @@ export default function CalendarModule() {
       {/* FIX APPOINTMENT MODAL (With Google Meet link generator) */}
       {/* ========================================================================= */}
       {isAppointmentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleSaveAppointment} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold shrink-0">
-                    <Video className="w-5 h-5" />
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold shrink-0">
+                    <Video className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h2 className="text-lg font-black text-slate-900">
-                      {editingAppointment ? 'Edit Appointment' : 'Fix New Appointment'}
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                      {editingAppointment ? 'Edit Appointment' : 'New Appointment'}
                     </h2>
-                    <p className="text-xs text-slate-500">Google Meet link will be generated automatically.</p>
+                    <p className="hidden sm:block text-[11px] text-slate-500">Google Meet link generated automatically.</p>
                   </div>
                 </div>
                 <button
@@ -2315,14 +2315,14 @@ export default function CalendarModule() {
                     setIsAppointmentModalOpen(false);
                     setEditingAppointment(null);
                   }}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs font-semibold">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs font-semibold">
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Appointment Title *</label>
                   <input
@@ -2474,19 +2474,19 @@ export default function CalendarModule() {
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsAppointmentModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 font-bold text-xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl font-bold text-xs shadow-md shadow-orange-500/20 cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg font-bold text-xs shadow-sm cursor-pointer whitespace-nowrap"
                 >
-                  {editingAppointment ? 'Save Changes' : 'Confirm Appointment'}
+                  {editingAppointment ? 'Save Changes' : 'Save Appointment'}
                 </button>
               </div>
             </form>
@@ -2498,31 +2498,31 @@ export default function CalendarModule() {
       {/* QUICK ADD TASK MODAL (With Due Date & Assigned Staff) */}
       {/* ========================================================================= */}
       {isTaskModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleCreateTask} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold shrink-0">
-                    <CheckSquare className="w-5 h-5" />
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold shrink-0">
+                    <CheckSquare className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h2 className="text-lg font-black text-slate-900">Add Task Due to Calendar</h2>
-                    <p className="text-xs text-slate-500">Will appear in the calendar as an interactive checklist item.</p>
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">Add Task to Calendar</h2>
+                    <p className="hidden sm:block text-[11px] text-slate-500">Appears in calendar checklist.</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsTaskModalOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-4 text-xs font-semibold">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs font-semibold">
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Task Title *</label>
                   <input
@@ -2607,19 +2607,19 @@ export default function CalendarModule() {
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsTaskModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 font-bold text-xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs shadow-md shadow-emerald-500/20 cursor-pointer"
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs shadow-sm cursor-pointer whitespace-nowrap"
                 >
-                  Add to Checklist
+                  Add Task
                 </button>
               </div>
             </form>
@@ -2631,10 +2631,10 @@ export default function CalendarModule() {
       {/* INSPECT APPOINTMENT MODAL */}
       {/* ========================================================================= */}
       {inspectingAppointment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             {/* Fixed Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
                   {inspectingAppointment.appointmentType.replace(/_/g, ' ')}
@@ -2674,7 +2674,7 @@ export default function CalendarModule() {
             </div>
 
             {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-4">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               <div>
                 <h2 className="text-xl font-black text-slate-900">{inspectingAppointment.title}</h2>
                 {inspectingAppointment.bookingReference && (
@@ -2927,27 +2927,27 @@ export default function CalendarModule() {
       )}
       {/* MODAL: ADD CUSTOM APPOINTMENT TYPE (PHASE 14) */}
       {showAddTypeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full border border-slate-200 shadow-2xl p-5 space-y-4 text-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-orange-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full border border-slate-200 shadow-2xl p-3.5 sm:p-4 space-y-2.5 text-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                <Plus className="w-4 h-4 text-orange-600 shrink-0" />
                 Add Appointment Type
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddTypeModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-xs font-bold"
+                className="text-slate-400 hover:text-slate-600 text-xs font-bold p-1"
               >
                 ✕
               </button>
             </div>
             <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">Appointment Type Name *</label>
+              <label className="text-[11px] font-bold text-slate-700 block mb-1">Type Name *</label>
               <input
                 type="text"
                 autoFocus
-                placeholder="e.g. Bridal Consultation, Spa Therapy..."
+                placeholder="e.g. Bridal Consultation..."
                 value={newTypeName}
                 onChange={e => setNewTypeName(e.target.value)}
                 onKeyDown={e => {
@@ -2956,14 +2956,14 @@ export default function CalendarModule() {
                     handleAddAppointmentType(newTypeName);
                   }
                 }}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
             </div>
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setShowAddTypeModal(false)}
-                className="px-3 py-1.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -2971,7 +2971,7 @@ export default function CalendarModule() {
                 type="button"
                 onClick={() => handleAddAppointmentType(newTypeName)}
                 disabled={!newTypeName.trim()}
-                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-sm"
+                className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-sm whitespace-nowrap"
               >
                 Add Type
               </button>

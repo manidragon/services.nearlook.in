@@ -30,6 +30,7 @@ import {
   X
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { formatRoleLabel } from '@/lib/types';
 
 interface NavGroup {
   group: string;
@@ -331,7 +332,7 @@ export default function Sidebar({ mobileOpen = false, onClose }: { mobileOpen?: 
           </div>
           <div className="overflow-hidden">
             <div className="text-xs font-bold text-slate-200 truncate">{currentStaff.name}</div>
-            <div className="text-[10px] text-amber-400/90 font-medium uppercase truncate">{currentStaff.role.replace(/_/g, ' ')}</div>
+            <div className="text-[10px] text-amber-400/90 font-medium uppercase truncate">{formatRoleLabel(currentStaff.role)}</div>
           </div>
         </div>
         <button

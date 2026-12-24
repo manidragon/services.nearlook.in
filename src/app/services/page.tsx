@@ -1544,27 +1544,27 @@ export default function ServicesPage() {
       {/* ADD / EDIT SERVICE MODAL WITH CATEGORY-SCOPED PRE-BUILT SUGGESTIONS */}
       {/* ========================================================================= */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-3.5 sm:p-5 shadow-2xl max-h-[94vh] overflow-y-auto flex flex-col space-y-2.5">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-orange-100 text-orange-600 rounded-xl">
-                  <Layers className="w-5 h-5" />
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 bg-orange-100 text-orange-600 rounded-lg shrink-0">
+                  <Layers className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-black text-base text-slate-900">
-                    {editingItem ? 'Edit Service Details' : `Add Services for ${providerCategoryObj.name}`}
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                    {editingItem ? 'Edit Service' : `Add ${providerCategoryObj.name} Service`}
                   </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Only services matching your industry ({providerCategoryObj.name}) are suggested.
+                  <p className="hidden sm:block text-[11px] text-slate-500">
+                    Matched to your category ({providerCategoryObj.name}).
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 ✕
               </button>
@@ -1988,20 +1988,20 @@ export default function ServicesPage() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold cursor-pointer"
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl shadow-lg shadow-orange-500/20 flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
-                    <span>{submitting ? 'Saving...' : editingItem ? 'Update Service' : 'Save Custom Service'}</span>
+                    <span>{submitting ? 'Saving...' : editingItem ? 'Update Service' : 'Save Service'}</span>
                   </button>
                 </div>
               </form>
@@ -2014,29 +2014,29 @@ export default function ServicesPage() {
       {/* ADD / EDIT RENTAL PRODUCT MODAL */}
       {/* ========================================================================= */}
       {showRentalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-3.5 sm:p-5 shadow-2xl max-h-[94vh] overflow-y-auto flex flex-col space-y-2.5">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-100 text-purple-700 rounded-xl">
-                  <Package className="w-5 h-5" />
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 bg-purple-100 text-purple-700 rounded-lg shrink-0">
+                  <Package className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-black text-base text-slate-900">
-                    {rentalEditingItem ? 'Edit Rental Product' : 'Add Rental Product to Catalogue'}
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                    {rentalEditingItem ? 'Edit Rental Product' : 'Add Rental Product'}
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Publish rental inventory with multi-image gallery, daily rates, and refundable security deposits.
+                  <p className="hidden sm:block text-[11px] text-slate-500">
+                    Gallery, daily rates, and refundable security deposit.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowRentalModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -2367,10 +2367,10 @@ export default function ServicesPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-lg shadow-purple-500/20 flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Package className="w-4 h-4" />
-                  <span>{submitting ? 'Saving...' : rentalEditingItem ? 'Update Rental Product' : 'Add Rental Product'}</span>
+                  <Package className="w-3.5 h-3.5" />
+                  <span>{submitting ? 'Saving...' : rentalEditingItem ? 'Update Rental' : 'Add Rental'}</span>
                 </button>
               </div>
             </form>
@@ -2382,30 +2382,30 @@ export default function ServicesPage() {
       {/* BOOK RENTAL DATES MODAL */}
       {/* ========================================================================= */}
       {showBookRentalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-100 text-indigo-700 rounded-xl">
-                  <CalendarRange className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-3.5 sm:p-5 shadow-2xl max-h-[94vh] overflow-y-auto flex flex-col space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 bg-indigo-100 text-indigo-700 rounded-lg shrink-0">
+                  <CalendarRange className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-black text-base text-slate-900">Book Rental Dates & Reserve Item</h3>
-                  <p className="text-[11px] text-slate-500">
-                    Select pickup & return dates, collect advance/deposit, and track return date.
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Book Rental Dates</h3>
+                  <p className="hidden sm:block text-[11px] text-slate-500">
+                    Select pickup/return dates and security deposit.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBookRentalModal(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleSaveRentalBooking} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveRentalBooking} className="space-y-2.5 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Rental Product *</label>
                 <select
@@ -2527,10 +2527,10 @@ export default function ServicesPage() {
                               setBookingReturnDate(nextRet.toISOString().split('T')[0]);
                             }}
                             className={`py-1 rounded-lg text-[10px] font-bold transition ${fullOnDay
-                                ? 'bg-rose-100 text-rose-700 border border-rose-200 cursor-not-allowed line-through'
-                                : inSelected
-                                  ? 'bg-indigo-600 text-white shadow-xs cursor-pointer'
-                                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
+                              ? 'bg-rose-100 text-rose-700 border border-rose-200 cursor-not-allowed line-through'
+                              : inSelected
+                                ? 'bg-indigo-600 text-white shadow-xs cursor-pointer'
+                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
                               }`}
                             title={fullOnDay ? `Booked (${bookedOnDay}/${totalStock})` : `Available — click to pick ${dStr}`}
                           >
@@ -2642,21 +2642,21 @@ export default function ServicesPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowBookRentalModal(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={bookingSaving}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <CalendarRange className="w-4 h-4" />
-                  <span>{bookingSaving ? 'Booking...' : 'Confirm Rental Booking'}</span>
+                  <CalendarRange className="w-3.5 h-3.5" />
+                  <span>{bookingSaving ? 'Booking...' : 'Confirm Booking'}</span>
                 </button>
               </div>
             </form>
@@ -2668,16 +2668,16 @@ export default function ServicesPage() {
       {/* RETURN & BALANCE SETTLEMENT MODAL */}
       {/* ========================================================================= */}
       {settlingReservation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto flex flex-col space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
-                  <RotateCcw className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-3.5 sm:p-5 shadow-2xl max-h-[94vh] overflow-y-auto flex flex-col space-y-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg shrink-0">
+                  <RotateCcw className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-black text-base text-slate-900">Return Item & Settle Balance</h3>
-                  <p className="text-[11px] text-slate-500">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">Return & Settle Balance</h3>
+                  <p className="text-[11px] text-slate-500 truncate">
                     {settlingReservation.productTitle} — {settlingReservation.customerName}
                   </p>
                 </div>
@@ -2685,13 +2685,13 @@ export default function ServicesPage() {
               <button
                 type="button"
                 onClick={() => setSettlingReservation(null)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCompleteReturnAndSettle} className="space-y-4 text-xs">
+            <form onSubmit={handleCompleteReturnAndSettle} className="space-y-2.5 text-xs">
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
                 <div className="flex justify-between text-slate-700">
                   <span>Rental Period ({settlingReservation.daysCount} days)</span>
@@ -2782,21 +2782,21 @@ export default function ServicesPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setSettlingReservation(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={settleSaving}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{settleSaving ? 'Settling...' : 'Complete Return & Settle'}</span>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{settleSaving ? 'Settling...' : 'Complete Return'}</span>
                 </button>
               </div>
             </form>

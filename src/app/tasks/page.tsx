@@ -618,49 +618,14 @@ export default function TasksPage() {
         </h1>
 
         <div className="flex items-center gap-2 shrink-0">
-          {activeTab === 'deliverables' ? (
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ New Task</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => setIsSocialModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Schedule Post</span>
-            </button>
-          )}
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-sm transition-all whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Task</span>
+          </button>
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
-        <button
-          onClick={() => setActiveTab('deliverables')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'deliverables'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-500/20'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
-        >
-          <KanbanSquare className="w-4 h-4" />
-          <span>Project Deliverables Workspace</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('social')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'social'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-500/20'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
-        >
-          <Share2 className="w-4 h-4" />
-          <span>Social Media & Content Calendar</span>
-        </button>
       </div>
 
       {/* Notification Banner */}
@@ -687,7 +652,7 @@ export default function TasksPage() {
                   onChange={(e) => setSelectedProjectId(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
-                  <option value="ALL">-- View All Agency Tasks Across Projects --</option>
+                  <option value="ALL">-- All Tasks Across Projects --</option>
                   {projects.map(p => (
                     <option key={p.id} value={p.id}>
                       [{p.status}] {p.clientName} - {p.title}
@@ -786,8 +751,8 @@ export default function TasksPage() {
               <button
                 onClick={() => setViewMode('KANBAN')}
                 className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'KANBAN'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900'
                   }`}
               >
                 <KanbanSquare className="w-3.5 h-3.5" />
@@ -796,8 +761,8 @@ export default function TasksPage() {
               <button
                 onClick={() => setViewMode('LIST')}
                 className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'LIST'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900'
                   }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -1128,32 +1093,32 @@ export default function TasksPage() {
 
       {/* Split Payment Receipts Modal (Phase 5) */}
       {selectedProjectReceipts && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 p-6 shadow-2xl relative my-8 text-slate-900">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-4">
-              <div>
-                <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <Receipt className="w-5 h-5 text-emerald-600" />
-                  Split Payment Receipts (50/30/20)
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl flex flex-col max-h-[94vh] overflow-hidden text-slate-900">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                  <Receipt className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">Split Payment Receipts</span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="hidden sm:block text-[11px] text-slate-500 truncate">
                   Milestone collections for <strong>{selectedProjectReceipts.title}</strong>
                 </p>
               </div>
               <button
                 onClick={() => setSelectedProjectReceipts(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 text-lg font-bold"
+                className="p-1 text-slate-400 hover:text-slate-600 text-sm font-bold shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <div className="my-5 space-y-3">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
               {selectedProjectReceipts.receipts?.map((rcp) => (
-                <div key={rcp.id} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-xs">
+                <div key={rcp.id} className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-xs">
                   <div className="flex justify-between items-center font-bold">
                     <span className="font-mono text-emerald-700">{rcp.receiptNumber}</span>
-                    <span className="text-sm font-black text-slate-900 font-mono">
+                    <span className="text-xs font-black text-slate-900 font-mono">
                       ₹{rcp.amount.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -1163,18 +1128,14 @@ export default function TasksPage() {
                       {new Date(rcp.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <div className="pt-1 text-[11px] text-slate-500 border-t border-slate-200/60 flex items-center justify-between">
-                    <span>Recorded by: {rcp.recordedByStaffName || 'Accounts Manager'}</span>
-                    <span className="text-emerald-600 font-semibold">WhatsApp Confirmed</span>
-                  </div>
                 </div>
               ))}
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-100 bg-slate-50 shrink-0">
               <button
                 onClick={() => setSelectedProjectReceipts(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
+                className="px-4 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold transition-all"
               >
                 Close
               </button>
@@ -1185,24 +1146,24 @@ export default function TasksPage() {
 
       {/* Create Task Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleCreateTask} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                    <Plus className="w-5 h-5 text-orange-600" />
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                    <Plus className="w-4 h-4 text-orange-600 shrink-0" />
                     Create Project Task
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Assign task to specialist and automatically dispatch notification with contact details.
+                  <p className="hidden sm:block text-[11px] text-slate-500">
+                    Assign task to specialist and dispatch notification.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold transition-colors cursor-pointer shrink-0"
                   title="Close"
                 >
                   ✕
@@ -1210,15 +1171,15 @@ export default function TasksPage() {
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 {/* Task Type Switcher (Phase 13) */}
                 <div className="flex p-1 bg-slate-100 rounded-xl gap-1">
                   <button
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, taskType: 'CLIENT_PROJECT' }))}
                     className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${formData.taskType === 'CLIENT_PROJECT'
-                        ? 'bg-white text-orange-600 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-white text-orange-600 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800'
                       }`}
                   >
                     <FolderKanban className="w-3.5 h-3.5" />
@@ -1228,8 +1189,8 @@ export default function TasksPage() {
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, taskType: 'INTERNAL_OFFICE' }))}
                     className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${formData.taskType === 'INTERNAL_OFFICE'
-                        ? 'bg-white text-orange-600 shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-white text-orange-600 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800'
                       }`}
                   >
                     <Building className="w-3.5 h-3.5" />
@@ -1345,20 +1306,20 @@ export default function TasksPage() {
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Check className="w-4 h-4" />
-                  <span>Assign & Notify via WhatsApp</span>
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>Assign Task</span>
                 </button>
               </div>
             </form>
@@ -1368,24 +1329,24 @@ export default function TasksPage() {
 
       {/* Schedule Social Media Modal (Phase 5) */}
       {isSocialModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleCreateSocialTask} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                    <Share2 className="w-5 h-5 text-orange-600" />
-                    Schedule Social Media Deliverable
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                    <Share2 className="w-4 h-4 text-orange-600 shrink-0" />
+                    Schedule Social Content
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Plan shoot date, editing timeline, and publish date across client social channels.
+                  <p className="hidden sm:block text-[11px] text-slate-500">
+                    Plan shoot, editing, and publish dates.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsSocialModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold transition-colors cursor-pointer shrink-0"
                   title="Close"
                 >
                   ✕
@@ -1393,7 +1354,7 @@ export default function TasksPage() {
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 <div>
                   <label className="text-xs font-bold text-slate-700">Client Brand *</label>
                   <select
@@ -1485,19 +1446,19 @@ export default function TasksPage() {
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsSocialModalOpen(false)}
-                  className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Check className="w-4 h-4" />
+                  <Check className="w-3.5 h-3.5 shrink-0" />
                   <span>Schedule Content</span>
                 </button>
               </div>
@@ -1508,24 +1469,24 @@ export default function TasksPage() {
 
       {/* Edit Task Modal */}
       {isEditTaskModalOpen && editingTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleUpdateTask} className="flex flex-col flex-1 min-h-0 overflow-hidden">
               {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                    <Pencil className="w-5 h-5 text-orange-600" />
-                    Edit Task Deliverable
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                    <Pencil className="w-4 h-4 text-orange-600 shrink-0" />
+                    Edit Task
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate max-w-xs">
+                  <p className="text-[11px] text-slate-500 truncate max-w-xs">
                     Client: <strong className="text-slate-800">{editingTask.clientName}</strong>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => { setIsEditTaskModalOpen(false); setEditingTask(null); }}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold transition-colors cursor-pointer shrink-0"
                   title="Close"
                 >
                   ✕
@@ -1533,7 +1494,7 @@ export default function TasksPage() {
               </div>
 
               {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5">
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">Task Title *</label>
                   <input
@@ -1624,19 +1585,19 @@ export default function TasksPage() {
               </div>
 
               {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => { setIsEditTaskModalOpen(false); setEditingTask(null); }}
-                  className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap"
                 >
-                  Save Task Changes
+                  Save Changes
                 </button>
               </div>
             </form>
@@ -1646,33 +1607,33 @@ export default function TasksPage() {
 
       {/* Automated Task Completion Client WhatsApp Share Modal */}
       {completionShareData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-6 text-slate-900 space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-                  <CheckCircle2 className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-3.5 sm:p-4 text-slate-900 space-y-2.5 max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0">
+                  <CheckCircle2 className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Task Completed!</h3>
-                  <p className="text-xs text-slate-500">Milestone deliverable ready for client</p>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900">Task Completed!</h3>
+                  <p className="text-[11px] text-slate-500 truncate">Ready to notify client</p>
                 </div>
               </div>
               <button
                 onClick={() => setCompletionShareData(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
                 ✕
               </button>
             </div>
 
             {/* Progress summary banner */}
-            <div className="p-3.5 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl text-white shadow-sm space-y-1">
+            <div className="p-2.5 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl text-white shadow-sm space-y-1">
               <div className="flex justify-between items-center text-xs font-bold text-orange-100">
-                <span>Overall Project Progress</span>
-                <span className="text-white text-sm font-black">{completionShareData.projectProgress}%</span>
+                <span>Project Progress</span>
+                <span className="text-white text-xs font-black">{completionShareData.projectProgress}%</span>
               </div>
-              <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-white/20 h-1.5 rounded-full overflow-hidden">
                 <div
                   className="bg-white h-full rounded-full transition-all duration-500"
                   style={{ width: `${completionShareData.projectProgress}%` }}
@@ -1681,17 +1642,17 @@ export default function TasksPage() {
             </div>
 
             {/* Owner notification log confirmation */}
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-xs text-emerald-800 font-semibold">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Owner Arun notified automatically via internal audit log.</span>
+            <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-[11px] text-emerald-800 font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Owner notified automatically via audit log.</span>
             </div>
 
             {/* WhatsApp message preview */}
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">
-                Client WhatsApp Update Preview
+              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                WhatsApp Preview
               </label>
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 whitespace-pre-wrap font-sans max-h-36 overflow-y-auto">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 whitespace-pre-wrap font-sans max-h-28 overflow-y-auto">
                 {completionShareData.shareMessage}
               </div>
             </div>
@@ -1703,15 +1664,15 @@ export default function TasksPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setCompletionShareData(null)}
-                className="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20"
+                className="flex-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <Share2 className="w-4 h-4" />
-                <span>Open & Share on WhatsApp</span>
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share WhatsApp</span>
               </a>
               <button
                 type="button"
                 onClick={() => setCompletionShareData(null)}
-                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
               >
                 Close
               </button>
@@ -1722,27 +1683,27 @@ export default function TasksPage() {
 
       {/* Upload Proof Deliverable Modal */}
       {proofUploadTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-6 text-slate-900 space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-purple-50 text-purple-600 border border-purple-100">
-                  <Upload className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-3.5 sm:p-4 text-slate-900 space-y-2.5 max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 shrink-0">
+                  <Upload className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Upload Task Deliverable Proof</h3>
-                  <p className="text-xs text-slate-500 truncate max-w-[280px]">{proofUploadTask.title}</p>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900">Upload Proof</h3>
+                  <p className="text-[11px] text-slate-500 truncate max-w-[220px]">{proofUploadTask.title}</p>
                 </div>
               </div>
               <button
                 onClick={() => setProofUploadTask(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg shrink-0"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleUploadProofSubmit} className="space-y-3">
+            <form onSubmit={handleUploadProofSubmit} className="space-y-2.5">
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">Deliverable / File Name *</label>
                 <input
@@ -1792,15 +1753,15 @@ export default function TasksPage() {
                 <button
                   type="button"
                   onClick={() => setProofUploadTask(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Upload className="w-4 h-4" />
+                  <Upload className="w-3.5 h-3.5" />
                   <span>Attach Proof</span>
                 </button>
               </div>

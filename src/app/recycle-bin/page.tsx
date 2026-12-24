@@ -636,30 +636,30 @@ export default function RecycleBinPage() {
 
       {/* Inspect Item Modal */}
       {inspectItem && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-1.5 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold">
-                  <Eye className="w-5 h-5" />
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold shrink-0">
+                  <Eye className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Archived Record Snapshot</h3>
-                  <p className="text-xs text-slate-500">{inspectItem.title} ({inspectItem.entityType})</p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 text-sm truncate">Archived Record</h3>
+                  <p className="text-[11px] text-slate-500 truncate">{inspectItem.title} ({inspectItem.entityType})</p>
                 </div>
               </div>
               <button
                 onClick={() => setInspectItem(null)}
-                className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"
+                className="p-1 rounded-lg hover:bg-slate-200/60 text-slate-500 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Modal Content */}
-            <div className="p-5 overflow-y-auto space-y-4 flex-1">
-              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="p-3 sm:p-4 overflow-y-auto space-y-2.5 flex-1">
+              <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 sm:p-3 rounded-xl border border-slate-200">
                 <div>
                   <span className="text-slate-400 font-medium">Record Title:</span>
                   <div className="font-bold text-slate-800">{inspectItem.title}</div>
@@ -713,29 +713,31 @@ export default function RecycleBinPage() {
 
       {/* Confirm Permanent Delete Modal */}
       {confirmDeleteId && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-              <ShieldAlert className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-slate-900">Delete Forever?</h3>
             </div>
-            <h3 className="text-base font-black text-slate-900">Permanently Delete Record?</h3>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-              This action <span className="font-bold text-rose-600">cannot be undone</span>. The item will be erased completely from the system and cannot be restored from the Recycle Bin later.
+            <p className="text-xs text-slate-600 leading-snug">
+              This action <span className="font-bold text-rose-600">cannot be undone</span>. The record will be erased permanently.
             </p>
 
-            <div className="flex items-center justify-end gap-2.5 mt-6">
+            <div className="flex items-center justify-end gap-2 mt-3.5">
               <button
                 onClick={() => setConfirmDeleteId(null)}
-                className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition-all"
+                className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handlePermanentDelete(confirmDeleteId)}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-rose-600/25 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
               >
-                <Trash2 className="w-4 h-4" />
-                <span>Yes, Delete Forever</span>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Forever</span>
               </button>
             </div>
           </div>
@@ -744,32 +746,31 @@ export default function RecycleBinPage() {
 
       {/* Confirm Empty Bin Modal */}
       {isConfirmEmptyOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-              <Trash2 className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-slate-900">Empty Recycle Bin?</h3>
             </div>
-            <h3 className="text-base font-black text-slate-900">Empty Recycle Bin?</h3>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-              Are you sure you want to permanently purge all items from the Recycle Bin?
-              {selectedTab !== 'ALL' && ` Only records under category "${selectedTab}" will be removed.`}
-              <br />
-              <strong className="text-rose-600">This action is irreversible.</strong>
+            <p className="text-xs text-slate-600 leading-snug">
+              Permanently purge all items{selectedTab !== 'ALL' ? ` under "${selectedTab}"` : ''}? <strong className="text-rose-600">This is irreversible.</strong>
             </p>
 
-            <div className="flex items-center justify-end gap-2.5 mt-6">
+            <div className="flex items-center justify-end gap-2 mt-3.5">
               <button
                 onClick={() => setIsConfirmEmptyOpen(false)}
-                className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition-all"
+                className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleEmptyBin()}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-rose-600/25 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
               >
-                <Trash2 className="w-4 h-4" />
-                <span>Purge Recycle Bin</span>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Purge Bin</span>
               </button>
             </div>
           </div>
@@ -778,29 +779,31 @@ export default function RecycleBinPage() {
 
       {/* Confirm Restore All Modal */}
       {isConfirmRestoreAllOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4">
-              <RotateCcw className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                <RotateCcw className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-slate-900">Restore {filteredItems.length} Records?</h3>
             </div>
-            <h3 className="text-base font-black text-slate-900">Restore All {filteredItems.length} Records?</h3>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-              All {filteredItems.length} records in this view will be restored back to their active CRM modules (Leads, Quotations, Invoices, Tasks, etc.) with all relationships intact.
+            <p className="text-xs text-slate-600 leading-snug">
+              Restore all {filteredItems.length} records in this view back to their active CRM modules.
             </p>
 
-            <div className="flex items-center justify-end gap-2.5 mt-6">
+            <div className="flex items-center justify-end gap-2 mt-3.5">
               <button
                 onClick={() => setIsConfirmRestoreAllOpen(false)}
-                className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition-all"
+                className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleRestoreAll()}
-                className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-orange-600/25 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
               >
-                <RotateCcw className="w-4 h-4" />
-                <span>Restore Everything</span>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Restore All</span>
               </button>
             </div>
           </div>
@@ -809,32 +812,32 @@ export default function RecycleBinPage() {
 
       {/* Fresh Launch Reset Confirmation Modal */}
       {isConfirmResetOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
-              <Sparkles className="w-6 h-6" />
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2.5 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-slate-900">Fresh Launch Reset?</h3>
             </div>
-            <h3 className="text-base font-black text-slate-900">Fresh Launch System Reset?</h3>
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-              This will clear all dummy sample test data (leads, quotations, projects, invoices, receipts, expenses, tasks, attendance records, approvals, and vault files) while keeping the core administrative user accounts intact.
-              <br /><br />
-              <strong className="text-amber-800">Your system will be left in a clean, brand-new, zero-data ready-to-launch state.</strong>
+            <p className="text-xs text-slate-600 leading-snug">
+              Clears all sample data (leads, invoices, projects, tasks, expenses) while keeping core admin accounts intact.
             </p>
 
-            <div className="flex items-center justify-end gap-2.5 mt-6">
+            <div className="flex items-center justify-end gap-2 mt-3.5">
               <button
                 onClick={() => setIsConfirmResetOpen(false)}
-                className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition-all"
+                className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold border border-slate-200 transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleFreshReset()}
                 disabled={actionInProgress}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-300 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
+                className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-amber-300 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
               >
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <span>Reset to Fresh State</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>Reset System</span>
               </button>
             </div>
           </div>

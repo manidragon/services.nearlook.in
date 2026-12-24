@@ -470,25 +470,25 @@ export default function InfluencersPage() {
 
       {/* Create / Edit Influencer Modal */}
       {(showCreateModal || editingInfluencer) && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-orange-600" />
-                <h3 className="font-black text-base text-slate-900">
-                  {editingInfluencer ? 'Edit Influencer Profile' : 'Onboard New Influencer / Creator'}
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl p-3.5 sm:p-4 space-y-2.5 max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Users className="w-4 h-4 text-orange-600 shrink-0" />
+                <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                  {editingInfluencer ? 'Edit Creator Profile' : 'Add Creator'}
                 </h3>
               </div>
               <button
                 onClick={() => { setShowCreateModal(false); setEditingInfluencer(null); }}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveInfluencer} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSaveInfluencer} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Creator Name *</label>
                   <input
@@ -637,19 +637,19 @@ export default function InfluencersPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => { setShowCreateModal(false); setEditingInfluencer(null); }}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold rounded-xl text-xs hover:bg-slate-50 transition"
+                  className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold rounded-lg text-xs hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold rounded-xl text-xs shadow-md shadow-orange-600/20 transition cursor-pointer"
+                  className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white font-bold rounded-lg text-xs shadow-sm transition cursor-pointer whitespace-nowrap"
                 >
-                  {editingInfluencer ? 'Update Creator Profile' : 'Save Creator'}
+                  {editingInfluencer ? 'Save Changes' : 'Save Creator'}
                 </button>
               </div>
             </form>
@@ -659,27 +659,27 @@ export default function InfluencersPage() {
 
       {/* View Influencer Modal */}
       {viewingInfluencer && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-xl bg-orange-50 text-orange-600 border border-orange-200">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-1.5 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-3.5 sm:p-4 space-y-2.5 max-h-[94vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 rounded-lg bg-orange-50 text-orange-600 border border-orange-200 shrink-0">
                   {getPlatformIcon(viewingInfluencer.platform)}
                 </div>
-                <div>
-                  <h3 className="font-black text-base text-slate-900">{viewingInfluencer.name}</h3>
-                  <p className="text-xs text-orange-600 font-bold">{viewingInfluencer.handle}</p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">{viewingInfluencer.name}</h3>
+                  <p className="text-[11px] text-orange-600 font-bold truncate">{viewingInfluencer.handle}</p>
                 </div>
               </div>
               <button
                 onClick={() => setViewingInfluencer(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-2.5 text-xs">
+            <div className="space-y-1.5 text-xs">
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500 font-bold">Platform:</span>
                 <span className="font-bold text-slate-900">{viewingInfluencer.platform}</span>
@@ -746,24 +746,24 @@ export default function InfluencersPage() {
 
       {/* Delete Confirmation Modal */}
       {deletingInfluencer && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-sm w-full border border-slate-200 shadow-2xl p-6 space-y-4">
-            <h3 className="font-black text-base text-slate-900">Remove Creator?</h3>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-sm w-full border border-slate-200 shadow-2xl p-4 space-y-2.5">
+            <h3 className="font-bold text-sm text-slate-900">Remove Creator?</h3>
             <p className="text-xs text-slate-600">
-              Are you sure you want to remove <strong className="text-slate-900">{deletingInfluencer.name} ({deletingInfluencer.handle})</strong>?
+              Remove <strong className="text-slate-900">{deletingInfluencer.name} ({deletingInfluencer.handle})</strong>?
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2 pt-1.5">
               <button
                 onClick={() => setDeletingInfluencer(null)}
-                className="px-3.5 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl"
+                className="px-3 py-1.5 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteInfluencer}
-                className="px-4 py-1.5 bg-rose-600 text-white font-bold text-xs rounded-xl hover:bg-rose-500 transition"
+                className="px-3.5 py-1.5 bg-rose-600 text-white font-bold text-xs rounded-lg hover:bg-rose-500 transition whitespace-nowrap"
               >
-                Yes, Remove
+                Remove
               </button>
             </div>
           </div>

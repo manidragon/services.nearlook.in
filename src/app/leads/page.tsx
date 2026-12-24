@@ -1737,23 +1737,23 @@ export default function LeadsPage() {
 
       {/* Consultation Notes Modal / Drawer (Phase 2 with RBAC shield) */}
       {activeConsultationLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             {/* Fixed Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-              <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-orange-600" />
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                  <FileText className="w-4 h-4 text-orange-600 shrink-0" />
                   Consultation Notes
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-xs">
-                  Private client discussions for <strong className="text-slate-900">{activeConsultationLead.businessName}</strong>
+                <p className="text-[11px] text-slate-500 truncate max-w-xs">
+                  Client: <strong className="text-slate-900">{activeConsultationLead.businessName}</strong>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveConsultationLead(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold transition-colors cursor-pointer shrink-0"
                 title="Close"
               >
                 ✕
@@ -1761,7 +1761,7 @@ export default function LeadsPage() {
             </div>
 
             {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-4">
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3">
               {/* RBAC Privacy Shield Check */}
               {!isAuthorizedForConsultation(activeConsultationLead) ? (
                 <div className="my-4 p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
@@ -1845,48 +1845,45 @@ export default function LeadsPage() {
 
       {/* Add Lead Modal in White/Orange (Phase 2) */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-5 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl relative max-h-[92vh] flex flex-col text-slate-900 overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-slate-100 shrink-0 bg-slate-50/70">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-orange-100 flex items-center justify-center text-orange-600 shadow-sm shrink-0">
-                  <Users className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl relative max-h-[94vh] flex flex-col text-slate-900 overflow-hidden">
+            {/* Slim Modal Header */}
+            <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0">
+                  <Users className="w-4 h-4" />
                 </div>
-                <div>
-                  <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                     Capture New Lead
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Customer contact, inquiry details, address & services requested.
+                  <p className="text-[11px] text-slate-500 hidden sm:block truncate">
+                    Contact details, services requested &amp; assignment
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            {/* Scrollable Form Body */}
-            <form id="create-lead-form" onSubmit={handleCreateLead} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
-              {/* SECTION 1: Client & Business Information */}
-              <div className="p-4 bg-orange-50/50 border border-orange-200/80 rounded-2xl space-y-3.5">
-                <div className="flex items-center justify-between border-b border-orange-200/60 pb-2">
-                  <h3 className="text-xs font-black text-orange-950 uppercase tracking-wider flex items-center gap-1.5">
-                    <Building className="w-4 h-4 text-orange-600" />
-                    <span>1. Customer & Account Details</span>
+            {/* Compact Scrollable Form Body */}
+            <form id="create-lead-form" onSubmit={handleCreateLead} className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 text-xs">
+              {/* SECTION 1: Customer & Account Details */}
+              <div className="p-2.5 sm:p-3.5 bg-orange-50/40 border border-orange-200/80 rounded-xl space-y-2.5">
+                <div className="flex items-center justify-between border-b border-orange-200/60 pb-1.5">
+                  <h3 className="text-[11px] font-bold text-orange-950 uppercase tracking-wider flex items-center gap-1.5">
+                    <Building className="w-3.5 h-3.5 text-orange-600" />
+                    <span>Customer &amp; Account</span>
                   </h3>
-                  <span className="text-[10px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full border border-orange-200">
-                    Primary Profile
-                  </span>
                 </div>
 
-                {/* Customer Type Selector (B2C Individual vs B2B Company) */}
-                <div className="flex p-1 bg-white border border-orange-200 rounded-xl gap-1 shadow-2xs">
+                {/* Compact B2C / B2B Toggle */}
+                <div className="grid grid-cols-2 p-0.5 bg-white border border-orange-200 rounded-xl gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -1896,29 +1893,29 @@ export default function LeadsPage() {
                         businessName: prev.businessName || prev.leadName || 'Individual Customer'
                       }));
                     }}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${formData.customerType !== 'BUSINESS'
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap truncate ${formData.customerType !== 'BUSINESS'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                   >
-                    <User className="w-3.5 h-3.5" />
-                    <span>Individual Customer (B2C)</span>
+                    <User className="w-3 h-3 shrink-0" />
+                    <span>Individual (B2C)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, customerType: 'BUSINESS' }))}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${formData.customerType === 'BUSINESS'
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap truncate ${formData.customerType === 'BUSINESS'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                   >
-                    <Building className="w-3.5 h-3.5" />
-                    <span>Business / Enterprise (B2B)</span>
+                    <Building className="w-3 h-3 shrink-0" />
+                    <span>Business (B2B)</span>
                   </button>
                 </div>
 
-                {/* Client Selection Mode: New vs Existing Directory Client */}
-                <div className="p-1 bg-white border border-orange-200 rounded-xl flex items-center gap-1.5 shadow-2xs">
+                {/* Compact New vs Existing Client Toggle */}
+                <div className="grid grid-cols-2 p-0.5 bg-white border border-orange-200 rounded-xl gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -1926,76 +1923,56 @@ export default function LeadsPage() {
                       setFormData(prev => ({ ...prev, clientId: '' }));
                       setDuplicateWarning(null);
                     }}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center ${clientSelectionMode === 'NEW'
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all text-center whitespace-nowrap truncate cursor-pointer ${clientSelectionMode === 'NEW'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                   >
-                    + New Client Lead
+                    + New Client
                   </button>
                   <button
                     type="button"
                     onClick={() => setClientSelectionMode('EXISTING')}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${clientSelectionMode === 'EXISTING'
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 whitespace-nowrap truncate cursor-pointer ${clientSelectionMode === 'EXISTING'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                   >
-                    <Building2 className="w-3.5 h-3.5" />
-                    <span>Select Existing Client ({clients.length})</span>
+                    <Building2 className="w-3 h-3 shrink-0" />
+                    <span>Existing ({clients.length})</span>
                   </button>
                 </div>
 
                 {/* Existing Client Picker */}
                 {clientSelectionMode === 'EXISTING' && (
-                  <div className="p-3 bg-white border-2 border-orange-400/80 rounded-xl space-y-1.5 animate-fadeIn">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-orange-950 flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-orange-600" />
-                        <span>Select Existing Client from Directory:</span>
-                      </label>
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded border border-emerald-200">
-                        Multi-Project Tracking Enabled
-                      </span>
-                    </div>
+                  <div className="p-2.5 bg-white border border-orange-300 rounded-xl space-y-1 animate-fadeIn">
+                    <label className="text-[11px] font-bold text-orange-950 flex items-center gap-1">
+                      <UserCheck className="w-3.5 h-3.5 text-orange-600" />
+                      <span>Select Existing Client</span>
+                    </label>
                     <select
                       value={formData.clientId}
                       onChange={(e) => handleSelectExistingClient(e.target.value)}
-                      className="w-full bg-orange-50/70 border border-orange-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full bg-orange-50/60 border border-orange-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
                       <option value="">-- Choose an Existing Client --</option>
                       {clients.map(c => (
                         <option key={c.id} value={c.id}>
-                          {c.businessName} (Contact: {c.contactName} • {c.whatsappNumber})
+                          {c.businessName} ({c.contactName} • {c.whatsappNumber})
                         </option>
                       ))}
                     </select>
-                    <p className="text-[11px] text-slate-500 italic pt-0.5">
-                      ✓ Auto-populates client contact & address while allowing you to log a new, distinct project lead & quotation under their account.
-                    </p>
                   </div>
                 )}
 
                 {/* Live Duplicate Client Warning Banner */}
                 {duplicateWarning && clientSelectionMode === 'NEW' && (
-                  <div className="p-3.5 bg-amber-50 border-2 border-amber-400 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fadeIn text-amber-950 shadow-md">
-                    <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-amber-200/90 text-amber-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                        <AlertTriangle className="w-4 h-4 text-amber-800" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-black flex items-center gap-2">
-                          <span>⚠️ Client Already Exists in Directory!</span>
-                          <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full border border-amber-300">
-                            Matched by {duplicateWarning.reason}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-amber-800 mt-1 leading-snug">
-                          <strong>{duplicateWarning.client.businessName}</strong> (Contact: {duplicateWarning.client.contactName} • Phone: {duplicateWarning.client.whatsappNumber}) is already registered in your directory.
-                        </p>
-                      </div>
+                  <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-fadeIn text-amber-950">
+                    <div className="text-[11px] min-w-0">
+                      <strong className="font-bold">⚠️ Exists ({duplicateWarning.reason}): </strong>
+                      <span>{duplicateWarning.client.businessName} ({duplicateWarning.client.whatsappNumber})</span>
                     </div>
-                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -2003,35 +1980,32 @@ export default function LeadsPage() {
                           handleSelectExistingClient(duplicateWarning.client.id);
                           setDuplicateWarning(null);
                         }}
-                        className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-amber-600/20 cursor-pointer"
+                        className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[10px] font-bold cursor-pointer"
                       >
-                        <Building2 className="w-3.5 h-3.5" />
-                        <span>Link to Existing Client</span>
+                        Link Existing
                       </button>
                       <button
                         type="button"
                         onClick={() => setDuplicateWarning(null)}
-                        className="p-1.5 text-amber-700 hover:bg-amber-200/60 rounded-lg text-xs cursor-pointer"
-                        title="Dismiss warning"
+                        className="p-1 text-amber-700 hover:bg-amber-200/60 rounded cursor-pointer"
                       >
-                        <X className="w-4 h-4" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {formData.customerType === 'INDIVIDUAL' ? (
                     <>
                       <div>
-                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                          <span>Customer / Guest Full Name</span>
-                          <span className="text-rose-500 font-black">*</span>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                          Customer Name <span className="text-rose-500">*</span>
                         </label>
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Ananya Sharma / Rajesh Kumar"
+                          placeholder="e.g. Ananya Sharma"
                           value={formData.leadName}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -2041,50 +2015,47 @@ export default function LeadsPage() {
                               businessName: val || 'Individual Client'
                             }));
                           }}
-                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                         />
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-orange-600" />
-                          <span>Customer Address / Location</span>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                          Address / Location
                         </label>
                         <input
                           type="text"
-                          placeholder="e.g. #42 MG Road, Anna Nagar, Chennai (Optional)"
+                          placeholder="Area / City (Optional)"
                           value={formData.address}
                           onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                         />
                       </div>
                     </>
                   ) : (
                     <>
                       <div>
-                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                          <span>Client / Contact Person Name</span>
-                          <span className="text-rose-500 font-black">*</span>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                          Contact Person <span className="text-rose-500">*</span>
                         </label>
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Dr. Elena Rostova / Rajesh Kumar"
+                          placeholder="Contact person name"
                           value={formData.leadName}
                           onChange={(e) => setFormData({ ...formData, leadName: e.target.value })}
-                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                         />
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                          <span>Business / Company Name</span>
-                          <span className="text-rose-500 font-black">*</span>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                          Business Name <span className="text-rose-500">*</span>
                         </label>
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Acme Corp / Wellness Innovations"
+                          placeholder="Company / Studio name"
                           value={formData.businessName}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -2098,39 +2069,18 @@ export default function LeadsPage() {
                               setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, formData.businessName, formData.email));
                             }
                           }}
-                          className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${duplicateWarning && duplicateWarning.field === 'business' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
-                            }`}
+                          className={`w-full bg-white border rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 ${duplicateWarning && duplicateWarning.field === 'business' ? 'border-amber-400' : 'border-slate-200'}`}
                         />
-                        {duplicateWarning && clientSelectionMode === 'NEW' && duplicateWarning.field === 'business' && (
-                          <div className="mt-1 p-1.5 px-2 bg-amber-100/90 border border-amber-300 rounded-lg text-[11px] font-bold text-amber-900 flex items-center justify-between">
-                            <span className="flex items-center gap-1">
-                              <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                              Matches registered client "{duplicateWarning.client.businessName}"
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setClientSelectionMode('EXISTING');
-                                handleSelectExistingClient(duplicateWarning.client.id);
-                                setDuplicateWarning(null);
-                              }}
-                              className="text-amber-950 underline text-[10px] ml-2 font-black cursor-pointer hover:text-orange-700"
-                            >
-                              Select Client →
-                            </button>
-                          </div>
-                        )}
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                          <span>Business Category / Industry</span>
-                          <span className="text-rose-500 font-black">*</span>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                          Category <span className="text-rose-500">*</span>
                         </label>
                         <select
                           value={formData.businessCategory}
                           onChange={(e) => setFormData({ ...formData, businessCategory: e.target.value })}
-                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
                         >
                           {BUSINESS_CATEGORIES.map(cat => (
                             <option key={cat.id} value={cat.label}>{cat.label}</option>
@@ -2139,33 +2089,30 @@ export default function LeadsPage() {
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-orange-600" />
-                          <span>Business Address / Location</span>
+                        <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                          Business Address
                         </label>
                         <input
                           type="text"
-                          placeholder="e.g. #42 MG Road, Anna Nagar, Chennai"
+                          placeholder="Area / City"
                           value={formData.address}
                           onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                          className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                         />
                       </div>
                     </>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>WhatsApp Phone</span>
-                      <span className="text-rose-500 font-black">*</span>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                      WhatsApp <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="tel"
                       required
-                      placeholder="e.g. +91 98765 43210"
+                      placeholder="+91 98765..."
                       value={formData.whatsappNumber}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -2179,38 +2126,17 @@ export default function LeadsPage() {
                           setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, formData.businessName, formData.email));
                         }
                       }}
-                      className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${duplicateWarning && duplicateWarning.field === 'phone' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
-                        }`}
+                      className={`w-full bg-white border rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 ${duplicateWarning && duplicateWarning.field === 'phone' ? 'border-amber-400' : 'border-slate-200'}`}
                     />
-                    {duplicateWarning && clientSelectionMode === 'NEW' && duplicateWarning.field === 'phone' && (
-                      <div className="mt-1 p-1.5 px-2 bg-amber-100/90 border border-amber-300 rounded-lg text-[11px] font-bold text-amber-900 flex items-center justify-between">
-                        <span className="flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                          Phone belongs to registered client "{duplicateWarning.client.businessName}"
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setClientSelectionMode('EXISTING');
-                            handleSelectExistingClient(duplicateWarning.client.id);
-                            setDuplicateWarning(null);
-                          }}
-                          className="text-amber-950 underline text-[10px] ml-2 font-black cursor-pointer hover:text-orange-700"
-                        >
-                          Select Client →
-                        </button>
-                      </div>
-                    )}
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Email Address</span>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                      Email (Optional)
                     </label>
                     <input
                       type="email"
-                      placeholder="contact@business.com"
+                      placeholder="name@mail.com"
                       value={formData.email}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -2224,58 +2150,39 @@ export default function LeadsPage() {
                           setDuplicateWarning(checkDuplicateClient(formData.whatsappNumber, formData.businessName, formData.email));
                         }
                       }}
-                      className={`mt-1 w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs ${duplicateWarning && duplicateWarning.field === 'email' ? 'border-amber-400 ring-1 ring-amber-400' : 'border-slate-200'
-                        }`}
+                      className={`w-full bg-white border rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 ${duplicateWarning && duplicateWarning.field === 'email' ? 'border-amber-400' : 'border-slate-200'}`}
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Services Inquired (Multiple Selection Option) */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                      <Layers className="w-4 h-4 text-orange-600" />
-                      <span>Services Inquired (Multiple Selection) *</span>
-                    </label>
-                    <p className="text-[10px] text-slate-500">
-                      Select all services the client is approaching for. Included in client greeting & quotations.
-                    </p>
-                  </div>
+              {/* SECTION 2: Services Inquired */}
+              <div className="p-2.5 sm:p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1 min-w-0">
+                    <Layers className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                    <span className="truncate">Services Inquired ({(formData.servicesInterested || []).length}) *</span>
+                  </label>
 
                   {!isAddingService && (
                     <button
                       type="button"
                       onClick={() => setIsAddingService(true)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 rounded-lg border border-orange-200 transition-all cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 px-2 py-1 rounded-lg border border-orange-200 transition cursor-pointer shrink-0 whitespace-nowrap"
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Custom Service</span>
+                      <Plus className="w-3 h-3" />
+                      <span>Custom Service</span>
                     </button>
                   )}
                 </div>
 
-                {/* Inline Add Custom Service Form */}
                 {isAddingService && (
-                  <div className="p-2.5 bg-orange-50/80 border-2 border-orange-400 rounded-xl space-y-2 animate-fadeIn shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-orange-950">
-                      <span className="flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-orange-600" /> Add New Service
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => { setIsAddingService(false); setNewServiceName(''); }}
-                        className="text-slate-400 hover:text-slate-600 text-xs font-bold p-0.5"
-                      >
-                        ✕
-                      </button>
-                    </div>
+                  <div className="p-2 bg-orange-50 border border-orange-300 rounded-lg space-y-1.5 animate-fadeIn">
                     <div className="flex items-center gap-1.5">
                       <input
                         type="text"
                         autoFocus
-                        placeholder="e.g. Swedish Massage, Hair Care, Full Service..."
+                        placeholder="New service name..."
                         value={newServiceName}
                         onChange={(e) => setNewServiceName(e.target.value)}
                         onKeyDown={(e) => {
@@ -2286,49 +2193,45 @@ export default function LeadsPage() {
                             setIsAddingService(false);
                           }
                         }}
-                        className="flex-1 bg-white border border-orange-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500 font-medium"
+                        className="flex-1 bg-white border border-orange-300 rounded-lg px-2 py-1 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                       />
                       <button
                         type="button"
                         onClick={handleAddNewService}
                         disabled={!newServiceName.trim() || isSavingService}
-                        className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-sm transition-all flex items-center gap-1"
+                        className="px-2.5 py-1 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold cursor-pointer"
                       >
-                        <Check className="w-3 h-3" />
-                        <span>Save</span>
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setIsAddingService(false); setNewServiceName(''); }}
+                        className="p-1 text-slate-500 hover:text-slate-700 text-xs font-bold"
+                      >
+                        ✕
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* Interactive Multi-Select Service Chips or Clean Empty State */}
                 {services.length === 0 ? (
-                  <div className="p-4 bg-orange-50/60 border border-dashed border-orange-300 rounded-xl text-center space-y-2">
-                    <Sparkles className="w-6 h-6 mx-auto text-orange-500" />
-                    <p className="text-xs font-bold text-slate-800">No Services in Your Catalog Yet</p>
-                    <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-                      As a new service provider, you can add your custom services here or manage your full catalog in the Services module.
-                    </p>
-                    <div className="pt-1 flex items-center justify-center gap-2">
+                  <div className="p-3 bg-orange-50/50 border border-dashed border-orange-300 rounded-lg text-center space-y-1.5">
+                    <p className="text-[11px] font-bold text-slate-800">No Services in Catalog</p>
+                    <div className="flex items-center justify-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setIsAddingService(true)}
-                        className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-1 bg-orange-600 text-white rounded-lg text-[11px] font-bold cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>+ Add Your First Service</span>
+                        + Add Service
                       </button>
-                      <Link
-                        href="/services"
-                        className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold transition flex items-center gap-1"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Manage Catalog</span>
+                      <Link href="/services" className="px-2.5 py-1 bg-white text-slate-700 border border-slate-200 rounded-lg text-[11px] font-bold">
+                        Catalog ↗
                       </Link>
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-0.5">
                     {services.map(svc => {
                       const isSelected = (formData.servicesInterested || []).includes(svc.id);
                       return (
@@ -2336,112 +2239,110 @@ export default function LeadsPage() {
                           key={svc.id}
                           type="button"
                           onClick={() => toggleFormService(svc.id)}
-                          className={`px-3 py-2 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
-                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold ring-1 ring-orange-400/40 shadow-xs'
-                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                          className={`px-2.5 py-1.5 rounded-lg text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
+                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
                             }`}
                         >
-                          <span className="text-xs leading-tight truncate mr-2">{svc.label}</span>
-                          <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
+                          <span className="text-[11px] leading-tight truncate mr-2">{svc.label}</span>
+                          <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
                             }`}>
-                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                           </div>
                         </button>
                       );
                     })}
                   </div>
                 )}
+              </div>
 
-                <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Selected: <strong className="text-orange-700">{(formData.servicesInterested || []).length} services</strong></span>
-                  <span className="text-slate-400 text-[10px]">Click any chip to toggle selection</span>
+              {/* Deal Value & Lead Status (2-col compact row) */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Deal Value (₹)</label>
+                  <input
+                    type="number"
+                    placeholder="Optional"
+                    value={formData.estimatedDealValue}
+                    onChange={(e) => setFormData({ ...formData, estimatedDealValue: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Lead Status</label>
+                  <select
+                    value={formData.leadStage}
+                    onChange={(e) => setFormData({ ...formData, leadStage: e.target.value as LeadStage })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    {STAGES.map(s => (
+                      <option key={s.key} value={s.key}>{s.label}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-slate-700">Estimated Deal Value (₹ INR) (Optional)</label>
-                <input
-                  type="number"
-                  placeholder="e.g. 850000 (Optional)"
-                  value={formData.estimatedDealValue}
-                  onChange={(e) => setFormData({ ...formData, estimatedDealValue: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold"
-                />
-              </div>
-
-              {/* Lead Generated Date & First Contacted Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Lead Dates (2-col compact row) */}
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Lead Generated Date *</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Lead Date *</label>
                   <input
                     type="date"
                     required
                     value={formData.leadGeneratedDate}
                     onChange={(e) => setFormData({ ...formData, leadGeneratedDate: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-medium"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700">First Contacted Date (Optional)</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Contacted Date</label>
                   <input
                     type="date"
                     value={formData.contactedDate}
                     onChange={(e) => setFormData({ ...formData, contactedDate: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-medium"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>
 
-              {/* Scheduled Follow-up Date & Calendar Task Integration */}
-              <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-black text-amber-900 flex items-center gap-1.5">
-                    <CalendarClock className="w-4 h-4 text-amber-600" />
-                    <span>Follow-up Date (Auto-syncs to Google Calendar checklist)</span>
-                  </label>
-                  <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
-                    Calendar Task
-                  </span>
+              {/* Compact Follow-up Row */}
+              <div className="p-2.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5">
+                <label className="text-[11px] font-bold text-amber-900 flex items-center gap-1">
+                  <CalendarClock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>Follow-up &amp; Calendar Sync</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="date"
+                    aria-label="Next Follow-up Date"
+                    value={formData.nextFollowUpDate}
+                    onChange={(e) => setFormData({ ...formData, nextFollowUpDate: e.target.value })}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="text"
+                    aria-label="Follow-up Notes"
+                    placeholder="Callback reason..."
+                    value={formData.followUpNotes}
+                    onChange={(e) => setFormData({ ...formData, followUpNotes: e.target.value })}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700">Next Follow-up Date</label>
-                    <input
-                      type="date"
-                      value={formData.nextFollowUpDate}
-                      onChange={(e) => setFormData({ ...formData, nextFollowUpDate: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700">Follow-up Notes / Callback Reason</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Client checking with director, callback on this date"
-                      value={formData.followUpNotes}
-                      onChange={(e) => setFormData({ ...formData, followUpNotes: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                </div>
-                <p className="text-[10px] text-amber-800">
-                  When the client says they will check and get back on a specific date, enter it here. It will automatically populate as a task in your Google Calendar checklist.
-                </p>
               </div>
 
-              {/* Phase 2: Assigned Team & Dynamic Assigned Staff Filter */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Assigned Team & Staff (2-col compact row) */}
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Assigned Team *</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Team *</label>
                   <select
                     value={formData.assignedTeam}
                     onChange={(e) => setFormData({
                       ...formData,
                       assignedTeam: e.target.value as StaffTeam,
-                      assignedManagerId: '' // reset staff selection when team changes
+                      assignedManagerId: ''
                     })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
                   >
                     {TEAMS.map(t => (
                       <option key={t.key} value={t.key}>{t.label}</option>
@@ -2450,13 +2351,13 @@ export default function LeadsPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Assigned Staff (Filtered by Team) *</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Assigned Staff *</label>
                   <select
                     value={formData.assignedManagerId}
                     onChange={(e) => setFormData({ ...formData, assignedManagerId: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
-                    <option value="">Select Team Specialist</option>
+                    <option value="">Select Specialist</option>
                     {(filteredStaffByTeam.length > 0 ? filteredStaffByTeam : staff).map(s => (
                       <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
                     ))}
@@ -2464,22 +2365,14 @@ export default function LeadsPage() {
                 </div>
               </div>
 
-              {/* How did you get this lead? (Lead Acquisition Source) */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+              {/* Lead Source & Scope Notes */}
+              <div className="space-y-2">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                      <Target className="w-4 h-4 text-orange-600" />
-                      <span>How Did You Get This Lead? (Acquisition Channel) *</span>
-                    </label>
-                    <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-                      Channel Tracking
-                    </span>
-                  </div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Acquisition Channel *</label>
                   <select
                     value={formData.source}
                     onChange={(e) => setFormData({ ...formData, source: e.target.value as LeadSource })}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     {LEAD_SOURCES.map(src => (
                       <option key={src.key} value={src.key}>{src.label}</option>
@@ -2487,63 +2380,41 @@ export default function LeadsPage() {
                   </select>
                 </div>
 
-                {/* Conditional Referrer Name Input */}
                 {(formData.source === 'CLIENT_REFERRAL' || formData.source === 'WORD_OF_MOUTH') && (
-                  <div className="animate-fadeIn pt-1">
-                    <label className="text-xs font-bold text-emerald-800 flex items-center gap-1.5 mb-1">
-                      <Users className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{formData.source === 'CLIENT_REFERRAL' ? 'Referrer Name / Existing Client *' : 'Recommended By / Person Name (Optional)'}</span>
+                  <div>
+                    <label className="text-[11px] font-bold text-emerald-800 block mb-0.5">
+                      {formData.source === 'CLIENT_REFERRAL' ? 'Referrer Name *' : 'Recommended By (Optional)'}
                     </label>
                     <input
                       type="text"
                       required={formData.source === 'CLIENT_REFERRAL'}
-                      placeholder={formData.source === 'CLIENT_REFERRAL' ? 'e.g. Rahul Sharma (Kavya Boutique) / Dr. Arvind' : 'e.g. Ashok Kumar / Mutual Friend'}
+                      placeholder="Referrer / person name"
                       value={formData.referrerName}
                       onChange={(e) => setFormData({ ...formData, referrerName: e.target.value })}
-                      className="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
-                    <p className="text-[10px] text-emerald-700 mt-1">
-                      {formData.source === 'CLIENT_REFERRAL'
-                        ? 'Track which client introduced this opportunity to acknowledge and reward referrals.'
-                        : 'Record the person who recommended your services.'}
-                    </p>
                   </div>
                 )}
-              </div>
 
-              {/* Lead Status */}
-              <div>
-                <label className="text-xs font-bold text-slate-700">Lead Status</label>
-                <select
-                  value={formData.leadStage}
-                  onChange={(e) => setFormData({ ...formData, leadStage: e.target.value as LeadStage })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  {STAGES.map(s => (
-                    <option key={s.key} value={s.key}>{s.label}</option>
-                  ))}
-                </select>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Scope &amp; Requirements</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Client requirements or notes..."
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
               </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700">Initial Scope & Requirements</label>
-                <textarea
-                  rows={3}
-                  placeholder="Client requirements, deliverables outline in ₹ INR..."
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
             </form>
 
-            {/* Fixed Footer */}
-            <div className="flex items-center justify-end gap-3 p-4 px-6 border-t border-slate-100 shrink-0 bg-slate-50/80">
+            {/* Slim Single-Line Footer */}
+            <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 shrink-0 bg-slate-50">
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -2551,9 +2422,9 @@ export default function LeadsPage() {
                 type="submit"
                 form="create-lead-form"
                 disabled={submitting}
-                className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-sm transition disabled:opacity-60 cursor-pointer whitespace-nowrap"
               >
-                {submitting ? 'Saving & Triggering...' : 'Save Lead & Dispatch WhatsApp (₹)'}
+                {submitting ? 'Saving...' : 'Save Lead'}
               </button>
             </div>
           </div>
@@ -2562,48 +2433,36 @@ export default function LeadsPage() {
 
       {/* Edit Lead Modal */}
       {isEditModalOpen && editingLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-5 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl relative max-h-[92vh] flex flex-col text-slate-900 overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-slate-100 shrink-0 bg-slate-50/70">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-orange-100 flex items-center justify-center text-orange-600 shadow-sm shrink-0">
-                  <Pencil className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl relative max-h-[94vh] flex flex-col text-slate-900 overflow-hidden">
+            {/* Slim Modal Header */}
+            <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0">
+                  <Pencil className="w-4 h-4" />
                 </div>
-                <div>
-                  <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                     Edit Lead Details
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Update commercial deal parameters, client details, and assigned specialist.
+                  <p className="text-[11px] text-slate-500 hidden sm:block truncate">
+                    Update deal details, client info &amp; specialist
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => { setIsEditModalOpen(false); setEditingLead(null); }}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            {/* Scrollable Form Body */}
-            <form id="edit-lead-form" onSubmit={handleUpdateLead} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
-              {/* SECTION 1: Client & Business Information */}
-              <div className="p-4 bg-orange-50/50 border border-orange-200/80 rounded-2xl space-y-3.5">
-                <div className="flex items-center justify-between border-b border-orange-200/60 pb-2">
-                  <h3 className="text-xs font-black text-orange-950 uppercase tracking-wider flex items-center gap-1.5">
-                    <Building className="w-4 h-4 text-orange-600" />
-                    <span>1. Client & Business Details</span>
-                  </h3>
-                  <span className="text-[10px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full border border-orange-200">
-                    Primary Profile
-                  </span>
-                </div>
-
-                {/* Client Selection Mode: New vs Existing Directory Client */}
-                <div className="p-1 bg-white border border-orange-200 rounded-xl flex items-center gap-1.5 shadow-2xs">
+            {/* Compact Scrollable Form Body */}
+            <form id="edit-lead-form" onSubmit={handleUpdateLead} className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 text-xs">
+              <div className="p-2.5 sm:p-3.5 bg-orange-50/40 border border-orange-200/80 rounded-xl space-y-2.5">
+                <div className="grid grid-cols-2 p-0.5 bg-white border border-orange-200 rounded-xl gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -2611,96 +2470,76 @@ export default function LeadsPage() {
                       setFormData(prev => ({ ...prev, clientId: '' }));
                       setDuplicateWarning(null);
                     }}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center ${clientSelectionMode === 'NEW'
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all text-center whitespace-nowrap truncate cursor-pointer ${clientSelectionMode === 'NEW'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                   >
-                    + New Client Lead
+                    + New Client
                   </button>
                   <button
                     type="button"
                     onClick={() => setClientSelectionMode('EXISTING')}
-                    className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${clientSelectionMode === 'EXISTING'
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 whitespace-nowrap truncate cursor-pointer ${clientSelectionMode === 'EXISTING'
                         ? 'bg-orange-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                   >
-                    <Building2 className="w-3.5 h-3.5" />
-                    <span>Select Existing Client ({clients.length})</span>
+                    <Building2 className="w-3 h-3 shrink-0" />
+                    <span>Existing ({clients.length})</span>
                   </button>
                 </div>
 
-                {/* Existing Client Picker */}
                 {clientSelectionMode === 'EXISTING' && (
-                  <div className="p-3 bg-white border-2 border-orange-400/80 rounded-xl space-y-1.5 animate-fadeIn">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-orange-950 flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-orange-600" />
-                        <span>Select Existing Client from Directory:</span>
-                      </label>
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded border border-emerald-200">
-                        Multi-Project Tracking Enabled
-                      </span>
-                    </div>
+                  <div className="p-2 bg-white border border-orange-300 rounded-xl space-y-1 animate-fadeIn">
                     <select
                       value={editFormData.clientId}
                       onChange={(e) => handleSelectExistingClientForEdit(e.target.value)}
-                      className="w-full bg-orange-50/70 border border-orange-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full bg-orange-50/60 border border-orange-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
-                      <option value="">-- Choose an Existing Client --</option>
+                      <option value="">-- Choose Existing Client --</option>
                       {clients.map(c => (
                         <option key={c.id} value={c.id}>
-                          {c.businessName} (Contact: {c.contactName} • {c.whatsappNumber})
+                          {c.businessName} ({c.contactName} • {c.whatsappNumber})
                         </option>
                       ))}
                     </select>
-                    <p className="text-[11px] text-slate-500 italic pt-0.5">
-                      ✓ Auto-populates client contact & address while allowing you to log a new, distinct project lead & quotation under their account.
-                    </p>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <span>Client / Contact Person Name</span>
-                      <span className="text-rose-500 font-black">*</span>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                      Contact Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={editFormData.leadName}
                       onChange={(e) => setEditFormData({ ...editFormData, leadName: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <span>Business / Company Name</span>
-                      <span className="text-rose-500 font-black">*</span>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">
+                      Business Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={editFormData.businessName}
                       onChange={(e) => setEditFormData({ ...editFormData, businessName: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <span>Business Category / Industry</span>
-                      <span className="text-rose-500 font-black">*</span>
-                    </label>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Category *</label>
                     <select
                       value={editFormData.businessCategory}
                       onChange={(e) => setEditFormData({ ...editFormData, businessCategory: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
                       {BUSINESS_CATEGORIES.map(cat => (
                         <option key={cat.id} value={cat.label}>{cat.label}</option>
@@ -2709,58 +2548,48 @@ export default function LeadsPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-orange-600" />
-                      <span>Business Address / Location</span>
-                    </label>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Address</label>
                     <input
                       type="text"
-                      placeholder="e.g. #42 MG Road, Anna Nagar, Chennai"
+                      placeholder="Area / City"
                       value={editFormData.address}
                       onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>WhatsApp Phone</span>
-                      <span className="text-rose-500 font-black">*</span>
-                    </label>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">WhatsApp *</label>
                     <input
                       type="text"
                       required
                       value={editFormData.whatsappNumber}
                       onChange={(e) => setEditFormData({ ...editFormData, whatsappNumber: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Email Address</span>
-                    </label>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Email</label>
                     <input
                       type="email"
                       value={editFormData.email}
                       onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 shadow-xs"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Lead Stage</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Lead Stage</label>
                   <select
                     value={editFormData.leadStage}
                     onChange={(e) => setEditFormData({ ...editFormData, leadStage: e.target.value as LeadStage })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     {STAGES.map(s => (
                       <option key={s.key} value={s.key}>{s.label}</option>
@@ -2769,96 +2598,75 @@ export default function LeadsPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Estimated Deal Value (₹ INR) (Optional)</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Deal Value (₹)</label>
                   <input
                     type="number"
-                    placeholder="e.g. 50000 (Optional)"
+                    placeholder="Optional"
                     value={editFormData.estimatedDealValue}
                     onChange={(e) => setEditFormData({ ...editFormData, estimatedDealValue: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>
 
-              {/* Lead Generated Date & First Contacted Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-slate-700">Lead Generated Date</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Lead Date</label>
                   <input
                     type="date"
                     value={editFormData.leadGeneratedDate}
                     onChange={(e) => setEditFormData({ ...editFormData, leadGeneratedDate: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-medium"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700">First Contacted Date (Optional)</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Contacted Date</label>
                   <input
                     type="date"
                     value={editFormData.contactedDate}
                     onChange={(e) => setEditFormData({ ...editFormData, contactedDate: e.target.value })}
-                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-medium"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>
 
-              {/* Scheduled Follow-up Date & Calendar Task Integration */}
-              <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-black text-amber-900 flex items-center gap-1.5">
-                    <CalendarClock className="w-4 h-4 text-amber-600" />
-                    <span>Follow-up Date (Auto-syncs to Google Calendar checklist)</span>
-                  </label>
-                  <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
-                    Calendar Task
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700">Next Follow-up Date</label>
-                    <input
-                      type="date"
-                      value={editFormData.nextFollowUpDate}
-                      onChange={(e) => setEditFormData({ ...editFormData, nextFollowUpDate: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700">Follow-up Notes / Callback Reason</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Client requested callback on this date"
-                      value={editFormData.followUpNotes}
-                      onChange={(e) => setEditFormData({ ...editFormData, followUpNotes: e.target.value })}
-                      className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
+              <div className="p-2.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5">
+                <label className="text-[11px] font-bold text-amber-900 flex items-center gap-1">
+                  <CalendarClock className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Follow-up &amp; Calendar Sync</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="date"
+                    aria-label="Next Follow-up Date"
+                    value={editFormData.nextFollowUpDate}
+                    onChange={(e) => setEditFormData({ ...editFormData, nextFollowUpDate: e.target.value })}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="text"
+                    aria-label="Follow-up Notes"
+                    placeholder="Callback notes..."
+                    value={editFormData.followUpNotes}
+                    onChange={(e) => setEditFormData({ ...editFormData, followUpNotes: e.target.value })}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
                 </div>
               </div>
 
-              {/* Services Inquired (Multiple Selection Option) */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-orange-600" />
-                    <span>Services Inquired (Multiple Selection) *</span>
+                  <label className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                    <Layers className="w-3.5 h-3.5 text-orange-600" />
+                    <span>Services Inquired ({(editFormData.servicesInterested || []).length})</span>
                   </label>
-                  <span className="text-[10px] text-orange-700 font-bold bg-orange-100 px-2 py-0.5 rounded-full">
-                    {(editFormData.servicesInterested || []).length} selected
-                  </span>
                 </div>
 
-                {/* Interactive Multi-Select Service Chips or Clean Empty State */}
                 {services.length === 0 ? (
-                  <div className="p-4 bg-orange-50/60 border border-dashed border-orange-300 rounded-xl text-center space-y-1">
-                    <p className="text-xs font-bold text-slate-800">No Services in Your Catalog</p>
-                    <p className="text-[11px] text-slate-500">
-                      Add services in the Service Catalogues module to assign them to leads.
-                    </p>
-                  </div>
+                  <p className="text-[11px] text-slate-500">No services in catalog.</p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-0.5">
                     {services.map(svc => {
                       const isSelected = (editFormData.servicesInterested || []).includes(svc.id);
                       return (
@@ -2866,15 +2674,15 @@ export default function LeadsPage() {
                           key={svc.id}
                           type="button"
                           onClick={() => toggleEditFormService(svc.id)}
-                          className={`px-3 py-2 rounded-xl text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
-                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold ring-1 ring-orange-400/40 shadow-xs'
-                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                          className={`px-2.5 py-1.5 rounded-lg text-left border transition-all flex items-center justify-between cursor-pointer ${isSelected
+                            ? 'bg-orange-50 border-orange-500 text-orange-950 font-bold'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
                             }`}
                         >
-                          <span className="text-xs leading-tight truncate mr-2">{svc.label}</span>
-                          <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
+                          <span className="text-[11px] leading-tight truncate mr-2">{svc.label}</span>
+                          <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${isSelected ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-300 bg-white'
                             }`}>
-                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                           </div>
                         </button>
                       );
@@ -2883,93 +2691,81 @@ export default function LeadsPage() {
                 )}
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-slate-700">Assigned Team</label>
-                <select
-                  value={editFormData.assignedTeam}
-                  onChange={(e) => setEditFormData({ ...editFormData, assignedTeam: e.target.value as StaffTeam })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  {TEAMS.map(t => (
-                    <option key={t.key} value={t.key}>{t.label}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700">Assigned Specialist / Lead Manager</label>
-                <select
-                  value={editFormData.assignedManagerId}
-                  onChange={(e) => setEditFormData({ ...editFormData, assignedManagerId: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="">-- Select Specialist --</option>
-                  {staff.map(s => (
-                    <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* How did you get this lead? (Lead Acquisition Source) */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                      <Target className="w-4 h-4 text-orange-600" />
-                      <span>Lead Acquisition Channel *</span>
-                    </label>
-                    <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-                      Channel Tracking
-                    </span>
-                  </div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Team</label>
                   <select
-                    value={editFormData.source}
-                    onChange={(e) => setEditFormData({ ...editFormData, source: e.target.value as LeadSource })}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    value={editFormData.assignedTeam}
+                    onChange={(e) => setEditFormData({ ...editFormData, assignedTeam: e.target.value as StaffTeam })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
-                    {LEAD_SOURCES.map(src => (
-                      <option key={src.key} value={src.key}>{src.label}</option>
+                    {TEAMS.map(t => (
+                      <option key={t.key} value={t.key}>{t.label}</option>
                     ))}
                   </select>
                 </div>
 
-                {/* Conditional Referrer Name Input */}
-                {(editFormData.source === 'CLIENT_REFERRAL' || editFormData.source === 'WORD_OF_MOUTH') && (
-                  <div className="animate-fadeIn pt-1">
-                    <label className="text-xs font-bold text-emerald-800 flex items-center gap-1.5 mb-1">
-                      <Users className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{editFormData.source === 'CLIENT_REFERRAL' ? 'Referrer Name / Existing Client *' : 'Recommended By / Person Name (Optional)'}</span>
-                    </label>
-                    <input
-                      type="text"
-                      required={editFormData.source === 'CLIENT_REFERRAL'}
-                      placeholder={editFormData.source === 'CLIENT_REFERRAL' ? 'e.g. Rahul Sharma (Kavya Boutique) / Dr. Arvind' : 'e.g. Ashok Kumar / Mutual Friend'}
-                      value={editFormData.referrerName}
-                      onChange={(e) => setEditFormData({ ...editFormData, referrerName: e.target.value })}
-                      className="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Assigned Staff</label>
+                  <select
+                    value={editFormData.assignedManagerId}
+                    onChange={(e) => setEditFormData({ ...editFormData, assignedManagerId: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    <option value="">-- Select --</option>
+                    {staff.map(s => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700">Lead Notes & Requirements</label>
-                <textarea
-                  rows={3}
-                  value={editFormData.notes}
-                  onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
-                  className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Acquisition Channel *</label>
+                <select
+                  value={editFormData.source}
+                  onChange={(e) => setEditFormData({ ...editFormData, source: e.target.value as LeadSource })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                >
+                  {LEAD_SOURCES.map(src => (
+                    <option key={src.key} value={src.key}>{src.label}</option>
+                  ))}
+                </select>
               </div>
 
+              {(editFormData.source === 'CLIENT_REFERRAL' || editFormData.source === 'WORD_OF_MOUTH') && (
+                <div>
+                  <label className="text-[11px] font-bold text-emerald-800 block mb-0.5">
+                    {editFormData.source === 'CLIENT_REFERRAL' ? 'Referrer Name *' : 'Recommended By (Optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    required={editFormData.source === 'CLIENT_REFERRAL'}
+                    placeholder="Referrer / person name"
+                    value={editFormData.referrerName}
+                    onChange={(e) => setEditFormData({ ...editFormData, referrerName: e.target.value })}
+                    className="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Lead Notes &amp; Requirements</label>
+                <textarea
+                  rows={2}
+                  value={editFormData.notes}
+                  onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
             </form>
 
-            {/* Fixed Footer */}
-            <div className="flex items-center justify-end gap-3 p-4 px-6 border-t border-slate-100 shrink-0 bg-slate-50/80">
+            {/* Slim Single-Line Footer */}
+            <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 shrink-0 bg-slate-50">
               <button
                 type="button"
                 onClick={() => { setIsEditModalOpen(false); setEditingLead(null); }}
-                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -2977,9 +2773,9 @@ export default function LeadsPage() {
                 type="submit"
                 form="edit-lead-form"
                 disabled={submitting}
-                className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-orange-500/20 transition-all disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-sm transition disabled:opacity-60 cursor-pointer whitespace-nowrap"
               >
-                {submitting ? 'Saving Changes...' : 'Update Lead (₹)'}
+                {submitting ? 'Updating...' : 'Update Lead'}
               </button>
             </div>
           </div>
@@ -2988,261 +2784,196 @@ export default function LeadsPage() {
 
       {/* CONVERT WON LEAD TO PROJECT MODAL */}
       {showConvertModal && leadToConvert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 p-6 shadow-2xl">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
-                <Sparkles className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 p-4 shadow-2xl">
+            <div className="flex items-center gap-2.5 mb-2.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-white shrink-0">
+                <Sparkles className="w-4 h-4" />
               </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Deal Won! Convert to Active Project?</h3>
-                <p className="text-xs text-slate-500">{leadToConvert.businessName} • ₹{leadToConvert.estimatedDealValue.toLocaleString('en-IN')}</p>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 truncate">Convert Won Deal to Order?</h3>
+                <p className="text-[11px] text-slate-500 truncate">{leadToConvert.businessName} • ₹{leadToConvert.estimatedDealValue.toLocaleString('en-IN')}</p>
               </div>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              Lead <span className="font-bold text-slate-900">{leadToConvert.businessName}</span> has been converted to <span className="font-bold text-emerald-700">WON</span>! Would you like to automatically create an active Project with its contract value (<span className="font-mono font-bold text-slate-900">₹{leadToConvert.estimatedDealValue.toLocaleString('en-IN')}</span>), deliverables, and milestones?
+              Create an active order/project for <strong className="text-slate-900">{leadToConvert.businessName}</strong> (<span className="font-mono font-bold">₹{leadToConvert.estimatedDealValue.toLocaleString('en-IN')}</span>)?
             </p>
 
-            <div className="flex items-center justify-end gap-2 mt-6">
+            <div className="flex items-center justify-end gap-2 mt-4">
               <button
                 type="button"
                 onClick={() => {
                   setShowConvertModal(false);
                   setLeadToConvert(null);
                 }}
-                className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
               >
-                No, Just Mark as Won
+                Skip
               </button>
               <button
                 type="button"
                 onClick={handleConfirmConvertToProject}
                 disabled={isConverting}
-                className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm cursor-pointer whitespace-nowrap"
               >
-                {isConverting ? 'Creating Project...' : 'Yes, Create Project & View Details →'}
+                {isConverting ? 'Creating...' : 'Create Order →'}
               </button>
             </div>
           </div>
         </div>
       )}
-      {/* WhatsApp Greeting Modal (Nearlook Mart Pvt Ltd) */}
+
+      {/* WhatsApp Greeting Modal */}
       {greetingLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
-            {/* Fixed Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200 shadow-xs shrink-0">
-                  <MessageSquare className="w-5 h-5 text-emerald-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
+            <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200 shrink-0">
+                  <MessageSquare className="w-4 h-4 text-emerald-600" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-black text-slate-900">
-                      Send WhatsApp Greeting
-                    </h3>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      Nearlook Mart Pvt Ltd
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate max-w-xs">
-                    Official welcome for <strong className="text-slate-800">{greetingLead.businessName}</strong>
-                  </p>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">Send WhatsApp Greeting</h3>
+                  <p className="text-[11px] text-slate-500 hidden sm:block truncate">{greetingLead.businessName}</p>
                 </div>
               </div>
-
               <button
                 type="button"
                 onClick={() => setGreetingLead(null)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="overflow-y-auto flex-1 p-6 space-y-4">
-              {/* Recipient & Inquired Services Summary */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 text-xs">
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Recipient Contact</span>
-                    <strong className="text-slate-900 font-bold">{greetingLead.leadName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">WhatsApp Number</span>
-                    <strong className="text-emerald-700 font-bold">{greetingLead.whatsappNumber}</strong>
-                  </div>
+            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3 text-xs">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-2 gap-2">
+                <div>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Contact</span>
+                  <strong className="text-slate-900 truncate block">{greetingLead.leadName}</strong>
                 </div>
-
-                <div className="pt-2 border-t border-slate-200/60">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">
-                    Inquired Services ({(greetingLead.servicesInterested || [greetingLead.serviceType || 'WEB_DEV']).length})
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(greetingLead.servicesInterested || [greetingLead.serviceType || 'WEB_DEV']).map(svcId => (
-                      <span
-                        key={svcId}
-                        className="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md"
-                      >
-                        {getServiceLabel(svcId)}
-                      </span>
-                    ))}
-                  </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase block">WhatsApp</span>
+                  <strong className="text-emerald-700 font-mono truncate block">{greetingLead.whatsappNumber}</strong>
                 </div>
               </div>
 
-              {/* Editable Greeting Message */}
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">
-                    Customizable Professional Greeting Message:
-                  </label>
+                  <label className="text-[11px] font-bold text-slate-700">Greeting Message</label>
                   <button
                     type="button"
                     onClick={() => setGreetingMessage(buildGreetingText(greetingLead))}
                     className="text-[10px] text-orange-600 hover:text-orange-700 font-bold underline cursor-pointer"
                   >
-                    Reset to Default
+                    Reset Default
                   </button>
                 </div>
                 <textarea
-                  rows={7}
+                  rows={6}
                   value={greetingMessage}
                   onChange={(e) => setGreetingMessage(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 leading-relaxed"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
-              {/* Auto mark as contacted option */}
-              <label className="flex items-start gap-2.5 p-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl cursor-pointer">
+              <label className="flex items-center gap-2 p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl cursor-pointer text-[11px]">
                 <input
                   type="checkbox"
                   checked={greetingAutoMarkContacted}
                   onChange={(e) => setGreetingAutoMarkContacted(e.target.checked)}
-                  className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  className="rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                 />
-                <div className="text-xs text-emerald-950">
-                  <span className="font-bold block">Update Lead Status to &quot;Contacted&quot;</span>
-                  <p className="text-[10px] text-emerald-800">
-                    Automatically starts the follow-up day counter (e.g., following for 0 days from today).
-                  </p>
-                </div>
+                <span className="font-bold text-emerald-950">Mark Lead Status as &quot;Contacted&quot;</span>
               </label>
             </div>
 
-            {/* Fixed Footer */}
-            <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+            <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
               <button
                 type="button"
                 onClick={() => setGreetingLead(null)}
-                className="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                className="px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
               >
                 Cancel
               </button>
-
               <button
                 type="button"
                 onClick={handleDispatchGreeting}
                 disabled={isSendingGreeting || !greetingMessage.trim()}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{isSendingGreeting ? 'Dispatching...' : 'Open WhatsApp & Send Greeting'}</span>
+                <span>{isSendingGreeting ? 'Sending...' : 'Send WhatsApp'}</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Quick Follow-up Modal (1-click schedule from card with automatic Google Calendar checklist sync) */}
+      {/* Quick Follow-up Modal */}
       {quickFollowUpLead && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             <form onSubmit={handleSaveQuickFollowUp} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-              {/* Fixed Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shrink-0">
-                    <CalendarClock className="w-5 h-5" />
+              <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shrink-0">
+                    <CalendarClock className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-black text-slate-900">
-                      Schedule Lead Follow-up
-                    </h3>
-                    <p className="text-xs text-slate-500 truncate max-w-xs">
-                      {quickFollowUpLead.businessName} • {quickFollowUpLead.leadName}
-                    </p>
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">Schedule Follow-up</h3>
+                    <p className="text-[11px] text-slate-500 truncate hidden sm:block">{quickFollowUpLead.businessName} • {quickFollowUpLead.leadName}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setQuickFollowUpLead(null)}
-                  className="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 cursor-pointer"
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
 
-              {/* Scrollable Body */}
-              <div className="overflow-y-auto flex-1 p-6 space-y-4">
+              <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Follow-up Due Date *
-                  </label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Follow-up Due Date *</label>
                   <input
                     type="date"
                     required
                     value={quickFollowUpDate}
                     onChange={(e) => setQuickFollowUpDate(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
-                  <p className="text-[10px] text-slate-500 mt-1">
-                    When the client says they will check and get back on a specific date, enter it here.
-                  </p>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Follow-up Notes / Callback Details
-                  </label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Callback Notes</label>
                   <textarea
                     rows={3}
-                    placeholder="e.g. Client requested a callback after discussing with their internal technical team..."
+                    placeholder="Callback details..."
                     value={quickFollowUpNotes}
                     onChange={(e) => setQuickFollowUpNotes(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
-                </div>
-
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
-                    <strong className="block text-[11px]">Automatic Google Calendar Checklist Task</strong>
-                    <p className="text-[10px] text-emerald-800 leading-relaxed">
-                      Saving will immediately add a priority follow-up task on this date to the <strong>/calendar</strong> module with actionable checklist items.
-                    </p>
-                  </div>
                 </div>
               </div>
 
-              {/* Fixed Footer */}
-              <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex items-center justify-end gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
                 <button
                   type="button"
                   onClick={() => setQuickFollowUpLead(null)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingFollowUp || !quickFollowUpDate}
-                  className="px-4 py-2.5 text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-xl shadow-md shadow-orange-500/20 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <Calendar className="w-3.5 h-3.5" />
-                  <span>{isSavingFollowUp ? 'Saving & Syncing...' : 'Save & Sync to Calendar'}</span>
+                  <span>{isSavingFollowUp ? 'Saving...' : 'Save Follow-up'}</span>
                 </button>
               </div>
             </form>
@@ -3252,49 +2983,44 @@ export default function LeadsPage() {
 
       {/* Lead Acquisition Sources & Origin Analytics Modal */}
       {isAnalyticsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-5xl w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-1.5 sm:p-4 overflow-hidden animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-5xl w-full border border-slate-200 shadow-2xl relative text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
             {/* Fixed Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-b border-slate-200 bg-white shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100 shrink-0">
-                  <BarChart3 className="w-5 h-5" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-200 bg-white shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100 shrink-0">
+                  <BarChart3 className="w-4 h-4" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                      Lead Acquisition Sources & Origin Analytics
-                    </h2>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
-                      Channel Attribution
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Track where your leads originate: Word of mouth, client referrals, Google, website, and social channels.
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                    Lead Sources & Origin Analytics
+                  </h2>
+                  <p className="hidden sm:block text-[11px] text-slate-500">
+                    Channel attribution by count and pipeline value.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {/* View Mode Toggle: Leads Count vs Pipeline Value */}
-                <div className="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200 text-xs font-bold">
+                <div className="bg-slate-100 p-0.5 rounded-lg flex items-center border border-slate-200 text-[11px] font-bold">
                   <button
                     onClick={() => setChartMetricMode('COUNT')}
-                    className={`px-3 py-1 rounded-lg transition-all ${chartMetricMode === 'COUNT' ? 'bg-white text-orange-600 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'}`}
+                    className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${chartMetricMode === 'COUNT' ? 'bg-white text-orange-600 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'}`}
                   >
-                    By Leads Count
+                    By Count
                   </button>
                   <button
                     onClick={() => setChartMetricMode('VALUE')}
-                    className={`px-3 py-1 rounded-lg transition-all ${chartMetricMode === 'VALUE' ? 'bg-white text-orange-600 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'}`}
+                    className={`px-2 py-1 rounded-md transition-all whitespace-nowrap ${chartMetricMode === 'VALUE' ? 'bg-white text-orange-600 shadow-xs font-black' : 'text-slate-600 hover:text-slate-900'}`}
                   >
-                    By Pipeline Value
+                    By Value
                   </button>
                 </div>
 
                 <button
                   onClick={() => setIsAnalyticsModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer shrink-0"
                   title="Close Analytics"
                 >
                   <X className="w-5 h-5" />
@@ -3462,12 +3188,12 @@ export default function LeadsPage() {
             </div>
 
             {/* Fixed Footer */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
-              <div className="text-xs text-slate-500 font-medium">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0">
+              <div className="text-[11px] text-slate-500 font-medium">
                 {selectedSource !== 'ALL' ? (
-                  <span>Filtering by: <strong className="text-orange-600 font-bold">{LEAD_SOURCES.find(s => s.key === selectedSource)?.label}</strong></span>
+                  <span>Filter: <strong className="text-orange-600 font-bold">{LEAD_SOURCES.find(s => s.key === selectedSource)?.label}</strong></span>
                 ) : (
-                  <span>Showing all {sourceAnalytics.totalCount} leads across all sources</span>
+                  <span>{sourceAnalytics.totalCount} total leads</span>
                 )}
               </div>
 
@@ -3475,16 +3201,16 @@ export default function LeadsPage() {
                 {selectedSource !== 'ALL' && (
                   <button
                     onClick={() => setSelectedSource('ALL')}
-                    className="px-3 py-1.5 bg-white hover:bg-slate-100 rounded-xl text-slate-700 border border-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                    className="px-2.5 py-1.5 bg-white hover:bg-slate-100 rounded-lg text-slate-700 border border-slate-200 text-xs font-bold transition-colors cursor-pointer"
                   >
-                    Clear Filter
+                    Clear
                   </button>
                 )}
                 <button
                   onClick={() => setIsAnalyticsModalOpen(false)}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-md shadow-orange-500/20"
+                  className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-sm whitespace-nowrap"
                 >
-                  Apply & View Pipeline
+                  Apply & View
                 </button>
               </div>
             </div>
