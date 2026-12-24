@@ -50,7 +50,21 @@ import {
   User,
   X
 } from 'lucide-react';
-import { Lead, StaffMember, LeadStage, ServiceType, AgencyService, StaffTeam, ConsultationNote, LeadSource, Project, Quotation } from '@/lib/types';
+import {
+  Lead,
+  StaffMember,
+  LeadStage,
+  ServiceType,
+  AgencyService,
+  StaffTeam,
+  ConsultationNote,
+  LeadSource,
+  Project,
+  Quotation,
+  formatRoleLabel,
+  formatTeamLabel,
+  NEUTRAL_TEAM_OPTIONS
+} from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -88,15 +102,7 @@ const STAGES: { key: LeadStage; label: string; color: string }[] = [
 
 const DEFAULT_SERVICES: AgencyService[] = [];
 
-const TEAMS: { key: StaffTeam; label: string }[] = [
-  { key: 'WEB_DEVELOPMENT', label: 'Service Operations / Specialist' },
-  { key: 'MARKETING', label: 'Marketing & Outreach' },
-  { key: 'DESIGN', label: 'Creative & Presentation' },
-  { key: 'CONTENT', label: 'Client Support & Front Desk' },
-  { key: 'ACCOUNTS', label: 'Accounts & Billing' },
-  { key: 'FIELD_STAFF', label: 'Field Staff / Floor Staff' },
-  { key: 'MANAGEMENT', label: 'Executive Management' }
-];
+const TEAMS: { key: StaffTeam; label: string }[] = NEUTRAL_TEAM_OPTIONS;
 
 const BUSINESS_CATEGORIES: { id: string; label: string }[] = [
   { id: 'RETAIL_ECOMMERCE', label: 'Retail & E-Commerce' },
@@ -142,6 +148,63 @@ export default function LeadsPage() {
   const [newServiceName, setNewServiceName] = useState('');
   const [isSavingService, setIsSavingService] = useState(false);
 
+  // Custom Departments (per service provider, synced with Staff & Office)
+  const [customTeams, setCustomTeams] = useState<{ key: string; label: string }[]>([]);
+  const [isAddingTeam, setIsAddingTeam] = useState(false);
+  const [newTeamName, setNewTeamName] = useState('');
+
+  useEffect(() => {
+    try {
+      const orgKey = activeOrganization?.id ? `nearlook_custom_teams_${activeOrganization.id}` : null;
+      const savedOrg = orgKey ? localStorage.getItem(orgKey) : null;
+      const savedGlobal = localStorage.getItem('nearlook_custom_teams');
+      const parsed = savedOrg ? JSON.parse(savedOrg) : (savedGlobal ? JSON.parse(savedGlobal) : []);
+      if (Array.isArray(parsed)) setCustomTeams(parsed);
+    } catch { /* ignore */ }
+  }, [activeOrganization?.id]);
+
+  const dynamicTeams = React.useMemo(() => {
+    const map = new Map<string, string>();
+    customTeams.forEach(t => { if (t.key) map.set(t.key, t.label); });
+    staff.forEach(s => {
+      if (s.team && !map.has(s.team)) {
+        map.set(s.team, formatTeamLabel(s.team));
+      }
+    });
+    NEUTRAL_TEAM_OPTIONS.forEach(t => {
+      if (!map.has(t.key)) map.set(t.key, t.label);
+    });
+    return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
+  }, [customTeams, staff]);
+
+  const teamLabelMap = React.useMemo(() => {
+    const rec: Record<string, string> = {};
+    dynamicTeams.forEach(t => { rec[t.key] = t.label; });
+    return rec;
+  }, [dynamicTeams]);
+
+  const handleAddCustomTeam = (mode: 'create' | 'edit') => {
+    const trimmed = newTeamName.trim();
+    if (!trimmed) return;
+    const key = trimmed.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || `DEPT_${Date.now()}`;
+    const entry = { key, label: trimmed };
+    const updated = [...customTeams.filter(t => t.key !== key), entry];
+    setCustomTeams(updated);
+    try {
+      if (activeOrganization?.id) {
+        localStorage.setItem(`nearlook_custom_teams_${activeOrganization.id}`, JSON.stringify(updated));
+      }
+      localStorage.setItem('nearlook_custom_teams', JSON.stringify(updated));
+    } catch { /* ignore */ }
+    if (mode === 'create') {
+      setFormData(prev => ({ ...prev, assignedTeam: key as StaffTeam }));
+    } else {
+      setEditFormData(prev => ({ ...prev, assignedTeam: key as StaffTeam }));
+    }
+    setNewTeamName('');
+    setIsAddingTeam(false);
+  };
+
   // Client Selection Mode for Form
   const [clientSelectionMode, setClientSelectionMode] = useState<'NEW' | 'EXISTING'>('NEW');
 
@@ -166,7 +229,7 @@ export default function LeadsPage() {
     nextFollowUpDate: '',
     followUpNotes: '',
     notes: '',
-    assignedTeam: 'WEB_DEVELOPMENT' as StaffTeam,
+    assignedTeam: 'OPERATIONS' as StaffTeam,
     assignedManagerId: ''
   });
 
@@ -251,7 +314,7 @@ export default function LeadsPage() {
     nextFollowUpDate: '',
     followUpNotes: '',
     notes: '',
-    assignedTeam: 'WEB_DEVELOPMENT' as StaffTeam,
+    assignedTeam: 'OPERATIONS' as StaffTeam,
     assignedManagerId: ''
   });
 
@@ -653,7 +716,7 @@ export default function LeadsPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: `${leadToConvert.businessName} - ${leadToConvert.serviceInterested || 'Digital Solution Deliverables'}`,
+          title: `${leadToConvert.businessName} - ${leadToConvert.serviceInterested || 'Service Delivery Scope'}`,
           clientName: leadToConvert.businessName,
           clientContact: leadToConvert.contactName,
           clientEmail: leadToConvert.email,
@@ -667,11 +730,11 @@ export default function LeadsPage() {
           dueDate: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
           status: 'IN_PROGRESS',
           description: `Converted from Won Lead: ${leadToConvert.businessName}. Contact: ${leadToConvert.contactName} (${leadToConvert.whatsappNumber}). Scope: ${leadToConvert.serviceInterested || 'Full Execution'}.`,
-          assignedLeadName: leadToConvert.assignedStaffName || 'Alex Rivera (Tech Lead)',
+          assignedLeadName: leadToConvert.assignedStaffName || 'Operations Lead',
           milestones: [
-            { id: `m1-${Date.now()}`, title: 'Phase 1: Architecture, Wireframes & Technical Blueprint', amount: Math.round(totalVal * 0.3), status: 'PENDING' },
-            { id: `m2-${Date.now()}`, title: 'Phase 2: Core Engineering, Integrations & Feature Development', amount: Math.round(totalVal * 0.4), status: 'PENDING' },
-            { id: `m3-${Date.now()}`, title: 'Phase 3: QA Testing, Security Audit & Production Launch', amount: Math.round(totalVal * 0.3), status: 'PENDING' }
+            { id: `m1-${Date.now()}`, title: 'Phase 1: Kickoff, Preparation & Requirement Setup', amount: Math.round(totalVal * 0.3), status: 'PENDING' },
+            { id: `m2-${Date.now()}`, title: 'Phase 2: Core Service Execution & Fulfillment', amount: Math.round(totalVal * 0.4), status: 'PENDING' },
+            { id: `m3-${Date.now()}`, title: 'Phase 3: Quality Review & Final Handover', amount: Math.round(totalVal * 0.3), status: 'PENDING' }
           ]
         })
       });
@@ -766,7 +829,7 @@ export default function LeadsPage() {
           nextFollowUpDate: '',
           followUpNotes: '',
           notes: '',
-          assignedTeam: 'WEB_DEVELOPMENT',
+          assignedTeam: dynamicTeams[0]?.key || 'OPERATIONS',
           assignedManagerId: ''
         });
         setActionAlert(
@@ -791,7 +854,12 @@ export default function LeadsPage() {
     setEditingLead(lead);
     const existingSvcs = lead.servicesInterested && lead.servicesInterested.length > 0
       ? lead.servicesInterested
-      : [lead.serviceType || 'WEB_DEV'];
+      : (lead.serviceType ? [lead.serviceType] : []);
+
+    const matchedAssignedStaff = staff.find(s => s.id === lead.assignedManagerId);
+    const resolvedTeam = lead.assignedTeam && lead.assignedTeam !== 'WEB_DEVELOPMENT'
+      ? lead.assignedTeam
+      : (matchedAssignedStaff?.team || dynamicTeams[0]?.key || 'OPERATIONS');
 
     setEditFormData({
       clientId: (lead as any).clientId || '',
@@ -812,7 +880,7 @@ export default function LeadsPage() {
       nextFollowUpDate: lead.nextFollowUpDate || '',
       followUpNotes: lead.followUpNotes || '',
       notes: lead.notes || '',
-      assignedTeam: lead.assignedTeam || 'WEB_DEVELOPMENT',
+      assignedTeam: resolvedTeam,
       assignedManagerId: lead.assignedManagerId || ''
     });
     setIsEditModalOpen(true);
@@ -825,7 +893,7 @@ export default function LeadsPage() {
     try {
       const selectedSvcs = editFormData.servicesInterested && editFormData.servicesInterested.length > 0
         ? editFormData.servicesInterested
-        : [editFormData.serviceType || 'WEB_DEV'];
+        : (editFormData.serviceType ? [editFormData.serviceType] : ['GENERAL_SERVICE']);
 
       const res = await fetch(`/api/leads/${editingLead.id}`, {
         method: 'PUT',
@@ -1471,7 +1539,7 @@ export default function LeadsPage() {
                       </div>
                       <div className="flex items-center gap-1 min-w-0">
                         <Layers className="w-3 h-3 text-slate-500 shrink-0" />
-                        <span className="text-slate-700 truncate">{lead.assignedTeam ? lead.assignedTeam.replace('_', ' ') : 'General Team'}</span>
+                        <span className="text-slate-700 truncate">{formatTeamLabel(lead.assignedTeam, teamLabelMap)}</span>
                       </div>
                       <div className="flex items-start gap-1 min-w-0">
                         <MapPin className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
@@ -2334,32 +2402,68 @@ export default function LeadsPage() {
               {/* Assigned Team & Staff (2-col compact row) */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Team *</label>
-                  <select
-                    value={formData.assignedTeam}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      assignedTeam: e.target.value as StaffTeam,
-                      assignedManagerId: ''
-                    })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                  >
-                    {TEAMS.map(t => (
-                      <option key={t.key} value={t.key}>{t.label}</option>
-                    ))}
-                  </select>
+                  <div className="flex items-center justify-between mb-0.5">
+                    <label className="text-[11px] font-bold text-slate-700">Department *</label>
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingTeam(!isAddingTeam)}
+                      className="text-[10px] font-bold text-orange-600 hover:text-orange-700 cursor-pointer"
+                    >
+                      {isAddingTeam ? 'Cancel' : '+ Add'}
+                    </button>
+                  </div>
+                  {isAddingTeam ? (
+                    <div className="flex gap-1">
+                      <input
+                        type="text"
+                        value={newTeamName}
+                        onChange={(e) => setNewTeamName(e.target.value)}
+                        placeholder="Dept name"
+                        className="flex-1 min-w-0 bg-white border border-orange-300 rounded-lg px-2 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAddCustomTeam('create')}
+                        className="px-2 py-1 bg-orange-600 text-white rounded-lg text-[10px] font-bold shrink-0"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      value={formData.assignedTeam}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        assignedTeam: e.target.value as StaffTeam,
+                        assignedManagerId: ''
+                      })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                    >
+                      {dynamicTeams.map(t => (
+                        <option key={t.key} value={t.key}>{t.label}</option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Assigned Staff *</label>
                   <select
                     value={formData.assignedManagerId}
-                    onChange={(e) => setFormData({ ...formData, assignedManagerId: e.target.value })}
+                    onChange={(e) => {
+                      const mgrId = e.target.value;
+                      const picked = staff.find(s => s.id === mgrId);
+                      setFormData(prev => ({
+                        ...prev,
+                        assignedManagerId: mgrId,
+                        assignedTeam: (picked?.team || prev.assignedTeam) as StaffTeam
+                      }));
+                    }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
-                    <option value="">Select Specialist</option>
+                    <option value="">Select Staff</option>
                     {(filteredStaffByTeam.length > 0 ? filteredStaffByTeam : staff).map(s => (
-                      <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
+                      <option key={s.id} value={s.id}>{s.name} ({formatRoleLabel(s.role)})</option>
                     ))}
                   </select>
                 </div>
@@ -2693,13 +2797,13 @@ export default function LeadsPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Team</label>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Department</label>
                   <select
                     value={editFormData.assignedTeam}
                     onChange={(e) => setEditFormData({ ...editFormData, assignedTeam: e.target.value as StaffTeam })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
-                    {TEAMS.map(t => (
+                    {dynamicTeams.map(t => (
                       <option key={t.key} value={t.key}>{t.label}</option>
                     ))}
                   </select>
@@ -2709,12 +2813,20 @@ export default function LeadsPage() {
                   <label className="text-[11px] font-bold text-slate-700 block mb-0.5">Assigned Staff</label>
                   <select
                     value={editFormData.assignedManagerId}
-                    onChange={(e) => setEditFormData({ ...editFormData, assignedManagerId: e.target.value })}
+                    onChange={(e) => {
+                      const mgrId = e.target.value;
+                      const picked = staff.find(s => s.id === mgrId);
+                      setEditFormData(prev => ({
+                        ...prev,
+                        assignedManagerId: mgrId,
+                        assignedTeam: (picked?.team || prev.assignedTeam) as StaffTeam
+                      }));
+                    }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     <option value="">-- Select --</option>
                     {staff.map(s => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
+                      <option key={s.id} value={s.id}>{s.name} ({formatRoleLabel(s.role)})</option>
                     ))}
                   </select>
                 </div>

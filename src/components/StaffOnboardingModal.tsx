@@ -24,7 +24,7 @@ import {
   Sparkles,
   X
 } from 'lucide-react';
-import { StaffMember, StaffRole, StaffTeam } from '@/lib/types';
+import { StaffMember, StaffRole, StaffTeam, NEUTRAL_TEAM_OPTIONS, NEUTRAL_ROLE_OPTIONS } from '@/lib/types';
 import { useAuth } from '@/lib/AuthContext';
 
 interface StaffOnboardingModalProps {
@@ -57,21 +57,10 @@ const CATEGORY_TEAMS: Record<string, { key: string; label: string }[]> = {
     { key: 'AC_REFRIGERATION', label: 'HVAC, AC & Refrigeration' },
     { key: 'HOME_APPLIANCES', label: 'Washing Machines & TVs' },
     { key: 'AMC_CONTRACTS', label: 'Annual Maintenance AMC' }
-  ],
-  IT_SOFTWARE: [
-    { key: 'WEB_DEVELOPMENT', label: 'Engineering & Full-Stack Tech' },
-    { key: 'DESIGN_UIUX', label: 'UI/UX & Creative Media' },
-    { key: 'MARKETING', label: 'Growth, SEO & Social Ads' },
-    { key: 'PRODUCT', label: 'Project Delivery & QA' }
   ]
 };
 
-const DEFAULT_TEAMS = [
-  { key: 'OPERATIONS', label: 'General Operations' },
-  { key: 'SERVICE_DELIVERY', label: 'Service Delivery & Field Crew' },
-  { key: 'FRONT_DESK', label: 'Front Desk & Customer Support' },
-  { key: 'ACCOUNTS_ADMIN', label: 'Accounts & Administration' }
-];
+const DEFAULT_TEAMS = NEUTRAL_TEAM_OPTIONS;
 
 const MODULE_OPTIONS: { key: string; label: string }[] = [
   { key: 'DASHBOARD', label: 'Executive Dashboard & Overview' },
@@ -109,6 +98,10 @@ export default function StaffOnboardingModal({
   const [showAddTeamInput, setShowAddTeamInput] = useState(false);
   const [newTeamName, setNewTeamName] = useState('');
 
+  const [customRoles, setCustomRoles] = useState<{ key: string; label: string }[]>([]);
+  const [showAddRoleInput, setShowAddRoleInput] = useState(false);
+  const [newRoleName, setNewRoleName] = useState('');
+
   // Shift Pickers (Start & End Time)
   const [shiftStartTime, setShiftStartTime] = useState('09:30');
   const [shiftEndTime, setShiftEndTime] = useState('18:30');
@@ -131,12 +124,39 @@ export default function StaffOnboardingModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Available Teams combining Category teams + custom teams
+  // Available Teams & Roles combining persisted org custom options + neutral defaults
+  useEffect(() => {
+    try {
+      const orgId = activeOrganization?.id;
+      const tSaved = (orgId && localStorage.getItem(`nearlook_custom_teams_${orgId}`)) || localStorage.getItem('nearlook_custom_teams');
+      const rSaved = (orgId && localStorage.getItem(`nearlook_custom_roles_${orgId}`)) || localStorage.getItem('nearlook_custom_roles');
+      if (tSaved) {
+        const parsedT = JSON.parse(tSaved);
+        if (Array.isArray(parsedT)) setCustomTeams(parsedT);
+      }
+      if (rSaved) {
+        const parsedR = JSON.parse(rSaved);
+        if (Array.isArray(parsedR)) setCustomRoles(parsedR);
+      }
+    } catch { /* ignore */ }
+  }, [activeOrganization?.id, isOpen]);
+
   const availableTeams = useMemo(() => {
     const orgCat = activeOrganization?.category || (activeOrganization?.businessType as string) || 'GENERAL';
     const base = CATEGORY_TEAMS[orgCat] || DEFAULT_TEAMS;
-    return [...base, ...customTeams];
+    const map = new Map<string, string>();
+    customTeams.forEach(t => { if (t.key) map.set(t.key, t.label); });
+    base.forEach(t => { if (!map.has(t.key)) map.set(t.key, t.label); });
+    return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
   }, [activeOrganization?.category, activeOrganization?.businessType, customTeams]);
+
+  const availableRoles = useMemo(() => {
+    const map = new Map<string, string>();
+    NEUTRAL_ROLE_OPTIONS.forEach(r => map.set(r.key, r.label));
+    customRoles.forEach(r => { if (r.key) map.set(r.key, r.label); });
+    if (role && !map.has(role)) map.set(role, role.replace(/_/g, ' '));
+    return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
+  }, [customRoles, role]);
 
   // Current calendar month days
   const calendarMonthDays = useMemo(() => {
@@ -200,14 +220,37 @@ export default function StaffOnboardingModal({
   if (!isOpen) return null;
 
   const handleAddCustomTeam = () => {
-    if (!newTeamName.trim()) return;
-    const key = newTeamName.trim().toUpperCase().replace(/[^A-Z0-9]/g, '_');
-    if (!customTeams.some(t => t.key === key)) {
-      setCustomTeams(prev => [...prev, { key, label: newTeamName.trim() }]);
-      setTeam(key);
-    }
+    const trimmed = newTeamName.trim();
+    if (!trimmed) return;
+    const key = trimmed.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || `DEPT_${Date.now()}`;
+    const updated = [...customTeams.filter(t => t.key !== key), { key, label: trimmed }];
+    setCustomTeams(updated);
+    setTeam(key);
+    try {
+      if (activeOrganization?.id) {
+        localStorage.setItem(`nearlook_custom_teams_${activeOrganization.id}`, JSON.stringify(updated));
+      }
+      localStorage.setItem('nearlook_custom_teams', JSON.stringify(updated));
+    } catch { /* ignore */ }
     setNewTeamName('');
     setShowAddTeamInput(false);
+  };
+
+  const handleAddCustomRole = () => {
+    const trimmed = newRoleName.trim();
+    if (!trimmed) return;
+    const key = trimmed.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || `ROLE_${Date.now()}`;
+    const updated = [...customRoles.filter(r => r.key !== key), { key, label: trimmed }];
+    setCustomRoles(updated);
+    setRole(key as StaffRole);
+    try {
+      if (activeOrganization?.id) {
+        localStorage.setItem(`nearlook_custom_roles_${activeOrganization.id}`, JSON.stringify(updated));
+      }
+      localStorage.setItem('nearlook_custom_roles', JSON.stringify(updated));
+    } catch { /* ignore */ }
+    setNewRoleName('');
+    setShowAddRoleInput(false);
   };
 
   const handleToggleModule = (modKey: string) => {
@@ -469,19 +512,57 @@ export default function StaffOnboardingModal({
                 )}
               </div>
 
-              {/* RBAC Role Classification */}
+              {/* Staff Role / Designation Classification */}
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">RBAC System Role *</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as StaffRole)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="DEVELOPER">Operational Staff (Standard Employee)</option>
-                  <option value="FIELD_STAFF">Field Staff (Mobile App / Portal Only)</option>
-                  <option value="ACCOUNT_MANAGER">Accounts & Operations Manager</option>
-                  <option value="ADMIN">Administrator (Full CRM Access)</option>
-                </select>
+                <div className="flex items-center justify-between">
+                  <label className="font-semibold text-slate-700">Staff Role / Designation *</label>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddRoleInput(!showAddRoleInput)}
+                    className="text-[10px] text-orange-600 hover:text-orange-700 font-bold flex items-center gap-0.5"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Custom</span>
+                  </button>
+                </div>
+
+                {showAddRoleInput ? (
+                  <div className="flex items-center gap-1.5 animate-fadeIn">
+                    <input
+                      type="text"
+                      value={newRoleName}
+                      onChange={(e) => setNewRoleName(e.target.value)}
+                      placeholder="e.g. Senior Stylist / Technician"
+                      className="flex-1 p-2 bg-slate-50 border border-orange-300 rounded-xl text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCustomRole}
+                      className="px-2.5 py-2 bg-orange-600 text-white rounded-xl text-[11px] font-bold"
+                    >
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddRoleInput(false)}
+                      className="px-2 py-2 bg-slate-200 text-slate-700 rounded-xl text-[11px]"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as StaffRole)}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    {availableRoles.map(r => (
+                      <option key={r.key} value={r.key}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               {/* Custom Shift Start Picker */}

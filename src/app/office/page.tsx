@@ -37,7 +37,7 @@ import {
   EyeOff,
   RotateCcw
 } from 'lucide-react';
-import { Expense, StaffMember, ExpenseCategory, StaffRole, StaffTeam } from '@/lib/types';
+import { Expense, StaffMember, ExpenseCategory, StaffRole, StaffTeam, NEUTRAL_TEAM_OPTIONS, NEUTRAL_ROLE_OPTIONS, formatTeamLabel } from '@/lib/types';
 import { useAuth } from '@/lib/AuthContext';
 import StaffOnboardingModal from '@/components/StaffOnboardingModal';
 
@@ -98,32 +98,17 @@ export default function OfficePage() {
   const [staffEmail, setStaffEmail] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
   const [staffRole, setStaffRole] = useState<StaffRole>('DEVELOPER');
-  const [staffTeam, setStaffTeam] = useState<StaffTeam>('WEB_DEVELOPMENT');
+  const [staffTeam, setStaffTeam] = useState<StaffTeam>('OPERATIONS');
   const [staffSalary, setStaffSalary] = useState('');
   const [staffAddress, setStaffAddress] = useState('');
   const [staffShiftTiming, setStaffShiftTiming] = useState('09:30 AM - 07:30 PM (Standard Shift)');
 
   // Custom Teams & Roles Management
-  const [allOfficeTeams, setAllOfficeTeams] = useState<{ key: string; label: string }[]>([
-    { key: 'WEB_DEVELOPMENT', label: 'Engineering & Tech' },
-    { key: 'MARKETING', label: 'Growth & Marketing' },
-    { key: 'DESIGN', label: 'UI/UX & Creative' },
-    { key: 'CONTENT', label: 'Content Strategy' },
-    { key: 'ACCOUNTS', label: 'Accounts & Finance' },
-    { key: 'FIELD_STAFF', label: 'On-Field Client Reps' },
-    { key: 'MANAGEMENT', label: 'Executive Management' },
-  ]);
+  const [allOfficeTeams, setAllOfficeTeams] = useState<{ key: string; label: string }[]>(NEUTRAL_TEAM_OPTIONS);
 
   const [allOfficeRoles, setAllOfficeRoles] = useState<{ key: string; label: string }[]>([
-    { key: 'DEVELOPER', label: 'Developer (Field Staff Isolation)' },
-    { key: 'FIELD_STAFF', label: 'Field Staff / Rep' },
-    { key: 'ACCOUNT_MANAGER', label: 'Account Manager (Financials Access)' },
-    { key: 'PROJECT_MANAGER', label: 'Project Manager' },
-    { key: 'MARKETER', label: 'Performance Marketer' },
-    { key: 'DESIGNER', label: 'UI/UX Designer' },
-    { key: 'CONTENT_WRITER', label: 'Content Writer' },
-    { key: 'ADMIN', label: 'System Admin' },
-    { key: 'OWNER', label: 'Agency Owner' },
+    ...NEUTRAL_ROLE_OPTIONS,
+    { key: 'OWNER', label: 'Business Owner' },
   ]);
 
   const [showAddTeamModal, setShowAddTeamModal] = useState(false);
@@ -723,13 +708,15 @@ export default function OfficePage() {
                 aria-label="Filter staff by team"
                 className="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500"
               >
-                <option value="ALL">All Teams</option>
-                <option value="WEB_DEVELOPMENT">Engineering & Tech</option>
-                <option value="MARKETING">Growth & Marketing</option>
-                <option value="DESIGN">UI/UX Design</option>
-                <option value="CONTENT">Content Strategy</option>
-                <option value="ACCOUNTS">Finance & Accounts</option>
-                <option value="MANAGEMENT">Executive</option>
+                <option value="ALL">All Departments</option>
+                {Array.from(new Set([
+                  ...allOfficeTeams.map(t => t.key),
+                  ...staff.map(s => s.team).filter(Boolean)
+                ])).map(teamKey => (
+                  <option key={teamKey} value={teamKey}>
+                    {formatTeamLabel(teamKey, Object.fromEntries(allOfficeTeams.map(t => [t.key, t.label])))}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

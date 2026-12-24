@@ -52,21 +52,13 @@ import {
   Project,
   PaymentReceipt,
   SocialMediaTask,
-  SocialMediaPlatform
+  SocialMediaPlatform,
+  formatRoleLabel
 } from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
 
-const DEFAULT_SERVICES: AgencyService[] = [
-  { id: 'WEB_DEV', label: 'Web Development' },
-  { id: 'SEO', label: 'SEO & Organic Growth' },
-  { id: 'PERFORMANCE_ADS', label: 'Performance Ads' },
-  { id: 'SOCIAL_MEDIA', label: 'Social Media' },
-  { id: 'BRANDING', label: 'Design & Branding' },
-  { id: 'FULL_SUITE', label: 'Full-Suite Retainer' },
-  { id: 'DESIGN', label: 'UI/UX & Product Design' },
-  { id: 'CONTENT', label: 'Content Writing & Copywriting' }
-];
+const DEFAULT_SERVICES: AgencyService[] = [];
 
 const COLUMNS: { id: TaskStatus; label: string; headerColor: string }[] = [
   { id: 'BACKLOG', label: 'Backlog', headerColor: 'bg-slate-100 text-slate-700 border-slate-200' },
@@ -151,7 +143,7 @@ export default function TasksPage() {
     title: '',
     description: '',
     priority: 'MEDIUM' as TaskPriority,
-    serviceCategory: 'WEB_DEV' as ServiceType,
+    serviceCategory: 'GENERAL_SERVICE' as ServiceType,
     assignedStaffId: '',
     dueDate: '',
     estimatedHours: '2',
@@ -167,7 +159,7 @@ export default function TasksPage() {
     title: '',
     description: '',
     priority: 'MEDIUM' as TaskPriority,
-    serviceCategory: 'WEB_DEV' as ServiceType,
+    serviceCategory: 'GENERAL_SERVICE' as ServiceType,
     assignedStaffId: '',
     dueDate: '',
     estimatedHours: '2',
@@ -462,7 +454,7 @@ export default function TasksPage() {
           title: '',
           description: '',
           priority: 'MEDIUM',
-          serviceCategory: 'WEB_DEV',
+          serviceCategory: 'GENERAL_SERVICE',
           assignedStaffId: '',
           dueDate: '',
           estimatedHours: '2',
@@ -482,7 +474,7 @@ export default function TasksPage() {
       title: task.title,
       description: task.description || '',
       priority: task.priority || 'MEDIUM',
-      serviceCategory: task.serviceCategory || 'WEB_DEV',
+      serviceCategory: task.serviceCategory || 'GENERAL_SERVICE',
       assignedStaffId: task.assignedStaffId || '',
       dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
       estimatedHours: String(task.estimatedHours || 2),
@@ -1251,7 +1243,7 @@ export default function TasksPage() {
                     >
                       <option value="">Select Team Member</option>
                       {staff.map(s => (
-                        <option key={s.id} value={s.id}>{s.name} ({s.role.replace('_', ' ')})</option>
+                        <option key={s.id} value={s.id}>{s.name} ({formatRoleLabel(s.role)})</option>
                       ))}
                     </select>
                   </div>
@@ -1297,7 +1289,7 @@ export default function TasksPage() {
                   <label className="text-xs font-bold text-slate-700">Sub-Tasks Checklist (one per line)</label>
                   <textarea
                     rows={3}
-                    placeholder="Design Figma mockups&#10;Implement responsive navbar&#10;Write unit tests"
+                    placeholder="Initial preparation steps&#10;Core service delivery&#10;Quality check & handover"
                     value={formData.subTasksText}
                     onChange={(e) => setFormData({ ...formData, subTasksText: e.target.value })}
                     className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"

@@ -579,45 +579,40 @@ export const AIChatEngine = {
         }
       }
 
-      // Determine Team Assignment
-      let assignedTeam: any = 'WEB_DEVELOPMENT';
-      if (lower.includes('web dev') || lower.includes('web development') || lower.includes('developer')) {
-        assignedTeam = 'WEB_DEVELOPMENT';
-      } else if (lower.includes('marketing') || lower.includes('ads') || lower.includes('seo')) {
-        assignedTeam = 'MARKETING';
-      } else if (lower.includes('design') || lower.includes('ui/ux') || lower.includes('figma')) {
-        assignedTeam = 'DESIGN';
-      } else if (lower.includes('management') || lower.includes('ops')) {
-        assignedTeam = 'MANAGEMENT';
-      }
-
       // Determine Staff Member Assignment
-      let matchedStaff = staffList.find(s => 
-        lower.includes(s.name.toLowerCase().split(' ')[0]) || 
-        (lower.includes('rahul') && s.name.toLowerCase().includes('rahul')) ||
-        (lower.includes('david') && s.name.toLowerCase().includes('david')) ||
-        (lower.includes('priya') && s.name.toLowerCase().includes('priya'))
+      let matchedStaff = staffList.find(s =>
+        lower.includes(s.name.toLowerCase().split(' ')[0])
       );
 
       if (!matchedStaff) {
-        matchedStaff = staffList.find(s => s.team === assignedTeam) || staffList[0];
+        matchedStaff = staffList[0];
+      }
+
+      // Determine Department from request keywords or matched staff's actual department
+      let assignedTeam: any = matchedStaff?.team || 'OPERATIONS';
+      if (lower.includes('management') || lower.includes('ops')) {
+        assignedTeam = 'MANAGEMENT';
+      } else if (lower.includes('accounts') || lower.includes('billing')) {
+        assignedTeam = 'ACCOUNTS';
+      } else if (lower.includes('front desk') || lower.includes('support')) {
+        assignedTeam = 'FRONT_DESK';
       }
 
       // Execute Lead Update
       const updatedLead = DataService.updateLead(matchedLead.id, {
         assignedTeam,
         assignedManagerId: matchedStaff.id,
-        notes: `${matchedLead.notes ? matchedLead.notes + ' | ' : ''}Assigned to ${matchedStaff.name} (${assignedTeam.replace('_', ' ')}) via AI Copilot by ${staff.name}`
+        notes: `${matchedLead.notes ? matchedLead.notes + ' | ' : ''}Assigned to ${matchedStaff.name} (${String(assignedTeam).replace(/_/g, ' ')}) via AI Copilot by ${staff.name}`
       });
 
       statusBadge = '[SUCCESS]';
       actionCategory = 'LEAD_MUTATION';
-      actionTaken = `Successfully assigned lead "${matchedLead.leadName}" to ${matchedStaff.name} (${assignedTeam.replace('_', ' ')} Team)`;
+      actionTaken = `Successfully assigned lead "${matchedLead.leadName}" to ${matchedStaff.name} (${String(assignedTeam).replace(/_/g, ' ')} Team)`;
       
-      responseText = `Successfully assigned lead '${matchedLead.leadName}' to ${matchedStaff.name.split(' ')[0]} (${assignedTeam === 'WEB_DEVELOPMENT' ? 'Web Dev' : assignedTeam} Team).\n\n` +
+      responseText = `Successfully assigned lead '${matchedLead.leadName}' to ${matchedStaff.name.split(' ')[0]} (${String(assignedTeam).replace(/_/g, ' ')} Team).\n\n` +
         `**Lead**: ${matchedLead.leadName} (${matchedLead.businessName})\n` +
         `**Assigned Specialist**: **${matchedStaff.name}**\n` +
-        `**Department / Team**: \`${assignedTeam.replace('_', ' ')} Team\`\n` +
+        `**Department / Team**: \`${String(assignedTeam).replace(/_/g, ' ')} Team\`\n` +
         `**Lead Stage**: \`${matchedLead.leadStage}\` | **Estimated Value**: ₹${matchedLead.estimatedDealValue.toLocaleString('en-IN')}\n\n` +
         `Lead routing updated in live CRM database. Automated alert dispatched to specialist.`;
 
@@ -720,7 +715,7 @@ export const AIChatEngine = {
           lateFeeTerms: '2% per week on overdue amounts',
           lineItems: [
             {
-              description: `Professional ${matchedLead.serviceType || 'Web Development'} Services & System Implementation`,
+              description: `Professional ${matchedLead.serviceType || 'Service'} Execution & Deliverables`,
               quantity: 1,
               unitPrice: subtotal
             }
@@ -1096,7 +1091,7 @@ export const AIChatEngine = {
         description: `Created via Nearlook AI Copilot by ${staff.name} (${staff.role.replace('_', ' ')})`,
         priority,
         status: 'TO_DO',
-        serviceCategory: 'WEB_DEV',
+        serviceCategory: 'GENERAL_SERVICE',
         assignedStaffId: assignedStaff.id,
         dueDate,
         estimatedHours: 4,

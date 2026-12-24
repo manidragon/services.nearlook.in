@@ -19,6 +19,32 @@ export function formatRoleLabel(role?: string | null): string {
   return role.replace(/_/g, ' ');
 }
 
+export const NEUTRAL_TEAM_OPTIONS: { key: string; label: string }[] = [
+  { key: 'OPERATIONS', label: 'General Operations' },
+  { key: 'SERVICE_DELIVERY', label: 'Service Delivery / Specialist' },
+  { key: 'FRONT_DESK', label: 'Front Desk & Client Support' },
+  { key: 'ACCOUNTS', label: 'Accounts & Billing' },
+  { key: 'FIELD_STAFF', label: 'Field / Floor Staff' },
+  { key: 'MANAGEMENT', label: 'Management & Admin' },
+];
+
+export const NEUTRAL_ROLE_OPTIONS: { key: string; label: string; color?: string }[] = [
+  { key: 'DEVELOPER', label: 'Operational Staff (Standard Employee)' },
+  { key: 'FIELD_STAFF', label: 'Field Staff (Mobile App / Portal Only)' },
+  { key: 'ACCOUNT_MANAGER', label: 'Accounts & Operations Manager' },
+  { key: 'ADMIN', label: 'Administrator (Full CRM Access)' },
+];
+
+export function formatTeamLabel(team?: string | null, customMap?: Record<string, string>): string {
+  if (!team) return 'General Operations';
+  if (customMap && customMap[team]) return customMap[team];
+  const found = NEUTRAL_TEAM_OPTIONS.find(t => t.key === team);
+  if (found) return found.label;
+  if (team === 'WEB_DEVELOPMENT') return 'Service Operations';
+  if (team === 'WEB_DEV') return 'General Service';
+  return team.replace(/_/g, ' ');
+}
+
 export type StaffTeam =
   | 'MANAGEMENT'
   | 'ACCOUNTS'

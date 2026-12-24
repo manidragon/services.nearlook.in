@@ -36,7 +36,19 @@ import {
   EyeOff
 } from 'lucide-react';
 import Link from 'next/link';
-import { StaffMember, Task, TimeLog, StaffRole, StaffTeam, AttendanceRecord, MonthlyWorkCalendar, formatRoleLabel } from '@/lib/types';
+import {
+  StaffMember,
+  Task,
+  TimeLog,
+  StaffRole,
+  StaffTeam,
+  AttendanceRecord,
+  MonthlyWorkCalendar,
+  formatRoleLabel,
+  formatTeamLabel,
+  NEUTRAL_TEAM_OPTIONS,
+  NEUTRAL_ROLE_OPTIONS
+} from '@/lib/types';
 import { getWhatsAppDirectUrl } from '@/lib/whatsappService';
 import { useAuth } from '@/lib/AuthContext';
 import StaffOnboardingModal from '@/components/StaffOnboardingModal';
@@ -56,35 +68,20 @@ const ROLE_COLORS: Record<string, string> = {
 };
 
 const TEAM_LABELS: Record<string, string> = {
-  MANAGEMENT: 'Executive Management',
-  ACCOUNTS: 'Accounts & Finance',
-  WEB_DEVELOPMENT: 'Engineering & Tech',
-  MARKETING: 'Growth & Marketing',
-  DESIGN: 'UI/UX & Creative',
-  CONTENT: 'Content Strategy',
-  FIELD_STAFF: 'On-Field Client Reps',
+  MANAGEMENT: 'Management & Admin',
+  ACCOUNTS: 'Accounts & Billing',
+  OPERATIONS: 'General Operations',
+  SERVICE_DELIVERY: 'Service Delivery / Specialist',
+  FRONT_DESK: 'Front Desk & Client Support',
+  FIELD_STAFF: 'Field / Floor Staff',
+  WEB_DEVELOPMENT: 'Service Operations',
 };
 
-const DEFAULT_TEAMS = [
-  { key: 'WEB_DEVELOPMENT', label: 'Engineering & Tech' },
-  { key: 'MARKETING', label: 'Growth & Marketing' },
-  { key: 'DESIGN', label: 'UI/UX & Creative' },
-  { key: 'CONTENT', label: 'Content Strategy' },
-  { key: 'ACCOUNTS', label: 'Accounts & Finance' },
-  { key: 'FIELD_STAFF', label: 'On-Field Client Reps' },
-  { key: 'MANAGEMENT', label: 'Executive Management' },
-];
+const DEFAULT_TEAMS = NEUTRAL_TEAM_OPTIONS;
 
 const DEFAULT_ROLES = [
-  { key: 'DEVELOPER', label: 'Developer (Field Staff Isolation)' },
-  { key: 'FIELD_STAFF', label: 'Field Staff / Rep' },
-  { key: 'ACCOUNT_MANAGER', label: 'Account Manager (Financials Access)' },
-  { key: 'PROJECT_MANAGER', label: 'Project Manager' },
-  { key: 'MARKETER', label: 'Performance Marketer' },
-  { key: 'DESIGNER', label: 'UI/UX Designer' },
-  { key: 'CONTENT_WRITER', label: 'Content Writer' },
-  { key: 'ADMIN', label: 'System Admin' },
-  { key: 'OWNER', label: 'Agency Owner' },
+  ...NEUTRAL_ROLE_OPTIONS,
+  { key: 'OWNER', label: 'Business Owner' },
 ];
 
 export default function StaffPage() {
@@ -160,7 +157,7 @@ export default function StaffPage() {
     monthlySalary: '45000',
     hourlyRate: '1500',
     role: 'DEVELOPER' as StaffRole,
-    team: 'WEB_DEVELOPMENT' as StaffTeam,
+    team: 'OPERATIONS' as StaffTeam,
     shiftTiming: '09:30 AM - 07:30 PM (Standard Slot)',
     docResume: true,
     docPayslip: true,
@@ -184,7 +181,7 @@ export default function StaffPage() {
     monthlySalary: '',
     hourlyRate: '',
     role: 'DEVELOPER' as StaffRole,
-    team: 'WEB_DEVELOPMENT' as StaffTeam,
+    team: 'OPERATIONS' as StaffTeam,
     shiftTiming: '09:30 AM - 07:30 PM (Standard Slot)',
     allowedModules: [] as string[],
     canManageUsers: false
@@ -445,7 +442,7 @@ export default function StaffPage() {
           monthlySalary: '45000',
           hourlyRate: '1500',
           role: 'DEVELOPER',
-          team: 'WEB_DEVELOPMENT',
+          team: 'OPERATIONS',
           shiftTiming: '09:30 AM - 07:30 PM (Standard Slot)',
           docResume: true,
           docPayslip: true,
@@ -964,7 +961,7 @@ export default function StaffPage() {
                               {formatRoleLabel(member.role)}
                             </span>
                             <span className="text-[10px] text-slate-500 font-semibold">
-                              • {TEAM_LABELS[member.team] || member.team}
+                              • {TEAM_LABELS[member.team] || formatTeamLabel(member.team)}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 mt-1 text-[10px] text-slate-500 font-medium">
@@ -1292,7 +1289,7 @@ export default function StaffPage() {
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${ROLE_COLORS[member.role] || ROLE_COLORS.DEVELOPER}`}>
                               {formatRoleLabel(member.role)}
                             </span>
-                            <div className="text-[10px] text-slate-500 mt-0.5">{TEAM_LABELS[member.team] || member.team}</div>
+                            <div className="text-[10px] text-slate-500 mt-0.5">{TEAM_LABELS[member.team] || formatTeamLabel(member.team)}</div>
                           </td>
                           <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
                             ₹{(member.monthlySalary ?? 0).toLocaleString('en-IN')}
@@ -2165,7 +2162,7 @@ export default function StaffPage() {
                       {formatRoleLabel(viewingStaff.role)}
                     </span>
                     <span className="text-xs font-bold text-slate-600">
-                      • {TEAM_LABELS[viewingStaff.team] || viewingStaff.team}
+                      • {TEAM_LABELS[viewingStaff.team] || formatTeamLabel(viewingStaff.team)}
                     </span>
                   </div>
                 </div>
