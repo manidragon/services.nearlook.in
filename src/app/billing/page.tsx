@@ -128,12 +128,12 @@ export default function ClientBillingPage() {
   const [newInvoiceForm, setNewInvoiceForm] = useState({
     clientId: '',
     projectId: '',
-    type: 'MILESTONE_WEB_DEV' as InvoiceType,
+    type: 'SERVICE_BOOKING' as InvoiceType,
     subtotal: '',
     gstType: 'NO_GST' as GSTType,
     dueDate: '2026-11-25',
-    notes: 'Official master invoice. Milestone payments credited upon verification.',
-    lineItemDescription: 'Custom IT, Web & Cloud Development Deliverables',
+    notes: 'Official master invoice. Payments credited upon verification.',
+    lineItemDescription: 'Service Package / Deliverables',
     // Partial payment fields
     initialPaymentLabel: '1st Payment - Advance',
     initialPaymentAmount: '',
@@ -162,6 +162,7 @@ export default function ClientBillingPage() {
   const [editInvoiceForm, setEditInvoiceForm] = useState({
     invoiceNumber: '',
     amount: '',
+    securityDeposit: '',
     dueDate: '',
     status: 'PENDING' as any,
     notes: '',
@@ -176,6 +177,16 @@ export default function ClientBillingPage() {
   });
   const [savingInvoiceEdit, setSavingInvoiceEdit] = useState(false);
 
+  // Refundable deposit liability helper (excluded from revenue, GST & profit)
+  const getInvoiceDeposit = (inv: Invoice | null | undefined) => {
+    if (!inv) return 0;
+    if (inv.securityDeposit !== undefined && inv.securityDeposit !== null) {
+      return Math.max(0, Number(inv.securityDeposit) || 0);
+    }
+    const linkedProj = inv.projectId ? projects.find(p => p.id === inv.projectId) : undefined;
+    return Math.max(0, Number(linkedProj?.securityDeposit) || 0);
+  };
+
   // Requirement 1 & 2: Helpers for Installment Allocation & Paid Calculations
   const computeAllocated = (insts: InvoicePaymentInstallment[]) =>
     insts.reduce((sum, inst) => sum + Number(inst.amount || 0), 0);
@@ -189,8 +200,10 @@ export default function ClientBillingPage() {
 
   // Edit Invoice live values
   const editContractValue = Number(editInvoiceForm.amount || 0);
+  const editDepositValue = Math.max(0, Number(editInvoiceForm.securityDeposit || 0));
   const editTotalPaid = computePaid(editInvoiceForm.installments);
   const editLiveBalance = Math.max(0, editContractValue - editTotalPaid);
+  const editTotalPickupCash = editLiveBalance + editDepositValue;
   const editTotalAllocated = computeAllocated(editInvoiceForm.installments);
   const editUnallocatedBalance = Math.max(0, editContractValue - editTotalAllocated);
   const isEditNextScheduledOverAllocated = Number(editInvoiceForm.nextScheduledPaymentAmount || 0) > editLiveBalance;
@@ -216,10 +229,20 @@ export default function ClientBillingPage() {
     else setLoading(true);
 
     try {
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentStaff as any)?.organizationId || savedOrgId || '';
-      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
-      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) {
+        setReceipts([]);
+        setDuesSummary([]);
+        setProjects([]);
+        setClients([]);
+        setInvoices([]);
+        setLoading(false);
+        setIsRefreshing(false);
+        return;
+      }
+      const query = `?organizationId=${encodeURIComponent(orgId)}`;
+      const reqHeaders: HeadersInit = { 'x-organization-id': orgId };
 
       const res = await fetch(`/api/payments${query}`, { headers: reqHeaders });
       const data = await res.json();
@@ -245,7 +268,7 @@ export default function ClientBillingPage() {
     const handleUpdate = () => loadBillingData(true);
     window.addEventListener('crm-data-updated', handleUpdate);
     return () => window.removeEventListener('crm-data-updated', handleUpdate);
-  }, []);
+  }, [activeOrganization?.id]);
 
   // Toggle 2% weekly late fee calculation
   const handleToggleLateFee = async (id: string, type: 'PROJECT' | 'INVOICE', currentAssigned: boolean) => {
@@ -402,7 +425,7 @@ export default function ClientBillingPage() {
           lineItems: [
             {
               id: `li-${Date.now()}`,
-              description: newInvoiceForm.lineItemDescription || 'Custom Software Development & Milestone Services',
+              description: newInvoiceForm.lineItemDescription || 'Service Package & Deliverables',
               quantity: 1,
               rate: amountVal,
               amount: amountVal
@@ -473,9 +496,12 @@ export default function ClientBillingPage() {
       ? 'PAID'
       : (currentPaidSum > 0 ? 'PARTIALLY_PAID' : 'PENDING');
 
+    const existingDeposit = getInvoiceDeposit(inv);
+
     setEditInvoiceForm({
       invoiceNumber: inv.invoiceNumber,
       amount: String(contractVal),
+      securityDeposit: existingDeposit > 0 ? String(existingDeposit) : '',
       dueDate: inv.dueDate || '',
       status: autoStatus,
       notes: inv.notes || '',
@@ -707,6 +733,7 @@ export default function ClientBillingPage() {
           subtotal: Number(editInvoiceForm.amount),
           totalAmount: Number(editInvoiceForm.amount),
           amount: Number(editInvoiceForm.amount),
+          securityDeposit: editInvoiceForm.securityDeposit === '' ? 0 : Math.max(0, Number(editInvoiceForm.securityDeposit) || 0),
           dueDate: editInvoiceForm.dueDate,
           status: editInvoiceForm.status,
           notes: editInvoiceForm.notes,
@@ -739,6 +766,76 @@ export default function ClientBillingPage() {
       showNotification('Error updating invoice', 'error');
     } finally {
       setSavingInvoiceEdit(false);
+    }
+  };
+
+  // Quick Collect handler (posts to real /api/payments endpoint, never mixes deposit liability into revenue)
+  const handleQuickCollectInvoice = async (inv: Invoice, balance: number, deposit: number) => {
+    const promptLines = [
+      `Collect payment for ${inv.invoiceNumber} (${inv.clientName}).`,
+      `• Service / Rental Fee Due (Revenue): ${formatINR(balance)}`
+    ];
+    if (deposit > 0) {
+      promptLines.push(
+        `• Refundable Deposit (Liability · No Tax): ${formatINR(deposit)}`,
+        `• Total Cash Due at Pickup: ${formatINR(balance + deposit)}`,
+        '',
+        `Enter Service / Rental Fee amount to record receipt (₹) (max ${formatINR(balance)}; deposit is held separately & refunded on return):`
+      );
+    } else {
+      promptLines.push('Enter amount collected (₹):');
+    }
+
+    const amtStr = window.prompt(promptLines.join('\n'), String(balance));
+    if (amtStr === null) return;
+    const amt = Math.max(0, Number(amtStr) || 0);
+    if (amt <= 0) return;
+    if (amt > balance) {
+      showNotification(
+        deposit > 0
+          ? `Max revenue receipt is ${formatINR(balance)}. Refundable deposit (${formatINR(deposit)}) is tracked separately as a liability.`
+          : `Amount (${formatINR(amt)}) exceeds remaining balance of ${formatINR(balance)}.`,
+        'error'
+      );
+      return;
+    }
+
+    try {
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || inv.organizationId || savedOrgId || '';
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (orgId) headers['x-organization-id'] = orgId;
+
+      const res = await fetch('/api/payments', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          organizationId: orgId || undefined,
+          invoiceId: inv.id,
+          projectId: inv.projectId,
+          clientId: inv.clientId,
+          milestoneLabel: amt >= balance ? 'Final Balance Settlement' : 'Split Payment Installment',
+          amount: amt,
+          paymentMethod: 'UPI / Bank Transfer',
+          paymentDate: new Date().toISOString().split('T')[0],
+          notes: deposit > 0
+            ? `Service/rental fee collected against ${inv.invoiceNumber} (Refundable deposit ${formatINR(deposit)} tracked separately)`
+            : `Collected against ${inv.invoiceNumber}`,
+          staffId: currentStaff?.id || 'staff-acc',
+          staffName: currentStaff?.name || 'Accounts Lead',
+          staffPhone: currentStaff?.phone || '+919876543208'
+        })
+      });
+      const d = await res.json();
+      if (d.success) {
+        window.dispatchEvent(new CustomEvent('crm-data-updated'));
+        await loadBillingData(true);
+        showNotification(`✅ Collected ${formatINR(amt)} & generated receipt!`, 'success');
+      } else {
+        showNotification(d.error || 'Failed to record payment', 'error');
+      }
+    } catch (err: any) {
+      showNotification('Error recording payment: ' + (err.message || 'Network error'), 'error');
     }
   };
 
@@ -1328,31 +1425,216 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+            {/* Mobile & Tablet Zero-Scroll Card View (< 1024px) */}
+            <div className="lg:hidden divide-y divide-slate-100">
+              {filteredInvoices.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No client invoices match the filter.
+                </div>
+              ) : (
+                filteredInvoices.map(inv => {
+                  const computedPaidFromInst = inv.installments && inv.installments.length > 0
+                    ? inv.installments.reduce((sum, inst) => {
+                      if (inst.status === 'PAID') return sum + Number(inst.paidAmount || inst.amount || 0);
+                      if (inst.status === 'PARTIALLY_PAID') return sum + Number(inst.paidAmount || 0);
+                      return sum;
+                    }, 0)
+                    : (inv.paidAmount || 0);
+                  const receiptsTotalForInv = receipts
+                    .filter(r => r.invoiceId === inv.id || (inv.projectId && r.projectId === inv.projectId))
+                    .reduce((acc, r: any) => acc + Number(r.amount ?? r.amountPaid ?? 0), 0);
+                  const paid = Math.min(Math.max(computedPaidFromInst, receiptsTotalForInv), inv.totalAmount);
+                  const balance = Math.max(0, inv.totalAmount - paid);
+
+                  let dueBadge = { text: 'No Due Date', color: 'bg-slate-100 text-slate-600' };
+                  let isOverdue = false;
+                  let isDueIn2Days = false;
+                  let weeksOverdue = 0;
+
+                  if (inv.dueDate && balance > 0) {
+                    const dueTime = new Date(inv.dueDate).getTime();
+                    const nowTime = new Date().setHours(0, 0, 0, 0);
+                    const diffDays = Math.ceil((dueTime - nowTime) / (1000 * 60 * 60 * 24));
+                    if (diffDays === 2) {
+                      isDueIn2Days = true;
+                      dueBadge = { text: 'Due in 2 Days', color: 'bg-amber-100 text-amber-900 border-amber-300 font-black' };
+                    } else if (diffDays > 0) {
+                      dueBadge = { text: `Due in ${diffDays}d`, color: 'bg-blue-50 text-blue-700 border-blue-200' };
+                    } else if (diffDays === 0) {
+                      dueBadge = { text: 'Due Today', color: 'bg-amber-50 text-amber-700 border-amber-200 font-bold' };
+                    } else {
+                      isOverdue = true;
+                      weeksOverdue = Math.max(1, Math.ceil(Math.abs(diffDays) / 7));
+                      dueBadge = { text: `Overdue ${Math.abs(diffDays)}d`, color: 'bg-rose-50 text-rose-700 border-rose-200 font-bold' };
+                    }
+                  } else if (balance === 0) {
+                    dueBadge = { text: 'Settled ✓', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold' };
+                  }
+
+                  const deposit = getInvoiceDeposit(inv);
+                  const isOurMistake = inv.delayReason === 'OUR_MISTAKE_PROJECT_DELAY';
+                  const lateFeeAmount = (inv.lateFeeAssigned && isOverdue && balance > 0 && !isOurMistake)
+                    ? Math.round(balance * 0.02 * weeksOverdue)
+                    : 0;
+
+                  return (
+                    <div key={inv.id} className="p-3 space-y-2.5">
+                      {/* Row 1: Invoice # + Status */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-black text-xs text-slate-900">{inv.invoiceNumber}</span>
+                            {inv.isOnHold && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[8px] font-black uppercase">ON HOLD</span>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-slate-400 block truncate">
+                            {inv.type && inv.type !== 'MILESTONE_WEB_DEV' ? inv.type.replace(/_/g, ' ') : 'Service Booking'}
+                          </span>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase border shrink-0 ${inv.status === 'CLOSED' || inv.status === 'PAID' || balance === 0
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : balance < inv.totalAmount
+                            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}>
+                          {balance === 0 ? 'PAID' : inv.status}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Client & Project */}
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">{inv.clientName}</div>
+                        <div className="text-[11px] text-blue-700 font-semibold truncate">{inv.projectTitle || 'Service Scope'}</div>
+                        {inv.clientPhone && <div className="text-[10px] text-slate-400 font-mono">{inv.clientPhone}</div>}
+                      </div>
+
+                      {/* Row 3: 3-Col Financial Strip */}
+                      <div className="grid grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center">
+                        <div className="min-w-0">
+                          <span className="text-[9px] font-bold text-slate-400 uppercase block">Total</span>
+                          <span className="text-xs font-mono font-black text-slate-900 tabular-nums block truncate">{formatINR(inv.totalAmount)}</span>
+                          <span className="text-[8px] text-slate-400 block truncate">
+                            {inv.gstType === 'NO_GST' ? 'No GST' : inv.gstType === 'INCLUSIVE_18' ? 'Incl. GST' : '+18% GST'}
+                          </span>
+                        </div>
+                        <div className="min-w-0 border-x border-slate-200/80 px-1">
+                          <span className="text-[9px] font-bold text-emerald-600 uppercase block">Paid</span>
+                          <span className="text-xs font-mono font-black text-emerald-600 tabular-nums block truncate">{formatINR(paid)}</span>
+                          {inv.installments && inv.installments.length > 0 && (
+                            <span className="text-[8px] text-emerald-700 block truncate">
+                              {inv.installments.filter(i => i.status === 'PAID').length}/{inv.installments.length} paid
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[9px] font-bold text-rose-500 uppercase block">Balance</span>
+                          <span className="text-xs font-mono font-black text-rose-600 tabular-nums block truncate">{formatINR(balance)}</span>
+                          {lateFeeAmount > 0 && (
+                            <span className="text-[8px] text-amber-600 font-bold block truncate">+₹{lateFeeAmount.toLocaleString('en-IN')}</span>
+                          )}
+                        </div>
+                      </div>
+                      {deposit > 0 && (
+                        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-amber-50/90 border border-amber-200 rounded-lg text-[10px]">
+                          <span className="text-amber-900 font-bold">+{formatINR(deposit)} Deposit <span className="font-medium text-amber-700">(Refundable)</span></span>
+                          <span className="font-mono font-black text-slate-900 whitespace-nowrap">Pickup Cash: {formatINR(balance + deposit)}</span>
+                        </div>
+                      )}
+
+                      {/* Row 4: Due Date & Delay */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <input
+                            type="date"
+                            value={inv.dueDate || ''}
+                            onChange={(e) => handleUpdateInvoiceDueDate(inv.id, e.target.value)}
+                            className="text-[10px] bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5 font-mono text-slate-800 cursor-pointer"
+                            title="Edit due date"
+                          />
+                          <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border whitespace-nowrap ${dueBadge.color}`}>
+                            {dueBadge.text}
+                          </span>
+                        </div>
+                        {inv.delayReason === 'OUR_MISTAKE_PROJECT_DELAY' && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 text-[9px] font-bold">Internal Delay</span>
+                        )}
+                      </div>
+
+                      {/* Row 5: Wrapped Action Buttons (Zero Scroll) */}
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                        {balance > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickCollectInvoice(inv, balance, deposit)}
+                            className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <DollarSign className="w-3 h-3" /> Collect
+                          </button>
+                        )}
+                        {(balance === 0 || inv.status === 'PAID' || inv.status === 'CLOSED') && (
+                          <button onClick={() => setPaidInFullModalInvoice(inv)} className="px-2 py-1 bg-emerald-600 text-white font-bold rounded-lg text-[10px] inline-flex items-center gap-1 cursor-pointer">
+                            <FileCheck className="w-3 h-3" /> Tax Invoice
+                          </button>
+                        )}
+                        <button onClick={() => setConsolidatedReceiptInvoice(inv)} className="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 font-bold rounded-lg text-[10px] inline-flex items-center gap-1 cursor-pointer">
+                          <Receipt className="w-3 h-3" /> Receipts
+                        </button>
+                        <button onClick={() => setShareStatementModalInvoice(inv)} className="px-2 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold rounded-lg text-[10px] inline-flex items-center gap-1 cursor-pointer">
+                          <Share2 className="w-3 h-3" /> Share
+                        </button>
+                        {isDueIn2Days && balance > 0 && (
+                          <a href={get2DayReminderWhatsAppUrl(inv)} target="_blank" rel="noopener noreferrer" className="px-2 py-1 bg-amber-500 text-slate-950 font-bold rounded-lg text-[10px] inline-flex items-center gap-1">
+                            <Bell className="w-3 h-3" /> 2-Day
+                          </a>
+                        )}
+                        {isOverdue && balance > 0 && (
+                          <a href={getOnHoldWhatsAppUrl(inv)} target="_blank" rel="noopener noreferrer" className="px-2 py-1 bg-rose-50 text-rose-800 border border-rose-300 font-bold rounded-lg text-[10px] inline-flex items-center gap-1">
+                            <PauseCircle className="w-3 h-3" /> Hold
+                          </a>
+                        )}
+                        <button onClick={() => setInspectInvoice(inv)} className="px-2 py-1 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-[10px] inline-flex items-center gap-1 cursor-pointer" title="View & Print Invoice">
+                          <Printer className="w-3 h-3 text-amber-400" /> Print
+                        </button>
+                        <button onClick={() => handleOpenEditInvoiceModal(inv)} className="px-2 py-1 bg-slate-100 text-slate-700 border border-slate-200 font-bold rounded-lg text-[10px] inline-flex items-center gap-1 cursor-pointer">
+                          <Pencil className="w-3 h-3 text-amber-600" /> Edit
+                        </button>
+                        <button onClick={() => setInspectInvoice(inv)} className="p-1 text-slate-500 hover:text-slate-800 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer" title="View Invoice Template">
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => setConfirmDeleteInv(inv)} className="p-1 text-rose-500 hover:text-rose-700 bg-rose-50 border border-rose-200 rounded-lg cursor-pointer" title="Delete">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Zero-Scroll Table View (>= 1024px) */}
+            <div className="hidden lg:block">
+              <table data-keep-table className="w-full text-left text-xs border-collapse table-fixed">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[11px]">
-                    <th className="py-3 px-4">Master Invoice #</th>
-                    <th className="py-3 px-4">Client & Project</th>
-                    <th className="py-3 px-4 text-right">Contract Value</th>
-                    <th className="py-3 px-4 text-right">Paid</th>
-                    <th className="py-3 px-4 text-right">Balance Due</th>
-                    <th className="py-3 px-4">Scheduled Due Date</th>
-                    <th className="py-3 px-4">Delay & Hold Status</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-center">Actions & Communication</th>
+                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5 px-3 w-[18%]">Invoice #</th>
+                    <th className="py-2.5 px-3 w-[22%]">Client &amp; Booking</th>
+                    <th className="py-2.5 px-2 w-[11%] text-right">Total</th>
+                    <th className="py-2.5 px-2 w-[10%] text-right">Paid</th>
+                    <th className="py-2.5 px-2 w-[11%] text-right">Balance</th>
+                    <th className="py-2.5 px-2 w-[13%]">Due Date</th>
+                    <th className="py-2.5 px-3 w-[15%] text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                   {filteredInvoices.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-12 text-center text-slate-400">
+                      <td colSpan={7} className="py-12 text-center text-slate-400">
                         No client invoices match the filter.
                       </td>
                     </tr>
                   ) : (
                     filteredInvoices.map(inv => {
-                      // Dynamically compute verified paid sum strictly from installments, capped at totalAmount
                       const computedPaidFromInst = inv.installments && inv.installments.length > 0
                         ? inv.installments.reduce((sum, inst) => {
                           if (inst.status === 'PAID') return sum + Number(inst.paidAmount || inst.amount || 0);
@@ -1365,9 +1647,7 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                         .reduce((acc, r: any) => acc + Number(r.amount ?? r.amountPaid ?? 0), 0);
                       const paid = Math.min(Math.max(computedPaidFromInst, receiptsTotalForInv), inv.totalAmount);
                       const balance = Math.max(0, inv.totalAmount - paid);
-                      const isSettled = balance === 0 && paid > 0;
 
-                      // Due date computation relative to 2026-11-20
                       let dueBadge = { text: 'No Due Date', color: 'bg-slate-100 text-slate-600' };
                       let isOverdue = false;
                       let isDueIn2Days = false;
@@ -1375,26 +1655,26 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
 
                       if (inv.dueDate && balance > 0) {
                         const dueTime = new Date(inv.dueDate).getTime();
-                        const nowTime = new Date('2026-11-20T12:00:00Z').getTime();
+                        const nowTime = new Date().setHours(0, 0, 0, 0);
                         const diffDays = Math.ceil((dueTime - nowTime) / (1000 * 60 * 60 * 24));
 
-                        if (diffDays === 2 || inv.dueDate === '2026-11-22') {
+                        if (diffDays === 2) {
                           isDueIn2Days = true;
-                          dueBadge = { text: '🔔 Due in 2 Days (Nov 22)', color: 'bg-amber-100 text-amber-900 border-amber-300 font-black' };
+                          dueBadge = { text: 'Due in 2d', color: 'bg-amber-100 text-amber-900 border-amber-300 font-black' };
                         } else if (diffDays > 0) {
-                          dueBadge = { text: `Due in ${diffDays} days`, color: 'bg-blue-50 text-blue-700 border-blue-200' };
+                          dueBadge = { text: `In ${diffDays}d`, color: 'bg-blue-50 text-blue-700 border-blue-200' };
                         } else if (diffDays === 0) {
-                          dueBadge = { text: 'Due Today', color: 'bg-amber-50 text-amber-700 border-amber-200 font-bold' };
+                          dueBadge = { text: 'Today', color: 'bg-amber-50 text-amber-700 border-amber-200 font-bold' };
                         } else {
                           isOverdue = true;
                           weeksOverdue = Math.max(1, Math.ceil(Math.abs(diffDays) / 7));
-                          dueBadge = { text: `Overdue ${Math.abs(diffDays)}d (${weeksOverdue}w)`, color: 'bg-rose-50 text-rose-700 border-rose-200 font-bold' };
+                          dueBadge = { text: `Overdue ${Math.abs(diffDays)}d`, color: 'bg-rose-50 text-rose-700 border-rose-200 font-bold' };
                         }
                       } else if (balance === 0) {
-                        dueBadge = { text: 'Settled in Full ✓', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold' };
+                        dueBadge = { text: 'Settled ✓', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold' };
                       }
 
-                      // 2% late fee calculation if assigned AND NOT our mistake
+                      const deposit = getInvoiceDeposit(inv);
                       const isOurMistake = inv.delayReason === 'OUR_MISTAKE_PROJECT_DELAY';
                       const lateFeeAmount = (inv.lateFeeAssigned && isOverdue && balance > 0 && !isOurMistake)
                         ? Math.round(balance * 0.02 * weeksOverdue)
@@ -1402,237 +1682,117 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
 
                       return (
                         <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                            {inv.invoiceNumber}
-                            {inv.recoveredFrom && (
-                              <span className="block text-[10px] text-emerald-600 font-sans font-semibold">
-                                Recovered from {inv.recoveredFrom}
+                          <td className="py-3 px-3 font-mono font-bold text-slate-900 align-top">
+                            <span className="block truncate">{inv.invoiceNumber}</span>
+                            <div className="flex flex-wrap items-center gap-1 mt-0.5 font-sans">
+                              <span className="text-[10px] text-slate-400 font-normal truncate">
+                                {inv.type && inv.type !== 'MILESTONE_WEB_DEV' ? inv.type.replace(/_/g, ' ') : 'Service Booking'}
                               </span>
-                            )}
-                            <span className="block text-[10px] text-slate-400 font-sans font-normal">
-                              {inv.type && inv.type !== 'MILESTONE_WEB_DEV' ? inv.type.replace(/_/g, ' ') : 'Master Booking'}
-                            </span>
-                            {inv.isOnHold && (
-                              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-rose-600 text-white font-sans text-[9px] font-black uppercase tracking-wider">
-                                🛑 ON HOLD
+                              <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-extrabold uppercase border ${inv.status === 'CLOSED' || inv.status === 'PAID' || balance === 0
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : balance < inv.totalAmount
+                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                                }`}>
+                                {balance === 0 ? 'PAID' : inv.status}
                               </span>
-                            )}
+                              {inv.isOnHold && (
+                                <span className="px-1 py-0.2 rounded bg-rose-600 text-white text-[8px] font-black uppercase">HOLD</span>
+                              )}
+                            </div>
                           </td>
-                          <td className="py-3.5 px-4">
-                            <span className="font-bold text-slate-900 block">{inv.clientName}</span>
-                            <span className="text-[11px] text-blue-700 font-semibold block">{inv.projectTitle || 'Master Scope'}</span>
-                            <span className="text-[10px] text-slate-400 block font-mono">{inv.clientPhone}</span>
+                          <td className="py-3 px-3 align-top">
+                            <span className="font-bold text-slate-900 block truncate">{inv.clientName}</span>
+                            <span className="text-[11px] text-blue-700 font-semibold block truncate">{inv.projectTitle || 'Service Scope'}</span>
+                            <span className="text-[10px] text-slate-400 block font-mono truncate">{inv.clientPhone}</span>
                           </td>
-                          <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                          <td className="py-3 px-2 text-right font-mono font-bold text-slate-900 tabular-nums align-top">
                             {formatINR(inv.totalAmount)}
-                            <span className="block text-[10px] text-slate-400 font-sans">
-                              {inv.gstType === 'NO_GST' ? 'Without GST' : inv.gstType === 'INCLUSIVE_18' ? 'Inclusive GST' : '+18% GST'}
+                            <span className="block text-[9px] text-slate-400 font-sans">
+                              {inv.gstType === 'NO_GST' ? 'No GST' : inv.gstType === 'INCLUSIVE_18' ? 'Incl. GST' : '+18% GST'}
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
+                          <td className="py-3 px-2 text-right font-mono font-bold text-emerald-600 tabular-nums align-top">
                             {formatINR(paid)}
                             {inv.installments && inv.installments.length > 0 && (
-                              <span className="block text-[10px] text-emerald-700 font-sans">
-                                {inv.installments.filter(i => i.status === 'PAID').length}/{inv.installments.length} splits paid
+                              <span className="block text-[9px] text-emerald-700 font-sans">
+                                {inv.installments.filter(i => i.status === 'PAID').length}/{inv.installments.length} paid
                               </span>
                             )}
                           </td>
-                          <td className="py-3.5 px-4 text-right font-mono whitespace-nowrap">
+                          <td className="py-3 px-2 text-right font-mono tabular-nums align-top">
                             <span className="font-black text-rose-600 block">{formatINR(balance)}</span>
-                            {lateFeeAmount > 0 && (
-                              <div className="text-[10px] font-bold text-amber-600 mt-0.5">
-                                <span>+₹{lateFeeAmount.toLocaleString('en-IN')} (2%/wk)</span>
-                              </div>
-                            )}
-                            {inv.nextScheduledPaymentAmount && inv.nextScheduledPaymentAmount > 0 && balance > 0 && (
-                              <span className="block text-[10px] text-slate-500 font-sans">
-                                Next: {formatINR(inv.nextScheduledPaymentAmount)}
+                            {deposit > 0 && (
+                              <span
+                                className="block text-[9px] font-sans font-bold text-amber-700 leading-tight mt-0.5"
+                                title="Refundable security deposit liability (excluded from revenue & GST)"
+                              >
+                                +{formatINR(deposit)} dep.
                               </span>
                             )}
+                            {deposit > 0 && (
+                              <span className="block text-[9px] font-sans font-semibold text-slate-500 leading-tight">
+                                Cash: {formatINR(balance + deposit)}
+                              </span>
+                            )}
+                            {lateFeeAmount > 0 && (
+                              <span className="text-[9px] font-bold text-amber-600 block">+₹{lateFeeAmount.toLocaleString('en-IN')}</span>
+                            )}
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="date"
-                                value={inv.dueDate || ''}
-                                onChange={(e) => handleUpdateInvoiceDueDate(inv.id, e.target.value)}
-                                className="text-xs bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-400 rounded-lg px-2 py-0.5 font-mono text-slate-800 transition focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
-                                title="Click to edit due date inline"
-                              />
-                            </div>
-                            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${dueBadge.color} mt-1`}>
+                          <td className="py-3 px-2 align-top">
+                            <input
+                              type="date"
+                              value={inv.dueDate || ''}
+                              onChange={(e) => handleUpdateInvoiceDueDate(inv.id, e.target.value)}
+                              className="w-full text-[10px] bg-slate-50 border border-slate-200 rounded-md px-1 py-0.5 font-mono text-slate-800 cursor-pointer"
+                            />
+                            <span className={`inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold border mt-1 ${dueBadge.color}`}>
                               {dueBadge.text}
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            {inv.delayReason === 'OUR_MISTAKE_PROJECT_DELAY' ? (
-                              <span className="inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-bold">
-                                ⚠️ Internal Delay (Our Mistake)
-                              </span>
-                            ) : inv.delayReason === 'CLIENT_DELAY' ? (
-                              <span className="inline-block px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-semibold">
-                                Client Dependency Delay
-                              </span>
-                            ) : inv.delayReason === 'MUTUAL_AGREEMENT' ? (
-                              <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold">
-                                Mutually Agreed Schedule
-                              </span>
-                            ) : (
-                              <span className="text-[10px] text-slate-400">On Track</span>
-                            )}
-
-                            {inv.lateFeeAssigned && !isOurMistake && (
-                              <span className="block mt-1 text-[9px] font-bold text-amber-700">
-                                2%/wk Late Fee Active
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${inv.status === 'CLOSED' || inv.status === 'PAID' || balance === 0
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : balance < inv.totalAmount
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
-                              }`}>
-                              {balance === 0 ? 'PAID IN FULL' : inv.status}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                              {/* Collect Payment button for any invoice with Balance Due */}
+                          <td className="py-3 px-2 text-center align-top">
+                            <div className="flex items-center justify-center gap-1 flex-wrap">
                               {balance > 0 && (
                                 <button
                                   type="button"
-                                  onClick={async () => {
-                                    const amtStr = window.prompt(
-                                      `Collect payment for ${inv.invoiceNumber} (${inv.clientName}).\nBalance Due: ${formatINR(balance)}\nEnter amount collected (₹):`,
-                                      String(balance)
-                                    );
-                                    if (amtStr === null) return;
-                                    const amt = Math.max(0, Number(amtStr) || 0);
-                                    if (amt <= 0) return;
-                                    try {
-                                      const res = await fetch('/api/receipts', {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({
-                                          organizationId: activeOrganization?.id,
-                                          invoiceId: inv.id,
-                                          projectId: inv.projectId,
-                                          clientId: inv.clientId,
-                                          clientName: inv.clientName,
-                                          projectTitle: inv.projectTitle || inv.invoiceNumber,
-                                          milestoneLabel: amt >= balance ? 'Final Balance Settlement' : 'Split Payment Installment',
-                                          amount: amt,
-                                          paymentMethod: 'UPI / Bank Transfer',
-                                          paymentDate: new Date().toISOString().split('T')[0],
-                                          notes: `Collected against ${inv.invoiceNumber}`
-                                        })
-                                      });
-                                      const d = await res.json();
-                                      if (d.success) {
-                                        await loadBillingData(false);
-                                        showNotification(`✅ Collected ${formatINR(amt)} & generated receipt!`, 'success');
-                                      } else {
-                                        alert(d.error || 'Failed to record payment');
-                                      }
-                                    } catch (err: any) {
-                                      alert('Error recording payment: ' + (err.message || 'Network error'));
-                                    }
-                                  }}
-                                  className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-lg text-[10px] flex items-center gap-1 shadow-sm cursor-pointer"
-                                  title="Collect partial or full balance payment and generate receipt"
+                                  onClick={() => handleQuickCollectInvoice(inv, balance, deposit)}
+                                  className="px-1.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-md text-[10px] inline-flex items-center gap-0.5 cursor-pointer"
+                                  title="Collect Payment"
                                 >
-                                  <DollarSign className="w-3 h-3" />
-                                  Collect Payment
+                                  <DollarSign className="w-3 h-3" /> Pay
                                 </button>
                               )}
-
-                              {/* Requirement 4: Paid in Full Invoice Generation & Sharing */}
-                              {(balance === 0 || inv.status === 'PAID' || inv.status === 'CLOSED') ? (
-                                <button
-                                  onClick={() => setPaidInFullModalInvoice(inv)}
-                                  className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-lg text-[10px] flex items-center gap-1 shadow-sm"
-                                  title="Generate and Share Official Paid in Full Tax Invoice"
-                                >
+                              {(balance === 0 || inv.status === 'PAID' || inv.status === 'CLOSED') && (
+                                <button onClick={() => setPaidInFullModalInvoice(inv)} className="px-1.5 py-1 bg-emerald-600 text-white font-bold rounded-md text-[10px] cursor-pointer" title="Tax Invoice">
                                   <FileCheck className="w-3 h-3" />
-                                  Tax Invoice
                                 </button>
-                              ) : null}
-
-                              {/* Requirement 5: Receipt view showing all split payments with date and mode */}
-                              <button
-                                onClick={() => setConsolidatedReceiptInvoice(inv)}
-                                className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold rounded-lg transition text-[10px] flex items-center gap-1"
-                                title="View all split payments with dates and payment modes"
-                              >
-                                <Receipt className="w-3 h-3 text-blue-600" />
-                                Receipts
+                              )}
+                              <button onClick={() => setConsolidatedReceiptInvoice(inv)} className="p-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-md cursor-pointer" title="Receipts">
+                                <Receipt className="w-3 h-3" />
                               </button>
-
-                              {/* Requirement 3: Share Full Single-Message Statement */}
-                              <button
-                                onClick={() => setShareStatementModalInvoice(inv)}
-                                className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold rounded-lg transition text-[10px] flex items-center gap-1"
-                                title="Share full single-message statement covering all transactions to client"
-                              >
-                                <Share2 className="w-3 h-3 text-indigo-600" />
-                                Share
+                              <button onClick={() => setShareStatementModalInvoice(inv)} className="p-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md cursor-pointer" title="Share Statement">
+                                <Share2 className="w-3 h-3" />
                               </button>
-
-                              {/* Requirement 4: 2-Day Reminder WhatsApp Button */}
-                              {(isDueIn2Days || inv.dueDate === '2026-11-22') && balance > 0 && (
-                                <a
-                                  href={get2DayReminderWhatsAppUrl(inv)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="px-2 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-lg transition text-[10px] shadow-sm flex items-center gap-1"
-                                  title="Send 2-Day Due Reminder via WhatsApp"
-                                >
-                                  <Bell className="w-3 h-3 text-slate-950" />
-                                  2-Day (WA)
+                              {isDueIn2Days && balance > 0 && (
+                                <a href={get2DayReminderWhatsAppUrl(inv)} target="_blank" rel="noopener noreferrer" className="p-1 bg-amber-500 text-slate-950 rounded-md" title="2-Day WA Reminder">
+                                  <Bell className="w-3 h-3" />
                                 </a>
                               )}
-
-                              {/* Requirement 4: Project On Hold Due to Non-Payment Button */}
                               {isOverdue && balance > 0 && (
-                                <a
-                                  href={getOnHoldWhatsAppUrl(inv)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 font-bold rounded-lg transition text-[10px] flex items-center gap-1"
-                                  title="Send Project On Hold Notice to Client"
-                                >
-                                  <PauseCircle className="w-3 h-3 text-rose-600" />
-                                  Hold (WA)
+                                <a href={getOnHoldWhatsAppUrl(inv)} target="_blank" rel="noopener noreferrer" className="p-1 bg-rose-50 text-rose-800 border border-rose-300 rounded-md" title="On-Hold WA Notice">
+                                  <PauseCircle className="w-3 h-3" />
                                 </a>
                               )}
-
-                              {/* Edit Master Invoice */}
-                              <button
-                                onClick={() => handleOpenEditInvoiceModal(inv)}
-                                className="px-2.5 py-1 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-200 rounded-lg text-[10px] font-bold transition flex items-center gap-1"
-                                title="Edit Master Invoice & Installments"
-                              >
-                                <Pencil className="w-3 h-3 text-amber-600" />
-                                Edit
+                              <button onClick={() => setInspectInvoice(inv)} className="p-1 bg-slate-900 hover:bg-slate-800 text-white rounded-md cursor-pointer" title="View & Print Invoice">
+                                <Printer className="w-3 h-3 text-amber-400" />
                               </button>
-
-                              {/* View invoice */}
-                              <button
-                                onClick={() => setInspectInvoice(inv)}
-                                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
-                                title="View Master Invoice Details"
-                              >
+                              <button onClick={() => handleOpenEditInvoiceModal(inv)} className="p-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-md cursor-pointer" title="Edit Invoice">
+                                <Pencil className="w-3 h-3 text-amber-600" />
+                              </button>
+                              <button onClick={() => setInspectInvoice(inv)} className="p-1 text-slate-500 hover:text-slate-800 rounded-md cursor-pointer" title="View Invoice Template">
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
-
-                              {/* Delete invoice */}
-                              <button
-                                onClick={() => setConfirmDeleteInv(inv)}
-                                className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                                title="Delete Invoice to Recycle Bin"
-                              >
+                              <button onClick={() => setConfirmDeleteInv(inv)} className="p-1 text-rose-400 hover:text-rose-600 rounded-md cursor-pointer" title="Delete">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -1689,86 +1849,115 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+            {/* Mobile & Tablet Zero-Scroll Card View (< 1024px) */}
+            <div className="lg:hidden divide-y divide-slate-100">
+              {filteredReceipts.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No split payment receipts found for this filter.
+                </div>
+              ) : (
+                filteredReceipts.map(rcp => (
+                  <div key={rcp.id} className="p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-black text-xs text-slate-900">{rcp.receiptNumber}</span>
+                      <span className="font-mono text-[10px] text-slate-500">{rcp.createdAt.split('T')[0]}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 truncate">{rcp.clientName}</div>
+                      <div className="text-[10px] text-slate-500 truncate">{rcp.milestoneLabel} {rcp.referenceId ? `· Ref: ${rcp.referenceId}` : ''}</div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center">
+                      <div>
+                        <span className="text-[9px] font-bold text-emerald-600 uppercase block">Paid</span>
+                        <span className="text-xs font-mono font-black text-emerald-600 tabular-nums">{formatINR(rcp.amount)}</span>
+                      </div>
+                      <div className="border-l border-slate-200">
+                        <span className="text-[9px] font-bold text-rose-500 uppercase block">Balance</span>
+                        <span className="text-xs font-mono font-black text-rose-600 tabular-nums">{formatINR(rcp.remainingBalanceDue)}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[9px] font-bold">
+                        {rcp.paymentMethod || 'Bank Transfer'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={getReceiptWhatsAppUrl(rcp)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold inline-flex items-center gap-1"
+                        >
+                          <Send className="w-3 h-3" /> Share (WA)
+                        </a>
+                        <button onClick={() => setActiveReceiptModal(rcp)} className="p-1 text-slate-500 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer" title="Print Receipt">
+                          <Printer className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => setConfirmDeleteReceipt(rcp)} className="p-1 text-rose-500 bg-rose-50 border border-rose-200 rounded-lg cursor-pointer" title="Delete Receipt">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Zero-Scroll Table View (>= 1024px) */}
+            <div className="hidden lg:block">
+              <table data-keep-table className="w-full text-left text-xs border-collapse table-fixed">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[11px]">
-                    <th className="py-3 px-4">Receipt #</th>
-                    <th className="py-3 px-4">Date Credited</th>
-                    <th className="py-3 px-4">Client & Project</th>
-                    <th className="py-3 px-4">Milestone / Split Details</th>
-                    <th className="py-3 px-4 text-right">Amount Paid</th>
-                    <th className="py-3 px-4 text-right">Remaining Balance</th>
-                    <th className="py-3 px-4">Payment Mode</th>
-                    <th className="py-3 px-4 text-center">Receipt & Statement Actions</th>
+                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5 px-3 w-[16%]">Receipt # &amp; Date</th>
+                    <th className="py-2.5 px-3 w-[23%]">Client &amp; Booking</th>
+                    <th className="py-2.5 px-3 w-[20%]">Milestone / Mode</th>
+                    <th className="py-2.5 px-2 w-[12%] text-right">Paid</th>
+                    <th className="py-2.5 px-2 w-[12%] text-right">Balance</th>
+                    <th className="py-2.5 px-3 w-[17%] text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                   {filteredReceipts.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                      <td colSpan={6} className="py-12 text-center text-slate-400">
                         No split payment receipts found for this filter.
                       </td>
                     </tr>
                   ) : (
                     filteredReceipts.map(rcp => (
                       <tr key={rcp.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                          {rcp.receiptNumber}
+                        <td className="py-3 px-3 font-mono font-bold text-slate-900">
+                          <span className="block truncate">{rcp.receiptNumber}</span>
+                          <span className="text-[10px] text-slate-400 font-normal block">{rcp.createdAt.split('T')[0]}</span>
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-500 whitespace-nowrap">
-                          {rcp.createdAt.split('T')[0]}
+                        <td className="py-3 px-3">
+                          <span className="font-bold text-slate-900 block truncate">{rcp.clientName}</span>
+                          <span className="text-[10px] text-slate-400 block truncate">{rcp.projectTitle || 'Service Booking'}</span>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className="font-bold text-slate-900 block">{rcp.clientName}</span>
-                          <span className="text-[10px] text-slate-400 block truncate max-w-xs">{rcp.projectTitle || 'Agency Retainer'}</span>
+                        <td className="py-3 px-3">
+                          <span className="font-semibold text-slate-800 block truncate">{rcp.milestoneLabel}</span>
+                          <span className="text-[10px] text-slate-500 block truncate">{rcp.paymentMethod || 'Bank Transfer'}{rcp.referenceId ? ` · ${rcp.referenceId}` : ''}</span>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className="font-semibold text-slate-800 block">{rcp.milestoneLabel}</span>
-                          <span className="text-[10px] text-slate-500 block">
-                            {rcp.referenceId ? `Ref: ${rcp.referenceId}` : ''}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
+                        <td className="py-3 px-2 text-right font-mono font-bold text-emerald-600 tabular-nums">
                           {formatINR(rcp.amount)}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-bold text-rose-600 whitespace-nowrap">
+                        <td className="py-3 px-2 text-right font-mono font-bold text-rose-600 tabular-nums">
                           {formatINR(rcp.remainingBalanceDue)}
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 text-[10px] font-bold">
-                            {rcp.paymentMethod || 'Bank Transfer'}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1.5">
-                            {/* Send Cumulative Statement via WhatsApp */}
+                        <td className="py-3 px-2 text-center">
+                          <div className="flex items-center justify-center gap-1 flex-wrap">
                             <a
                               href={getReceiptWhatsAppUrl(rcp)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold transition flex items-center gap-1"
-                              title="Send Cumulative Balance Statement to Client via WhatsApp"
+                              className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-bold inline-flex items-center gap-1"
+                              title="Share Statement (WA)"
                             >
-                              <Send className="w-3 h-3 text-emerald-600" />
-                              Share Statement (WA)
+                              <Send className="w-3 h-3" /> WA
                             </a>
-
-                            {/* View / Print digital receipt */}
-                            <button
-                              onClick={() => setActiveReceiptModal(rcp)}
-                              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition"
-                              title="View & Print Digital Receipt"
-                            >
+                            <button onClick={() => setActiveReceiptModal(rcp)} className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-md cursor-pointer" title="Print">
                               <Printer className="w-3.5 h-3.5" />
                             </button>
-
-                            {/* Delete receipt */}
-                            <button
-                              onClick={() => setConfirmDeleteReceipt(rcp)}
-                              className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                              title="Delete Receipt to Recycle Bin"
-                            >
+                            <button onClick={() => setConfirmDeleteReceipt(rcp)} className="p-1 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-md cursor-pointer" title="Delete">
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
@@ -1918,11 +2107,40 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                       .filter(p => !splitForm.clientId || p.clientId === splitForm.clientId)
                       .map(p => (
                         <option key={p.id} value={p.id}>
-                          {p.title} ({p.code || p.id}) • Total: {formatINR(p.totalValue)} | Bal: {formatINR(p.balanceDue)}
+                          {p.title} ({p.code || p.id}) • Total: {formatINR(p.totalValue)} | Bal: {formatINR(p.balanceDue)}{Number(p.securityDeposit) > 0 ? ` | +${formatINR(Number(p.securityDeposit))} Dep.` : ''}
                         </option>
                       ))}
                   </select>
                 </div>
+
+                {(() => {
+                  const selInv = splitForm.invoiceId ? invoices.find(i => i.id === splitForm.invoiceId) : undefined;
+                  const selProj = splitForm.projectId ? projects.find(p => p.id === splitForm.projectId) : undefined;
+                  const dep = selInv ? getInvoiceDeposit(selInv) : Math.max(0, Number(selProj?.securityDeposit) || 0);
+                  const bal = selInv
+                    ? (selInv.balanceDue !== undefined ? selInv.balanceDue : Math.max(0, selInv.totalAmount - (selInv.paidAmount || 0)))
+                    : (selProj?.balanceDue || 0);
+                  if (dep <= 0) return null;
+                  return (
+                    <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] space-y-1">
+                      <div className="flex items-center justify-between font-bold text-amber-950">
+                        <span>Refundable Deposit (Liability · No Tax)</span>
+                        <span className="font-mono">{formatINR(dep)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-slate-700">
+                        <span>Service / Rental Fee Due (Receipt Revenue)</span>
+                        <span className="font-mono font-bold">{formatINR(bal)}</span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-amber-200 font-black text-slate-900">
+                        <span>Total Cash Due at Pickup</span>
+                        <span className="font-mono">{formatINR(bal + dep)}</span>
+                      </div>
+                      <p className="text-[10px] text-amber-800 leading-snug">
+                        Payment receipts record revenue only (max {formatINR(bal)}). Deposit is held separately &amp; refunded on return.
+                      </p>
+                    </div>
+                  );
+                })()}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -2050,7 +2268,14 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
           <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
             <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0" />
+                {activeOrganization?.logoUrl ? (
+                  <div className="w-8 h-8 rounded-lg bg-white p-0.5 flex items-center justify-center shrink-0 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={activeOrganization.logoUrl} alt={activeOrganization.name || 'Logo'} className="max-h-full max-w-full object-contain" />
+                  </div>
+                ) : (
+                  <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0" />
+                )}
                 <div className="min-w-0">
                   <h3 className="text-sm sm:text-base font-bold truncate">Master Client Invoice</h3>
                   <p className="hidden sm:block text-[11px] text-slate-400">Strict Single-Invoice per Project Architecture</p>
@@ -2521,7 +2746,7 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                   </div>
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-center">
                     <div>
-                      <span className="text-[10px] text-slate-400 block font-semibold">Total Contract Value</span>
+                      <span className="text-[10px] text-slate-400 block font-semibold">Service Revenue</span>
                       <span className="font-mono font-bold text-white text-sm">{formatINR(editContractValue)}</span>
                     </div>
                     <div>
@@ -2529,16 +2754,26 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                       <span className="font-mono font-black text-emerald-400 text-sm">{formatINR(editTotalPaid)}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-rose-400 block font-semibold">Balance to be Collected</span>
+                      <span className="text-[10px] text-rose-400 block font-semibold">Revenue Balance</span>
                       <span className="font-mono font-black text-rose-400 text-sm">{formatINR(editLiveBalance)}</span>
                     </div>
                   </div>
+                  {editDepositValue > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/30 text-[11px]">
+                      <span className="text-amber-300 font-bold">
+                        Deposit Liability (Refundable · No Tax): <span className="font-mono">{formatINR(editDepositValue)}</span>
+                      </span>
+                      <span className="text-white font-black">
+                        Pickup Cash Due: <span className="font-mono text-amber-200">{formatINR(editTotalPickupCash)}</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Total Contract Value & Status */}
+                {/* Total Revenue, Optional Deposit Liability & Status */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-700 font-bold mb-1">Total Contract Value (₹) *</label>
+                    <label className="block text-slate-700 font-bold mb-1">Service Revenue / Contract (₹) *</label>
                     <input
                       type="number"
                       required
@@ -2561,6 +2796,20 @@ ${activeOrganization?.name || 'Customer Operations'} • +91 98765 43208`;
                       <option value="OVERDUE">OVERDUE</option>
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">
+                    Refundable Deposit Liability (₹) <span className="text-[10px] font-medium text-slate-400">(Optional · Excluded from revenue, GST &amp; profit)</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0 (Optional)"
+                    value={editInvoiceForm.securityDeposit}
+                    onChange={e => setEditInvoiceForm({ ...editInvoiceForm, securityDeposit: e.target.value })}
+                    className="w-full p-2.5 bg-amber-50/50 border border-amber-200 rounded-xl font-mono font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
                 </div>
 
                 {/* Scheduled Dates & Next Due */}
@@ -3449,117 +3698,266 @@ Accounts Desk: +91 98765 43208 • ${activeOrganization?.name || 'Customer Opera
         </div>
       )}
 
-      {/* MODAL: View Invoice Details */}
-      {inspectInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-1.5 sm:p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
-            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0" />
-                <div className="min-w-0">
-                  <h3 className="text-sm sm:text-base font-bold truncate">{inspectInvoice.invoiceNumber}</h3>
-                  {inspectInvoice.recoveredFrom && (
-                    <span className="block text-[10px] text-emerald-400 font-semibold truncate">Recovered: {inspectInvoice.recoveredFrom}</span>
-                  )}
-                  <p className="hidden sm:block text-[11px] text-slate-400 truncate">{inspectInvoice.clientName}</p>
-                </div>
-              </div>
-              <button onClick={() => setInspectInvoice(null)} className="text-slate-400 hover:text-white p-1 shrink-0">
-                <X className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
-            </div>
+      {/* MODAL: Printable Invoice Template Preview (Logo, Line Items, Deposit Liability, Footer & Print/PDF) */}
+      {inspectInvoice && (() => {
+        const dep = getInvoiceDeposit(inspectInvoice);
+        const subtotal = Number(inspectInvoice.subtotal ?? inspectInvoice.amount ?? inspectInvoice.totalAmount ?? 0);
+        const taxAmt = Number(inspectInvoice.taxAmount ?? 0);
+        const totalAmt = Number(inspectInvoice.totalAmount ?? 0);
+        const paidAmt = Number(inspectInvoice.paidAmount ?? 0);
+        const bal = inspectInvoice.balanceDue !== undefined ? Math.max(0, Number(inspectInvoice.balanceDue)) : Math.max(0, totalAmt - paidAmt);
+        const lineItems = inspectInvoice.lineItems && inspectInvoice.lineItems.length > 0
+          ? inspectInvoice.lineItems
+          : inspectInvoice.installments && inspectInvoice.installments.length > 0
+            ? inspectInvoice.installments.map((inst, i) => ({
+                id: inst.id || `inst-${i}`,
+                description: inst.label,
+                quantity: 1,
+                rate: Number(inst.amount || 0),
+                amount: Number(inst.amount || 0)
+              }))
+            : [{
+                id: 'li-default',
+                description: inspectInvoice.projectTitle || 'Service / Rental Deliverables',
+                quantity: 1,
+                rate: totalAmt,
+                amount: totalAmt
+              }];
+        const isPaid = bal === 0 || inspectInvoice.status === 'PAID' || inspectInvoice.status === 'CLOSED';
+        const docTitle = inspectInvoice.gstType && inspectInvoice.gstType !== 'NO_GST'
+          ? 'TAX INVOICE'
+          : 'COMMERCIAL INVOICE';
 
-            <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-4 pb-3 border-b border-slate-100">
-                <div>
-                  <span className="text-slate-400 block font-semibold text-[10px] uppercase">Contract Value</span>
-                  <span className="font-mono font-black text-slate-900 text-sm">{formatINR(inspectInvoice.totalAmount)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block font-semibold text-[10px] uppercase">Balance Due</span>
-                  <span className="font-mono font-black text-rose-600 text-sm">
-                    {formatINR(inspectInvoice.balanceDue !== undefined ? inspectInvoice.balanceDue : inspectInvoice.totalAmount)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block font-semibold text-[10px] uppercase">Due Date</span>
-                  <span className="font-mono font-bold text-slate-900">{inspectInvoice.dueDate || 'N/A'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block font-semibold text-[10px] uppercase">Status</span>
-                  <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${inspectInvoice.status === 'CLOSED' || inspectInvoice.status === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                    {inspectInvoice.status}
-                  </span>
-                </div>
-              </div>
-
-              {inspectInvoice.delayReason && inspectInvoice.delayReason !== 'NONE' && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                  <span className="font-bold text-amber-900 text-xs block">
-                    Delay Attribution: {inspectInvoice.delayReason === 'OUR_MISTAKE_PROJECT_DELAY' ? 'Our Mistake / Internal Project Work Delay' : inspectInvoice.delayReason}
-                  </span>
-                  {inspectInvoice.delayNotes && (
-                    <p className="text-amber-800 text-[11px] mt-0.5">{inspectInvoice.delayNotes}</p>
-                  )}
-                </div>
-              )}
-
-              {/* Installments Ledger */}
-              {inspectInvoice.installments && inspectInvoice.installments.length > 0 && (
-                <div>
-                  <span className="text-slate-400 block font-semibold text-[10px] uppercase mb-2">Milestone Installments</span>
-                  <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
-                    {inspectInvoice.installments.map((inst, i) => (
-                      <div key={i} className="p-3 flex items-center justify-between">
-                        <div>
-                          <span className="font-bold text-slate-800 block">{inst.label}</span>
-                          <span className="text-[10px] text-slate-400">Due: {inst.dueDate} • Status: {inst.status} {inst.paymentMethod ? `via ${inst.paymentMethod}` : ''}</span>
-                        </div>
-                        <span className="font-mono font-bold text-slate-900">{formatINR(inst.amount)}</span>
-                      </div>
-                    ))}
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-1.5 sm:p-4 animate-fadeIn">
+            <div id="printable-document" className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[94vh] printable-document">
+              {/* Top Control Bar (hidden on print) */}
+              <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0 no-print">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="w-4 h-4 text-amber-400 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-bold truncate">Invoice Template — {inspectInvoice.invoiceNumber}</h3>
+                    {inspectInvoice.recoveredFrom && (
+                      <span className="block text-[10px] text-emerald-400 font-semibold truncate">Recovered: {inspectInvoice.recoveredFrom}</span>
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    const target = inspectInvoice;
-                    setInspectInvoice(null);
-                    handleOpenEditInvoiceModal(target);
-                  }}
-                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] rounded-lg border border-amber-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>Edit</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    const target = inspectInvoice;
-                    setInspectInvoice(null);
-                    setShareStatementModalInvoice(target);
-                  }}
-                  className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] rounded-lg border border-indigo-200 flex items-center gap-1 whitespace-nowrap"
-                >
-                  <Share2 className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Statement</span>
+                <button type="button" onClick={() => setInspectInvoice(null)} className="text-slate-400 hover:text-white p-1 shrink-0 cursor-pointer" title="Close">
+                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
 
-              <button
-                onClick={() => setInspectInvoice(null)}
-                className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg"
-              >
-                Close
-              </button>
+              {/* Scrollable Printable A4 Document Body */}
+              <div className="overflow-y-auto flex-1 p-4 sm:p-6 space-y-4 text-xs bg-white text-slate-900">
+                {/* Branded Multi-Tenant Header with Business Logo */}
+                <UniversalDocumentHeader
+                  org={activeOrganization}
+                  documentTitle={docTitle}
+                  documentNumber={inspectInvoice.invoiceNumber}
+                  documentDate={inspectInvoice.issueDate || new Date().toISOString().split('T')[0]}
+                  dueDate={inspectInvoice.dueDate || undefined}
+                  statusLabel={isPaid ? 'PAID IN FULL' : inspectInvoice.status}
+                  statusType={isPaid ? 'success' : inspectInvoice.status === 'OVERDUE' ? 'danger' : 'warning'}
+                  recoveredFrom={inspectInvoice.recoveredFrom}
+                />
+
+                {/* Billed To & Booking Scope */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200">
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Billed To</span>
+                    <strong className="text-slate-900 text-sm block mt-0.5">{inspectInvoice.clientName}</strong>
+                    {inspectInvoice.clientPhone && <span className="text-slate-600 font-mono block text-[11px] mt-0.5">{inspectInvoice.clientPhone}</span>}
+                    {inspectInvoice.clientEmail && <span className="text-slate-500 block text-[11px]">{inspectInvoice.clientEmail}</span>}
+                  </div>
+                  <div className="sm:text-right">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Booking / Scope</span>
+                    <strong className="text-slate-900 text-sm block mt-0.5">{inspectInvoice.projectTitle || 'Service Deliverables'}</strong>
+                    <span className="text-slate-500 block text-[11px] mt-0.5">
+                      Type: {inspectInvoice.type && inspectInvoice.type !== 'MILESTONE_WEB_DEV' ? inspectInvoice.type.replace(/_/g, ' ') : 'Service Booking'}
+                    </span>
+                    {inspectInvoice.dueDate && (
+                      <span className="text-slate-600 font-mono block text-[11px]">Due Date: {inspectInvoice.dueDate}</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Line Items Table */}
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table data-keep-table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-[10px] tracking-wider">
+                      <tr>
+                        <th className="p-2.5 sm:p-3">Description</th>
+                        <th className="p-2.5 sm:p-3 text-center w-14">Qty</th>
+                        <th className="p-2.5 sm:p-3 text-right w-24">Rate</th>
+                        <th className="p-2.5 sm:p-3 text-right w-28">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {lineItems.map((item, idx) => (
+                        <tr key={item.id || idx}>
+                          <td className="p-2.5 sm:p-3 font-semibold text-slate-800">{item.description}</td>
+                          <td className="p-2.5 sm:p-3 text-center font-mono text-slate-700">{item.quantity || 1}</td>
+                          <td className="p-2.5 sm:p-3 text-right font-mono text-slate-700">{formatINR(Number(item.rate || 0))}</td>
+                          <td className="p-2.5 sm:p-3 text-right font-mono font-bold text-slate-900">{formatINR(Number(item.amount || 0))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Financial Totals & Separate Refundable Deposit Liability */}
+                <div className="flex justify-end">
+                  <div className="w-full sm:w-80 space-y-1.5 text-xs bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Subtotal (Service Revenue):</span>
+                      <span className="font-mono font-bold text-slate-900">{formatINR(subtotal)}</span>
+                    </div>
+                    {inspectInvoice.gstType === 'ADDITIONAL_18' && (
+                      <div className="flex justify-between text-blue-700 font-medium">
+                        <span>{activeOrganization?.taxLabel || 'GST'} (+18%):</span>
+                        <span className="font-mono font-bold">+{formatINR(taxAmt)}</span>
+                      </div>
+                    )}
+                    {inspectInvoice.gstType === 'INCLUSIVE_18' && (
+                      <div className="flex justify-between text-purple-700 text-[11px]">
+                        <span>{activeOrganization?.taxLabel || 'GST'} (18% Included):</span>
+                        <span className="font-mono font-bold">{formatINR(inspectInvoice.internalTaxCalculated || taxAmt)}</span>
+                      </div>
+                    )}
+                    {(!inspectInvoice.gstType || inspectInvoice.gstType === 'NO_GST') && (
+                      <div className="flex justify-between text-slate-500 text-[11px]">
+                        <span>Tax (0%):</span>
+                        <span className="font-mono">{formatINR(0)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-black text-slate-900 text-sm pt-2 border-t border-slate-200">
+                      <span>Invoice Revenue Total:</span>
+                      <span className="font-mono">{formatINR(totalAmt)}</span>
+                    </div>
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Paid to Date:</span>
+                      <span className="font-mono font-bold">{formatINR(paidAmt)}</span>
+                    </div>
+                    <div className="flex justify-between font-black text-rose-600">
+                      <span>Balance Due:</span>
+                      <span className="font-mono">{formatINR(bal)}</span>
+                    </div>
+
+                    {dep > 0 && (
+                      <div className="mt-2 pt-2 border-t border-amber-200 space-y-1 bg-amber-50/90 -mx-1 px-2 py-1.5 rounded-lg border">
+                        <div className="flex justify-between text-amber-900 font-bold text-[11px]">
+                          <span>Refundable Deposit (No Tax):</span>
+                          <span className="font-mono">{formatINR(dep)}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-900 font-black text-xs pt-1 border-t border-amber-200/80">
+                          <span>Total Cash Due at Pickup:</span>
+                          <span className="font-mono">{formatINR(bal + dep)}</span>
+                        </div>
+                        <p className="text-[10px] text-amber-800 leading-snug">
+                          Held separately as a refundable liability — excluded from revenue, GST &amp; profit.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {inspectInvoice.delayReason && inspectInvoice.delayReason !== 'NONE' && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px]">
+                    <span className="font-bold text-amber-900 block">
+                      Delay Attribution: {inspectInvoice.delayReason === 'OUR_MISTAKE_PROJECT_DELAY' ? 'Our Mistake / Internal Project Work Delay' : inspectInvoice.delayReason}
+                    </span>
+                    {inspectInvoice.delayNotes && (
+                      <p className="text-amber-800 mt-0.5">{inspectInvoice.delayNotes}</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Payment Schedule / Installments Ledger */}
+                {inspectInvoice.installments && inspectInvoice.installments.length > 0 && (
+                  <div>
+                    <span className="text-slate-400 block font-bold text-[10px] uppercase tracking-wider mb-1.5">Payment Schedule / Installments</span>
+                    <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+                      {inspectInvoice.installments.map((inst, i) => (
+                        <div key={i} className="px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-800 block truncate">{inst.label}</span>
+                            <span className="text-[10px] text-slate-500">Due: {inst.dueDate} • Status: {inst.status} {inst.paymentMethod ? `via ${inst.paymentMethod}` : ''}</span>
+                          </div>
+                          <span className="font-mono font-bold text-slate-900 shrink-0">{formatINR(inst.amount)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Dynamic Footer with Bank Details, Terms & Dual Signatures */}
+                <UniversalDocumentFooter
+                  org={activeOrganization}
+                  customTerms={inspectInvoice.notes || ''}
+                  clientName={inspectInvoice.clientName}
+                />
+              </div>
+
+              {/* Bottom Actions Bar (hidden on print) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3 border-t border-slate-200 bg-slate-50 shrink-0 no-print">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = inspectInvoice;
+                      setInspectInvoice(null);
+                      handleOpenEditInvoiceModal(target);
+                    }}
+                    className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] rounded-lg border border-amber-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = inspectInvoice;
+                      setInspectInvoice(null);
+                      setShareStatementModalInvoice(target);
+                    }}
+                    className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] rounded-lg border border-indigo-200 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Statement</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] rounded-lg border border-slate-300 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-slate-600" />
+                    <span>Print</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Download className="w-3.5 h-3.5 text-amber-400" />
+                    <span>PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInspectInvoice(null)}
+                    className="px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-lg cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* MODAL: Confirm Delete Invoice */}
       {confirmDeleteInv && (

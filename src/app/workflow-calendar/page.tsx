@@ -682,9 +682,9 @@ export default function WorkflowCalendarPage() {
       </div>
 
       {/* Calendar Grid */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm overflow-hidden min-w-0">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-w-0">
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center font-black text-[10px] sm:text-xs text-slate-500 py-2 sm:py-3 uppercase tracking-wider">
+        <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center font-black text-[10px] sm:text-xs text-slate-500 py-2 sm:py-2.5 uppercase tracking-wider">
           <span>Sun</span>
           <span>Mon</span>
           <span>Tue</span>
@@ -694,11 +694,11 @@ export default function WorkflowCalendarPage() {
           <span>Sat</span>
         </div>
 
-        {/* Date Cells */}
-        <div className="grid grid-cols-7 divide-x divide-y divide-slate-100 auto-rows-fr">
-          {/* Empty cells before 1st of month */}
+        {/* Fixed-Height Uniform Date Grid */}
+        <div className="grid grid-cols-7 bg-slate-200/80 gap-px border-b border-slate-200">
+          {/* Leading empty filler boxes before 1st of month */}
           {Array.from({ length: firstDayIndex }).map((_, i) => (
-            <div key={`empty-${i}`} className="min-h-[68px] sm:min-h-[120px] bg-slate-50/50 p-1 sm:p-2 text-slate-300"></div>
+            <div key={`empty-${i}`} className="h-[58px] sm:h-[96px] lg:h-[110px] bg-slate-50/90" />
           ))}
 
           {/* Days of Month */}
@@ -710,122 +710,142 @@ export default function WorkflowCalendarPage() {
             const now = new Date();
             const isToday = dayNum === now.getDate() && month === now.getMonth() && year === now.getFullYear();
 
+            // Build uniform compact badge list (used for mobile dots & max-2 desktop pills)
+            const pills: { key: string; label: string; cls: string; dot: string; title: string }[] = [
+              ...dayCollections.map((c) => ({
+                key: `col-${c.id}`,
+                label: `+₹${c.amount.toLocaleString('en-IN')} ${c.clientName}`,
+                cls: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+                dot: 'bg-emerald-500',
+                title: `Collect ₹${c.amount.toLocaleString('en-IN')} from ${c.clientName} (${c.invoiceNumber})`
+              })),
+              ...dayPayables.map((v) => ({
+                key: `pay-${v.id}`,
+                label: `-₹${v.balanceDue.toLocaleString('en-IN')} ${v.companyName}`,
+                cls: 'bg-amber-50 text-amber-900 border-amber-200',
+                dot: 'bg-amber-500',
+                title: `Pay Vendor ₹${v.balanceDue.toLocaleString('en-IN')} to ${v.companyName}`
+              })),
+              ...dayRentalPickups.map((r) => ({
+                key: `rp-${r.id}`,
+                label: `Pickup: ${r.productTitle}`,
+                cls: 'bg-purple-50 text-purple-900 border-purple-200',
+                dot: 'bg-purple-500',
+                title: `Rental Pickup: ${r.productTitle} (${r.customerName})`
+              })),
+              ...dayRentalReturns.map((r) => ({
+                key: `rr-${r.id}`,
+                label: `Return: ${r.productTitle}`,
+                cls: r.status === 'RETURNED'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-rose-50 text-rose-900 border-rose-200',
+                dot: r.status === 'RETURNED' ? 'bg-emerald-500' : 'bg-rose-500',
+                title: `Rental Return Due: ${r.productTitle} (${r.customerName})`
+              })),
+              ...dayLeadFollowUps.map((l) => ({
+                key: `lfu-${l.id}`,
+                label: `FU: ${l.leadName}`,
+                cls: 'bg-sky-50 text-sky-900 border-sky-200',
+                dot: 'bg-sky-500',
+                title: `Follow-up: ${l.leadName}`
+              })),
+              ...dayApts.map((a) => ({
+                key: `apt-${a.id}`,
+                label: `${a.startTime} ${a.title}`,
+                cls: 'bg-orange-50 text-orange-800 border-orange-200',
+                dot: 'bg-orange-500',
+                title: `Appointment: ${a.title} (${a.startTime})`
+              })),
+              ...dayTasks.map((t) => ({
+                key: `tsk-${t.id}`,
+                label: t.title,
+                cls: t.status === 'COMPLETED'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 line-through'
+                  : 'bg-slate-50 text-slate-800 border-slate-200',
+                dot: t.status === 'COMPLETED' ? 'bg-emerald-500' : 'bg-slate-500',
+                title: t.title
+              })),
+              ...dayProjectDues.map((p) => ({
+                key: `prj-${p.id}`,
+                label: `Due: ${p.title}`,
+                cls: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                dot: 'bg-indigo-500',
+                title: `Project Due: ${p.title}`
+              }))
+            ];
+
+            const uniqueDots = Array.from(new Set(pills.map(p => p.dot))).slice(0, 4);
+
             return (
-              <div
+              <button
+                type="button"
                 key={`day-${dayNum}`}
                 onClick={() => setSelectedDateStr(dateStr)}
-                className={`min-h-[68px] sm:min-h-[120px] p-1 sm:p-2.5 transition flex flex-col justify-between cursor-pointer group hover:bg-amber-50/30 min-w-0 overflow-hidden ${isToday ? 'bg-amber-50/40' : 'bg-white'
-                  }`}
+                className={`h-[58px] sm:h-[96px] lg:h-[110px] p-1 sm:p-1.5 text-left transition flex flex-col justify-between cursor-pointer group hover:bg-amber-50/50 min-w-0 overflow-hidden focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-400 ${
+                  isToday ? 'bg-amber-50/70' : 'bg-white'
+                }`}
               >
-                {/* Date Header */}
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-black font-mono px-2 py-0.5 rounded-lg ${isToday ? 'bg-amber-500 text-slate-950 font-black shadow-sm' : 'text-slate-700'
-                    }`}>
+                {/* Top Row: Fixed Date Number + Optional Count Badge */}
+                <div className="flex items-center justify-between gap-0.5 w-full shrink-0">
+                  <span
+                    className={`inline-flex items-center justify-center w-6 h-6 sm:w-auto sm:h-auto sm:px-1.5 sm:py-0.5 rounded-full sm:rounded-md text-[11px] sm:text-xs font-black font-mono leading-none ${
+                      isToday ? 'bg-amber-500 text-slate-950 shadow-2xs' : 'text-slate-700'
+                    }`}
+                  >
                     {dayNum}
                   </span>
 
                   {totalCount > 0 && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-orange-100 text-orange-700">
+                    <span className="text-[9px] sm:text-[10px] font-black px-1 sm:px-1.5 py-0.2 rounded-full bg-orange-100 text-orange-700 leading-tight shrink-0">
                       {totalCount}
                     </span>
                   )}
                 </div>
 
-                {/* Day Operational Badges */}
-                <div className="space-y-0.5 my-1 overflow-hidden">
-                  {dayCollections.slice(0, 1).map((c) => (
-                    <div
-                      key={`col-${c.id}`}
-                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-200 truncate"
-                      title={`Collect ₹${c.amount.toLocaleString('en-IN')} from ${c.clientName} (${c.invoiceNumber})`}
-                    >
-                      💰 +₹{c.amount.toLocaleString('en-IN')} {c.clientName}
-                    </div>
+                {/* Mobile (< 640px): Crisp Fixed Color Dots (Zero Text Truncation) */}
+                <div className="flex sm:hidden items-center justify-center gap-1 min-h-[10px] w-full pb-0.5">
+                  {uniqueDots.map((dotCls, di) => (
+                    <span key={di} className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}`} />
                   ))}
-                  {dayPayables.slice(0, 1).map((v) => (
-                    <div
-                      key={`pay-${v.id}`}
-                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 truncate"
-                      title={`Pay Vendor ₹${v.balanceDue.toLocaleString('en-IN')} to ${v.companyName}`}
-                    >
-                      🧾 -₹{v.balanceDue.toLocaleString('en-IN')} {v.companyName}
-                    </div>
-                  ))}
-                  {dayRentalPickups.slice(0, 1).map((r) => (
-                    <div
-                      key={`rp-${r.id}`}
-                      className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200 truncate"
-                      title={`Rental Pickup: ${r.productTitle} (${r.customerName})`}
-                    >
-                      📦 Pickup: {r.productTitle}
-                    </div>
-                  ))}
-                  {dayRentalReturns.slice(0, 1).map((r) => (
-                    <div
-                      key={`rr-${r.id}`}
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border truncate ${r.status === 'RETURNED'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-rose-100 text-rose-900 border-rose-200'
-                        }`}
-                      title={`Rental Return Due: ${r.productTitle} (${r.customerName})`}
-                    >
-                      🔄 Return: {r.productTitle}
-                    </div>
-                  ))}
-                  {dayLeadFollowUps.slice(0, 1).map((l) => (
-                    <div
-                      key={`lfu-${l.id}`}
-                      className="text-[10px] px-1.5 py-0.5 rounded font-bold truncate border bg-sky-50 text-sky-900 border-sky-200"
-                      title={`Follow-up: ${l.leadName}`}
-                    >
-                      📞 Follow-up: {l.leadName}
-                    </div>
-                  ))}
-                  {dayApts.slice(0, 1).map((a) => (
-                    <div
-                      key={a.id}
-                      className="text-[10px] px-1.5 py-0.5 rounded font-bold truncate border bg-orange-50 text-orange-800 border-orange-200 flex items-center gap-1"
-                    >
-                      <Video className="w-2.5 h-2.5 text-orange-600 shrink-0" />
-                      <span className="truncate">{a.title} ({a.startTime})</span>
-                    </div>
-                  ))}
-                  {dayTasks.slice(0, 2).map((t) => (
-                    <div
-                      key={t.id}
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-bold truncate border flex items-center justify-between ${t.status === 'COMPLETED'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 line-through'
-                        : 'bg-slate-50 text-slate-800 border-slate-200'
-                        }`}
-                    >
-                      <span className="truncate">{t.title}</span>
-                      {t.proofFiles && t.proofFiles.length > 0 && (
-                        <ImageIcon className="w-3 h-3 text-blue-500 ml-1 shrink-0" />
-                      )}
-                    </div>
-                  ))}
-                  {dayProjectDues.slice(0, 1).map((p) => (
-                    <div
-                      key={`prj-${p.id}`}
-                      className="text-[10px] px-1.5 py-0.5 rounded font-bold truncate border bg-indigo-50 text-indigo-800 border-indigo-200"
-                    >
-                      📅 Due: {p.title}
-                    </div>
-                  ))}
+                </div>
 
-                  {totalCount > 3 && (
-                    <span className="text-[10px] font-bold text-amber-600 block pl-1">
-                      +{totalCount - 3} more...
+                {/* Tablet / Desktop (>= 640px): Max 2 Crisp Truncated Pills + Overflow Count */}
+                <div className="hidden sm:flex flex-col gap-0.5 w-full flex-1 min-h-0 overflow-hidden mt-1">
+                  {pills.slice(0, 2).map((pill) => (
+                    <div
+                      key={pill.key}
+                      title={pill.title}
+                      className={`text-[9px] lg:text-[10px] font-bold px-1.5 py-0.5 rounded border truncate leading-tight shrink-0 ${pill.cls}`}
+                    >
+                      {pill.label}
+                    </div>
+                  ))}
+                  {pills.length > 2 && (
+                    <span className="text-[9px] font-extrabold text-amber-700 pl-1 leading-tight shrink-0">
+                      +{pills.length - 2} more
                     </span>
                   )}
                 </div>
-
-                <div className="text-[10px] text-slate-400 group-hover:text-amber-700 font-bold text-right opacity-0 group-hover:opacity-100 transition">
-                  View Agenda →
-                </div>
-              </div>
+              </button>
             );
           })}
+
+          {/* Trailing empty filler boxes to complete the final week row cleanly */}
+          {Array.from({ length: (7 - ((firstDayIndex + daysInMonth) % 7)) % 7 }).map((_, i) => (
+            <div key={`trail-${i}`} className="h-[58px] sm:h-[96px] lg:h-[110px] bg-slate-50/90" />
+          ))}
+        </div>
+
+        {/* Compact Color Legend */}
+        <div className="px-3 py-2 bg-slate-50/80 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold text-slate-600">
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" />Collect</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" />Payable</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500" />Pickup</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500" />Return</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sky-500" />Follow-up</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500" />Appt</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-500" />Task</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-indigo-500" />Due</span>
         </div>
       </div>
 

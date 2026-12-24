@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Organization } from '@/lib/types';
 import { Building2, Calendar, FileText, CheckCircle2, Clock } from 'lucide-react';
 
@@ -42,6 +42,10 @@ export default function UniversalDocumentHeader({
   const orgCountry = org?.country || '';
   const logoUrl = org?.logoUrl;
 
+  useEffect(() => {
+    setImgError(false);
+  }, [logoUrl]);
+
   const fullAddress = [orgAddress, orgCity, orgState, orgPostal, orgCountry]
     .filter(Boolean)
     .join(', ');
@@ -65,12 +69,12 @@ export default function UniversalDocumentHeader({
         {/* Left: Provider Identity & Branding */}
         <div className="flex items-start gap-4">
           {logoUrl && !imgError ? (
-            <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm shrink-0 w-16 h-16 flex items-center justify-center overflow-hidden">
+            <div className="bg-white px-2 py-1.5 rounded-2xl border border-slate-200 print:border-slate-300 shadow-sm print:shadow-none shrink-0 h-16 min-w-[64px] max-w-[148px] flex items-center justify-center overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={logoUrl}
                 alt={orgName}
-                className="max-h-12 max-w-full object-contain"
+                className="max-h-12 max-w-[132px] w-auto object-contain"
                 onError={() => setImgError(true)}
               />
             </div>

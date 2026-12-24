@@ -156,7 +156,7 @@ export default function SuperAdminConsolePage() {
 
     try {
       setFormSubmitting(true);
-      const generatedLoginId = newOwnerLoginId.trim() || 
+      const generatedLoginId = newOwnerLoginId.trim() ||
         `STF-${newOrgName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)}-01`;
       const generatedPassword = newPassword.trim() || `${newOrgName.replace(/\s+/g, '')}#2026!`;
 
@@ -389,7 +389,7 @@ export default function SuperAdminConsolePage() {
   const getPlanBadge = (org: any) => {
     const expiryStr = org.access_end_date || org.trialEndsAt;
     const startStr = org.access_start_date || org.trialStartsAt || org.createdAt;
-    
+
     let daysLeft: number | null = null;
     let isExpired = false;
 
@@ -576,7 +576,7 @@ export default function SuperAdminConsolePage() {
 
   const uniqueOrgs = Array.from(new Map(organizations.map(o => [o.id, o])).values());
 
-  const filteredOrgs = uniqueOrgs.filter(o => 
+  const filteredOrgs = uniqueOrgs.filter(o =>
     o.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (o.companyCode && o.companyCode.toLowerCase().includes(searchTerm.toLowerCase())) ||
     (o.businessType && o.businessType.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -681,11 +681,10 @@ export default function SuperAdminConsolePage() {
         <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
           <button
             onClick={() => setActiveTab('tenants')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'tenants'
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${activeTab === 'tenants'
+              ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
           >
             <Building className="w-4 h-4" />
             <span>Organizations & Tenants ({organizations.length})</span>
@@ -693,11 +692,10 @@ export default function SuperAdminConsolePage() {
 
           <button
             onClick={() => setActiveTab('trials')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all relative ${
-              activeTab === 'trials'
-                ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all relative ${activeTab === 'trials'
+              ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
           >
             <Clock className="w-4 h-4 text-amber-300" />
             <span>Pending Trials</span>
@@ -710,11 +708,10 @@ export default function SuperAdminConsolePage() {
 
           <button
             onClick={() => setActiveTab('taxonomy')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'taxonomy'
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${activeTab === 'taxonomy'
+              ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
           >
             <Tag className="w-4 h-4" />
             <span>Categories & Sub-Categories ({categories.length})</span>
@@ -722,11 +719,10 @@ export default function SuperAdminConsolePage() {
 
           <button
             onClick={() => setActiveTab('customers')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'customers'
-                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${activeTab === 'customers'
+              ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
           >
             <Users className="w-4 h-4" />
             <span>Registered Customers ({customers.length})</span>

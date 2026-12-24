@@ -23,7 +23,11 @@ import {
   Copy,
   Check,
   Printer,
-  Download
+  Download,
+  Upload,
+  Trash2,
+  Image as ImageIcon,
+  Link2
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Organization, BusinessType } from '@/lib/types';
@@ -71,6 +75,9 @@ export default function OrganizationSettingsPage() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [tagline, setTagline] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
+  const [showLogoUrlInput, setShowLogoUrlInput] = useState(false);
+  const [logoPreviewError, setLogoPreviewError] = useState(false);
+  const [logoStatusMsg, setLogoStatusMsg] = useState<string | null>(null);
   const [taxId, setTaxId] = useState('');
   const [taxLabel, setTaxLabel] = useState('GSTIN');
   const [currency, setCurrency] = useState('INR');
@@ -208,6 +215,68 @@ export default function OrganizationSettingsPage() {
     }
   };
 
+  const handleLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file (PNG, JPG, WebP, or SVG).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Logo file must be under 5 MB.');
+      return;
+    }
+    setError(null);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawDataUrl) return;
+
+      // Preserve SVG directly; resize raster images up to 512px to keep storage light & crisp
+      if (file.type === 'image/svg+xml') {
+        setLogoUrl(rawDataUrl);
+        setLogoPreviewError(false);
+        setLogoStatusMsg('Logo loaded — click Save below to apply across all invoices & quotations.');
+        return;
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 512;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h);
+          const outMime = file.type === 'image/png' || file.type === 'image/webp' ? 'image/png' : 'image/jpeg';
+          const compressed = canvas.toDataURL(outMime, 0.9);
+          setLogoUrl(compressed);
+        } else {
+          setLogoUrl(rawDataUrl);
+        }
+        setLogoPreviewError(false);
+        setLogoStatusMsg('Logo ready — click Save below to apply across all invoices & quotations.');
+      };
+      img.onerror = () => {
+        setLogoUrl(rawDataUrl);
+        setLogoPreviewError(false);
+        setLogoStatusMsg('Logo ready — click Save below to apply across all invoices & quotations.');
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -278,6 +347,7 @@ export default function OrganizationSettingsPage() {
       const data = await res.json();
       if (data.success && data.data) {
         setSaveSuccess(true);
+        setLogoStatusMsg(null);
         await refreshOrganization();
         // Dispatch window event so header & sidebar catch updates
         if (typeof window !== 'undefined') {
@@ -377,6 +447,102 @@ export default function OrganizationSettingsPage() {
       {/* ========================================================================= */}
       {activeTab === 'DETAILS' && (
         <form onSubmit={handleSaveSettings} className="space-y-6">
+          {/* Section 0: Business Logo & Document Branding */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-orange-600" />
+                <span>Business Logo</span>
+              </h2>
+              <span className="text-[10px] font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
+                Used on Invoices &amp; Quotations
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              {/* Live Logo Preview Box */}
+              <div className="w-24 h-20 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 px-2">
+                {logoUrl && !logoPreviewError ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={logoUrl}
+                    alt={name || 'Business Logo'}
+                    className="max-h-16 max-w-full object-contain"
+                    onError={() => setLogoPreviewError(true)}
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-900 to-indigo-900 text-white flex items-center justify-center font-black text-base">
+                    {(name || 'CO').slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+              </div>
+
+              {/* Upload / Remove / Optional URL Controls */}
+              <div className="flex-1 min-w-0 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl cursor-pointer transition shadow-xs">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{logoUrl ? 'Change Logo' : 'Upload Logo'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      onChange={handleLogoFileUpload}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLogoUrl('');
+                        setLogoPreviewError(false);
+                        setLogoStatusMsg('Logo removed — click Save below to switch back to company initials.');
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl cursor-pointer transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowLogoUrlInput(prev => !prev)}
+                    className="inline-flex items-center gap-1 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl cursor-pointer transition"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>{showLogoUrlInput ? 'Hide URL' : 'Use Image URL'}</span>
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-slate-500">
+                  PNG, JPG, WebP, or SVG (max 5 MB). Automatically shown on all Tax Invoices, Quotations, Payment Receipts, and Live Previews. If no logo is uploaded, your company initials appear instead.
+                </p>
+
+                {logoStatusMsg && (
+                  <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 inline-block">
+                    {logoStatusMsg}
+                  </p>
+                )}
+
+                {showLogoUrlInput && (
+                  <input
+                    type="text"
+                    value={logoUrl}
+                    onChange={(e) => {
+                      setLogoUrl(e.target.value);
+                      setLogoPreviewError(false);
+                      setLogoStatusMsg('Logo URL updated — click Save below to apply.');
+                    }}
+                    placeholder="https://example.com/your-logo.png"
+                    className="w-full max-w-md bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-[11px]"
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
           {/* Section 1: Business Identity & Category */}
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -483,17 +649,6 @@ export default function OrganizationSettingsPage() {
                   onChange={(e) => setTagline(e.target.value)}
                   placeholder="e.g. Certified Doctors & Diagnostic Consultations"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Company Logo URL</label>
-                <input
-                  type="text"
-                  value={logoUrl}
-                  onChange={(e) => setLogoUrl(e.target.value)}
-                  placeholder="/logo.png or https://example.com/logo.png"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-[11px]"
                 />
               </div>
             </div>

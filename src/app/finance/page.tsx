@@ -993,9 +993,6 @@ export default function FinancePage() {
                 <span>Split Payments & Outstanding Milestone Dues</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-emerald-700 bg-white border border-emerald-200 px-3 py-1 rounded-full shadow-2xs">
-                  Late Fee Policy: 2% / Week Compound
-                </span>
                 <button
                   onClick={() => {
                     setPaymentForm({
@@ -2906,29 +2903,16 @@ export default function FinancePage() {
       {/* ========================================================= */}
       {activeReceiptPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[94vh] overflow-y-auto p-3.5 sm:p-5 space-y-3">
-            {/* Receipt Header */}
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 block">
-                  Official Payment Acknowledgment
-                </span>
-                <h2 className="text-xl font-black text-slate-900 mt-0.5">
-                  Nearlook Digital Agency Pvt. Ltd.
-                </h2>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  GSTIN: 33AAACN1234F1Z8 • Accounts Desk: +91 98765 43208
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full block">
-                  {activeReceiptPreview.receiptNumber}
-                </span>
-                <div className="text-xs text-slate-500 mt-1 font-semibold">
-                  Date: {new Date(activeReceiptPreview.createdAt).toLocaleDateString('en-IN')}
-                </div>
-              </div>
-            </div>
+          <div id="printable-document" className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[94vh] overflow-y-auto p-3.5 sm:p-5 space-y-3 printable-document">
+            {/* Receipt Header (Dynamic Business Logo & Branding) */}
+            <UniversalDocumentHeader
+              org={activeOrganization}
+              documentTitle="OFFICIAL PAYMENT ACKNOWLEDGMENT"
+              documentNumber={activeReceiptPreview.receiptNumber}
+              documentDate={new Date(activeReceiptPreview.createdAt).toLocaleDateString('en-IN')}
+              statusLabel="PAYMENT RECEIVED"
+              statusType="success"
+            />
 
             {/* Client & Payment Info */}
             <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-200">

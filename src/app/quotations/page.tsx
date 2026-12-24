@@ -34,13 +34,13 @@ import UniversalDocumentFooter from '@/components/documents/UniversalDocumentFoo
 import { formatCurrency } from '@/lib/currency';
 
 const PAYMENT_TERM_PRESETS = [
+  '100% Upfront Payment',
+  '50% Advance / 50% On Completion',
   '50% Advance / 30% Review / 20% Completion',
-  '100% Upfront Retainer (Monthly)',
-  '40% Advance / 30% Beta Delivery / 30% Launch',
-  '30% Advance / 40% Milestone 1 / 30% Handover'
+  '40% Advance / 60% On Delivery'
 ];
 
-const DEFAULT_LATE_FEE = 'Payments delayed beyond the due date will incur a 2% compound late penalty fee per week.';
+const SUGGESTED_LATE_FEE = 'Payments delayed beyond the due date will incur a 2% compound late penalty fee per week.';
 
 function QuotationContent() {
   const searchParams = useSearchParams();
@@ -93,8 +93,13 @@ function QuotationContent() {
   ]);
 
   const [gstType, setGstType] = useState<GSTType>('ADDITIONAL_18');
-  const [paymentTerms, setPaymentTerms] = useState(PAYMENT_TERM_PRESETS[0]);
-  const [lateFeeTerms, setLateFeeTerms] = useState(DEFAULT_LATE_FEE);
+  const [paymentTerms, setPaymentTerms] = useState('');
+  const [lateFeeTerms, setLateFeeTerms] = useState('');
+
+  // Custom Milestone Payment Terms (optional, persisted per organization)
+  const [customPaymentTermsList, setCustomPaymentTermsList] = useState<string[]>([]);
+  const [isAddingCustomTerm, setIsAddingCustomTerm] = useState(false);
+  const [newCustomTermText, setNewCustomTermText] = useState('');
 
   // Edit Quotation State
   const [editingQuotation, setEditingQuotation] = useState<Quotation | null>(null);
@@ -105,16 +110,28 @@ function QuotationContent() {
   const [editClientEmail, setEditClientEmail] = useState('');
   const [editLineItems, setEditLineItems] = useState<QuotationLineItem[]>([]);
   const [editGstType, setEditGstType] = useState<GSTType>('ADDITIONAL_18');
-  const [editPaymentTerms, setEditPaymentTerms] = useState(PAYMENT_TERM_PRESETS[0]);
-  const [editLateFeeTerms, setEditLateFeeTerms] = useState(DEFAULT_LATE_FEE);
+  const [editPaymentTerms, setEditPaymentTerms] = useState('');
+  const [editLateFeeTerms, setEditLateFeeTerms] = useState('');
   const [editStatus, setEditStatus] = useState<'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED'>('DRAFT');
+
+  const resolveOrgId = () => {
+    const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+    return activeOrganization?.id || savedOrgId || '';
+  };
 
   const loadData = async () => {
     try {
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
-      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
-      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+      const orgId = resolveOrgId();
+      if (!orgId) {
+        setQuotations([]);
+        setLeads([]);
+        setClients([]);
+        setServiceCatalog([]);
+        setLoading(false);
+        return;
+      }
+      const query = `?organizationId=${encodeURIComponent(orgId)}`;
+      const reqHeaders: HeadersInit = { 'x-organization-id': orgId };
 
       const [quotesRes, leadsRes, clientsRes, srvRes] = await Promise.all([
         fetch(`/api/quotations${query}`, { headers: reqHeaders }).then(r => r.json()),
@@ -123,10 +140,14 @@ function QuotationContent() {
         fetch(`/api/services/catalog${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false }))
       ]);
 
-      if (quotesRes.success) setQuotations(quotesRes.data);
-      if (leadsRes.success) setLeads(leadsRes.data);
-      if (clientsRes.success) setClients(clientsRes.data);
-      if (srvRes.success && Array.isArray(srvRes.data)) setServiceCatalog(srvRes.data);
+      if (quotesRes.success && Array.isArray(quotesRes.data)) setQuotations(quotesRes.data);
+      if (leadsRes.success && Array.isArray(leadsRes.data)) setLeads(leadsRes.data);
+      if (clientsRes.success && Array.isArray(clientsRes.data)) setClients(clientsRes.data);
+      if (srvRes.success && Array.isArray(srvRes.data)) {
+        setServiceCatalog(srvRes.data.filter((s: ServiceCatalogueItem) => s.organizationId === orgId));
+      } else {
+        setServiceCatalog([]);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -136,7 +157,38 @@ function QuotationContent() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [activeOrganization?.id]);
+
+  useEffect(() => {
+    try {
+      const key = activeOrganization?.id ? `nearlook_custom_payment_terms_${activeOrganization.id}` : 'nearlook_custom_payment_terms';
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setCustomPaymentTermsList(parsed);
+      }
+    } catch { /* ignore */ }
+  }, [activeOrganization?.id]);
+
+  const allPaymentTermOptions = React.useMemo(() => {
+    const merged = [...customPaymentTermsList, ...PAYMENT_TERM_PRESETS];
+    return Array.from(new Set(merged.filter(Boolean)));
+  }, [customPaymentTermsList]);
+
+  const handleSaveCustomPaymentTerm = (mode: 'create' | 'edit') => {
+    const trimmed = newCustomTermText.trim();
+    if (!trimmed) return;
+    const updated = Array.from(new Set([trimmed, ...customPaymentTermsList]));
+    setCustomPaymentTermsList(updated);
+    try {
+      const key = activeOrganization?.id ? `nearlook_custom_payment_terms_${activeOrganization.id}` : 'nearlook_custom_payment_terms';
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch { /* ignore */ }
+    if (mode === 'create') setPaymentTerms(trimmed);
+    else setEditPaymentTerms(trimmed);
+    setNewCustomTermText('');
+    setIsAddingCustomTerm(false);
+  };
 
   // Sync if query params exist (Once only to prevent duplicate modals and submissions)
   const hasInitializedFromQuery = React.useRef(false);
@@ -250,7 +302,7 @@ function QuotationContent() {
     };
     window.addEventListener('crm-data-updated', handleCrmUpdate);
     return () => window.removeEventListener('crm-data-updated', handleCrmUpdate);
-  }, []);
+  }, [activeOrganization?.id]);
 
   const handleSelectLeadChange = (leadId: string) => {
     setSelectedLeadId(leadId);
@@ -330,37 +382,39 @@ function QuotationContent() {
 
     let savedCatalogId: string | undefined;
     if (saveCustomToCatalog) {
-      setIsSavingCustomCatalog(true);
-      try {
-        const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || '';
-        const res = await fetch('/api/services/catalog', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(orgId ? { 'x-organization-id': orgId } : {})
-          },
-          body: JSON.stringify({
-            organizationId: orgId,
-            name: desc,
-            category: 'Custom Services',
-            description: desc,
-            pricingType: 'FIXED',
-            basePrice: price,
-            startingPriceAt: price,
-            requiresAppointmentSlot: false,
-            taxRatePercent: 18,
-            status: 'ACTIVE'
-          })
-        });
-        const data = await res.json();
-        if (data.success && data.data) {
-          savedCatalogId = data.data.id;
-          setServiceCatalog(prev => [...prev, data.data]);
+      const orgId = resolveOrgId();
+      if (orgId) {
+        setIsSavingCustomCatalog(true);
+        try {
+          const res = await fetch('/api/services/catalog', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-organization-id': orgId
+            },
+            body: JSON.stringify({
+              organizationId: orgId,
+              name: desc,
+              category: 'Custom Services',
+              description: desc,
+              pricingType: 'FIXED',
+              basePrice: price,
+              startingPriceAt: price,
+              requiresAppointmentSlot: false,
+              taxRatePercent: 18,
+              status: 'ACTIVE'
+            })
+          });
+          const data = await res.json();
+          if (data.success && data.data) {
+            savedCatalogId = data.data.id;
+            setServiceCatalog(prev => [...prev, data.data]);
+          }
+        } catch (e) {
+          console.error('Error saving custom item to catalogue:', e);
+        } finally {
+          setIsSavingCustomCatalog(false);
         }
-      } catch (e) {
-        console.error('Error saving custom item to catalogue:', e);
-      } finally {
-        setIsSavingCustomCatalog(false);
       }
     }
 
@@ -393,7 +447,10 @@ function QuotationContent() {
     const onRemoveItem = mode === 'create' ? removeLineItem : removeEditLineItem;
     const currency = activeOrganization?.currencySymbol || '₹';
 
-    const activeCatalog = serviceCatalog.filter(s => s.status !== 'INACTIVE');
+    const activeOrgId = resolveOrgId();
+    const activeCatalog = activeOrgId
+      ? serviceCatalog.filter(s => s.organizationId === activeOrgId && s.status !== 'INACTIVE')
+      : [];
     const filteredCatalog = activeCatalog.filter(s => {
       const isRental = s.itemType === 'RENTAL_PRODUCT';
       const matchesType =
@@ -735,6 +792,61 @@ function QuotationContent() {
     internalTax = Math.round((subtotal * 18) / 118);
   }
 
+  const renderBillingSummaryCard = (
+    subVal: number,
+    taxVal: number,
+    internalTaxVal: number,
+    totalVal: number,
+    activeGst: GSTType
+  ) => {
+    const currency = activeOrganization?.currencySymbol || '₹';
+    return (
+      <div className="p-3.5 bg-orange-50/50 border border-orange-200 rounded-xl space-y-2">
+        <div className="space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-slate-600 font-medium">Items Subtotal</span>
+            <span className="font-mono font-bold text-slate-900 tabular-nums">
+              {currency}{subVal.toLocaleString('en-IN')}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-slate-600 font-medium">
+              {activeGst === 'ADDITIONAL_18'
+                ? 'GST (18% Additional)'
+                : activeGst === 'INCLUSIVE_18'
+                  ? 'GST (18% Included)'
+                  : 'Tax (No GST / 0%)'}
+            </span>
+            <span className="font-mono font-semibold text-slate-800 tabular-nums">
+              {activeGst === 'ADDITIONAL_18'
+                ? `+${currency}${taxVal.toLocaleString('en-IN')}`
+                : activeGst === 'INCLUSIVE_18'
+                  ? `${currency}${internalTaxVal.toLocaleString('en-IN')} (incl.)`
+                  : `${currency}0`}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 text-[11px]">
+            <span className="text-emerald-700 font-semibold">Tax Liability Reserved</span>
+            <span className="font-mono font-bold text-emerald-700 tabular-nums">
+              {currency}{internalTaxVal.toLocaleString('en-IN')}
+            </span>
+          </div>
+        </div>
+
+        <div className="pt-2.5 border-t border-orange-200/80 flex items-baseline justify-between gap-3">
+          <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+            Quotation Grand Total
+          </span>
+          <span className="text-xl sm:text-2xl font-black text-orange-600 font-mono tabular-nums">
+            {currency}{totalVal.toLocaleString('en-IN')}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return; // Prevent double-clicking / duplicate submissions
@@ -747,10 +859,15 @@ function QuotationContent() {
 
     setSubmitting(true);
     try {
+      const orgId = resolveOrgId();
       const res = await fetch('/api/quotations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(orgId ? { 'x-organization-id': orgId } : {})
+        },
         body: JSON.stringify({
+          organizationId: orgId || undefined,
           leadId: selectedLeadId || undefined,
           clientType,
           clientGstin: clientType === 'B2B' ? clientGstin : undefined,
@@ -781,7 +898,9 @@ function QuotationContent() {
         window.dispatchEvent(new CustomEvent('crm-data-updated', { detail: { type: 'QUOTATION_CREATED' } }));
 
         // Open WhatsApp direct link
-        const quoteText = `📄 *QUOTATION PROPOSAL: ${data.data.quotationNumber}*\n\nDear ${clientContact},\nThank you for considering Nearlook IT Solutions for ${clientBusiness}.\n\n*Amount Due:* ₹${data.data.totalAmount.toLocaleString('en-IN')}\n*Tax Structure:* ${gstType === 'ADDITIONAL_18' ? '+18% GST breakdown' : gstType === 'INCLUSIVE_18' ? '18% GST Inclusive' : 'No GST'}\n*Payment Milestones:* ${paymentTerms}\n*Late Penalty:* 2% compound interest per week past due date.\n\nPlease review our proposal. Reply YES to confirm!`;
+        const termsLine = paymentTerms ? `\n*Payment Milestones:* ${paymentTerms}` : '';
+        const lateLine = lateFeeTerms ? `\n*Late Penalty:* ${lateFeeTerms}` : '';
+        const quoteText = `📄 *QUOTATION PROPOSAL: ${data.data.quotationNumber}*\n\nDear ${clientContact},\nThank you for considering ${activeOrganization?.name || 'us'} for ${clientBusiness}.\n\n*Amount Due:* ₹${data.data.totalAmount.toLocaleString('en-IN')}\n*Tax Structure:* ${gstType === 'ADDITIONAL_18' ? '+18% GST breakdown' : gstType === 'INCLUSIVE_18' ? '18% GST Inclusive' : 'No GST'}${termsLine}${lateLine}\n\nPlease review our proposal. Reply YES to confirm!`;
         const waUrl = getWhatsAppDirectUrl(clientPhone, quoteText);
         window.open(waUrl, '_blank');
 
@@ -800,7 +919,9 @@ function QuotationContent() {
   };
 
   const handleSendWhatsApp = (quote: Quotation) => {
-    const quoteText = `📄 *OFFICIAL QUOTATION: ${quote.quotationNumber}*\n\nDear ${quote.clientContact},\nHere is your quotation proposal for ${quote.clientBusiness}:\n\n*Total Amount:* ₹${quote.totalAmount.toLocaleString('en-IN')}\n*Milestone Terms:* ${quote.paymentTerms}\n*Terms:* ${quote.lateFeeTerms}\n\nLet us know if you have questions!`;
+    const termsLine = quote.paymentTerms ? `\n*Milestone Terms:* ${quote.paymentTerms}` : '';
+    const lateLine = quote.lateFeeTerms ? `\n*Terms:* ${quote.lateFeeTerms}` : '';
+    const quoteText = `📄 *OFFICIAL QUOTATION: ${quote.quotationNumber}*\n\nDear ${quote.clientContact},\nHere is your quotation proposal for ${quote.clientBusiness}:\n\n*Total Amount:* ₹${quote.totalAmount.toLocaleString('en-IN')}${termsLine}${lateLine}\n\nLet us know if you have questions!`;
     const waUrl = getWhatsAppDirectUrl(quote.clientPhone, quoteText);
     window.open(waUrl, '_blank');
   };
@@ -814,9 +935,10 @@ function QuotationContent() {
     setEditClientEmail(quote.clientEmail || '');
     setEditLineItems(quote.lineItems ? JSON.parse(JSON.stringify(quote.lineItems)) : []);
     setEditGstType(quote.gstType || 'ADDITIONAL_18');
-    setEditPaymentTerms(quote.paymentTerms || PAYMENT_TERM_PRESETS[0]);
-    setEditLateFeeTerms(quote.lateFeeTerms || DEFAULT_LATE_FEE);
+    setEditPaymentTerms(quote.paymentTerms || '');
+    setEditLateFeeTerms(quote.lateFeeTerms || '');
     setEditStatus(quote.status as any || 'DRAFT');
+    setIsAddingCustomTerm(false);
     setIsEditModalOpen(true);
   };
 
@@ -1101,7 +1223,7 @@ function QuotationContent() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                <span className="text-[10px] text-slate-500 truncate max-w-[160px]">{quote.paymentTerms}</span>
+                <span className="text-[10px] text-slate-500 truncate max-w-[160px]">{quote.paymentTerms || 'No milestone terms'}</span>
                 <div className="flex items-center gap-1.5 ml-auto">
                   <button onClick={() => setPreviewQuotation(quote)} className="p-1.5 rounded-lg bg-slate-100 text-slate-700" title="View"><Eye className="w-3.5 h-3.5" /></button>
                   <button onClick={() => openEditQuotation(quote)} className="p-1.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200" title="Edit"><Pencil className="w-3.5 h-3.5" /></button>
@@ -1166,17 +1288,19 @@ function QuotationContent() {
                     {formatCurrency(quote.totalAmount, activeOrganization)}
                   </td>
                   <td className="py-3.5 px-4">
-                    <span className="text-[11px] font-medium text-slate-700 block max-w-xs truncate" title={quote.paymentTerms}>
-                      {quote.paymentTerms}
+                    <span className="text-[11px] font-medium text-slate-700 block max-w-xs truncate" title={quote.paymentTerms || 'No milestone terms'}>
+                      {quote.paymentTerms || <span className="text-slate-400">No milestone terms</span>}
                     </span>
-                    <span className="text-[10px] text-amber-600 font-bold block">
-                      Late: 2%/wk overdue interest
-                    </span>
+                    {quote.lateFeeTerms && (
+                      <span className="text-[10px] text-amber-600 font-bold block max-w-xs truncate" title={quote.lateFeeTerms}>
+                        {quote.lateFeeTerms}
+                      </span>
+                    )}
                   </td>
                   <td className="py-3.5 px-4 text-center">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${quote.status === 'ACCEPTED'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
                       }`}>
                       {quote.status}
                     </span>
@@ -1274,11 +1398,13 @@ function QuotationContent() {
                     Commercial & Payment Milestones
                   </span>
                   <div className="font-bold text-slate-800 mt-0.5">
-                    {previewQuotation.paymentTerms}
+                    {previewQuotation.paymentTerms || <span className="text-slate-400 font-normal">Standard / No milestone schedule specified</span>}
                   </div>
-                  <div className="font-medium text-amber-700 mt-1 text-[11px]">
-                    {previewQuotation.lateFeeTerms}
-                  </div>
+                  {previewQuotation.lateFeeTerms && (
+                    <div className="font-medium text-amber-700 mt-1 text-[11px]">
+                      {previewQuotation.lateFeeTerms}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1345,8 +1471,8 @@ function QuotationContent() {
               {/* Dynamic Footer with Bank Details, Terms, and Dual Signatures */}
               <UniversalDocumentFooter
                 org={activeOrganization}
-                customTerms={previewQuotation.paymentTerms}
-                lateFeeClause={previewQuotation.lateFeeTerms}
+                customTerms={previewQuotation.paymentTerms || ''}
+                lateFeeClause={previewQuotation.lateFeeTerms || ''}
                 clientName={previewQuotation.clientBusiness}
               />
             </div>
@@ -1549,8 +1675,8 @@ function QuotationContent() {
                     <label
                       onClick={() => setGstType('ADDITIONAL_18')}
                       className={`p-3 rounded-xl border cursor-pointer transition-all ${gstType === 'ADDITIONAL_18'
-                          ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
-                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
+                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
                         }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -1570,8 +1696,8 @@ function QuotationContent() {
                     <label
                       onClick={() => setGstType('INCLUSIVE_18')}
                       className={`p-3 rounded-xl border cursor-pointer transition-all ${gstType === 'INCLUSIVE_18'
-                          ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
-                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
+                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
                         }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -1591,8 +1717,8 @@ function QuotationContent() {
                     <label
                       onClick={() => setGstType('NO_GST')}
                       className={`p-3 rounded-xl border cursor-pointer transition-all ${gstType === 'NO_GST'
-                          ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
-                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-400/30'
+                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
                         }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -1614,22 +1740,82 @@ function QuotationContent() {
                 {/* Payment Milestones & 2% Late Fee Terms */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Milestone Payment Terms</label>
-                    <select
-                      value={paymentTerms}
-                      onChange={(e) => setPaymentTerms(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
-                    >
-                      {PAYMENT_TERM_PRESETS.map((p, idx) => (
-                        <option key={idx} value={p}>{p}</option>
-                      ))}
-                    </select>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="text-xs font-bold text-slate-700">Milestone Payment Terms (Optional)</label>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingCustomTerm(prev => !prev)}
+                        className="text-[10px] font-bold text-orange-700 hover:text-orange-900 bg-orange-50 hover:bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200 cursor-pointer shrink-0"
+                      >
+                        {isAddingCustomTerm ? 'Cancel' : '+ Customisable Term'}
+                      </button>
+                    </div>
+                    {isAddingCustomTerm ? (
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          autoFocus
+                          placeholder="e.g. 25% Booking / 75% On Event Day"
+                          value={newCustomTermText}
+                          onChange={(e) => setNewCustomTermText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSaveCustomPaymentTerm('create');
+                            }
+                          }}
+                          className="flex-1 min-w-0 bg-white border border-orange-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSaveCustomPaymentTerm('create')}
+                          disabled={!newCustomTermText.trim()}
+                          className="px-3 py-2 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        value={paymentTerms}
+                        onChange={(e) => setPaymentTerms(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                      >
+                        <option value="">-- None / Not Applicable (Optional) --</option>
+                        {allPaymentTermOptions.map((p, idx) => (
+                          <option key={idx} value={p}>{p}</option>
+                        ))}
+                        {paymentTerms && !allPaymentTermOptions.includes(paymentTerms) && (
+                          <option value={paymentTerms}>{paymentTerms}</option>
+                        )}
+                      </select>
+                    )}
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">Late Penalty Clause (2%/week default)</label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="text-xs font-bold text-slate-700">Late Penalty Clause (Optional)</label>
+                      {lateFeeTerms ? (
+                        <button
+                          type="button"
+                          onClick={() => setLateFeeTerms('')}
+                          className="text-[10px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setLateFeeTerms(SUGGESTED_LATE_FEE)}
+                          className="text-[10px] font-bold text-orange-700 hover:text-orange-900 bg-orange-50 hover:bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200 cursor-pointer shrink-0"
+                        >
+                          + 2%/wk Preset
+                        </button>
+                      )}
+                    </div>
                     <input
                       type="text"
+                      placeholder="Optional — leave blank if not needed"
                       value={lateFeeTerms}
                       onChange={(e) => setLateFeeTerms(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
@@ -1638,24 +1824,7 @@ function QuotationContent() {
                 </div>
 
                 {/* Live Totals Card */}
-                <div className="p-4 bg-orange-50/70 border border-orange-200 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-4">
-                  <div className="text-xs text-slate-700 space-y-1">
-                    <div>Items Subtotal: <strong className="font-mono">₹{subtotal.toLocaleString('en-IN')}</strong></div>
-                    <div>
-                      Tax: {gstType === 'ADDITIONAL_18' ? `+₹${taxAmount.toLocaleString('en-IN')} (18% Additional)` : gstType === 'INCLUSIVE_18' ? `₹${internalTax.toLocaleString('en-IN')} (Inclusive Component)` : '₹0'}
-                    </div>
-                    <div className="text-[11px] text-emerald-700 font-bold">
-                      🏛️ Tax Liability Reserved: ₹{internalTax.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quotation Grand Total</span>
-                    <div className="text-2xl font-black text-orange-600 font-mono">
-                      ₹{grandTotal.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                </div>
+                {renderBillingSummaryCard(subtotal, taxAmount, internalTax, grandTotal, gstType)}
               </div>
 
               {/* Fixed Footer */}
@@ -1817,38 +1986,91 @@ function QuotationContent() {
                   </div>
 
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                    <label className="text-xs font-bold text-slate-700 block">4. Milestone Payment Terms</label>
-                    <select
-                      value={editPaymentTerms}
-                      onChange={(e) => setEditPaymentTerms(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    >
-                      {PAYMENT_TERM_PRESETS.map((t, i) => (
-                        <option key={i} value={t}>{t}</option>
-                      ))}
-                    </select>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-slate-700">4. Milestone Payment Terms (Optional)</label>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingCustomTerm(prev => !prev)}
+                        className="text-[10px] font-bold text-orange-700 hover:text-orange-900 bg-orange-50 hover:bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200 cursor-pointer shrink-0"
+                      >
+                        {isAddingCustomTerm ? 'Cancel' : '+ Customisable Term'}
+                      </button>
+                    </div>
+                    {isAddingCustomTerm ? (
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          autoFocus
+                          placeholder="e.g. 25% Booking / 75% On Event Day"
+                          value={newCustomTermText}
+                          onChange={(e) => setNewCustomTermText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSaveCustomPaymentTerm('edit');
+                            }
+                          }}
+                          className="flex-1 min-w-0 bg-white border border-orange-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSaveCustomPaymentTerm('edit')}
+                          disabled={!newCustomTermText.trim()}
+                          className="px-3 py-2 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        value={editPaymentTerms}
+                        onChange={(e) => setEditPaymentTerms(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      >
+                        <option value="">-- None / Not Applicable (Optional) --</option>
+                        {allPaymentTermOptions.map((t, i) => (
+                          <option key={i} value={t}>{t}</option>
+                        ))}
+                        {editPaymentTerms && !allPaymentTermOptions.includes(editPaymentTerms) && (
+                          <option value={editPaymentTerms}>{editPaymentTerms}</option>
+                        )}
+                      </select>
+                    )}
+
+                    <div className="pt-1 border-t border-slate-200/70">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label className="text-[11px] font-bold text-slate-600">Late Penalty Clause (Optional)</label>
+                        {editLateFeeTerms ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditLateFeeTerms('')}
+                            className="text-[10px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setEditLateFeeTerms(SUGGESTED_LATE_FEE)}
+                            className="text-[10px] font-bold text-orange-700 hover:text-orange-900 bg-orange-50 hover:bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200 cursor-pointer shrink-0"
+                          >
+                            + 2%/wk Preset
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Optional — leave blank if not needed"
+                        value={editLateFeeTerms}
+                        onChange={(e) => setEditLateFeeTerms(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {/* Financial Summary */}
-                <div className="p-4 rounded-xl bg-orange-50/50 border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="text-xs text-slate-600">
-                      Subtotal: <strong className="font-mono text-slate-900 font-bold">₹{editSubtotal.toLocaleString('en-IN')}</strong>
-                      {editGstType === 'ADDITIONAL_18' && ` + 18% GST (₹${editTaxAmount.toLocaleString('en-IN')})`}
-                    </div>
-                    <div className="text-[11px] text-emerald-700 font-bold">
-                      🏛️ Tax Liability Reserved: ₹{editInternalTax.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Quotation Grand Total</span>
-                    <div className="text-2xl font-black text-orange-600 font-mono">
-                      ₹{editGrandTotal.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                </div>
+                {renderBillingSummaryCard(editSubtotal, editTaxAmount, editInternalTax, editGrandTotal, editGstType)}
 
               </div>
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { DataService, getRequestOrgId } from '@/lib/dataService';
-import { getRentalUnitDays } from '@/lib/types';
+import { calculateRentalCharge, getRentalRemainingForRange } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
       pickupTime,
       returnDate,
       returnTime,
+      quantity,
       advancePaid,
       rentalAmountOverride,
       securityDepositOverride,
@@ -44,45 +45,63 @@ export async function POST(request: Request) {
     }
 
     const targetOrgId = organizationId || product.organizationId || getRequestOrgId(request);
-
-    // Check date+time-wise stock availability against active reservations
-    const reqStart = `${pickupDate}T${pickupTime || '10:00'}`;
-    const reqEnd = `${returnDate}T${returnTime || '18:00'}`;
+    const requestedQty = Math.max(1, Math.floor(Number(quantity) || 1));
     const totalStock = Math.max(1, Number(product.availableStock || 1));
-    const existingReservations = DataService.getRentalReservations(targetOrgId);
-    const overlapping = existingReservations.filter((r: any) => {
-      if (r.productId !== product.id || (r.status !== 'RESERVED' && r.status !== 'PICKED_UP')) return false;
-      const exStart = `${r.pickupDate}T${r.pickupTime || '10:00'}`;
-      const exEnd = `${r.returnDate}T${r.returnTime || '18:00'}`;
-      return exStart < reqEnd && exEnd > reqStart;
-    });
-    if (overlapping.length >= totalStock) {
-      const conflictDates = overlapping.map((r: any) => `${r.pickupDate} to ${r.returnDate}`).join(', ');
+
+    // Peak concurrent stock availability check across active (RESERVED / PICKED_UP) bookings
+    const existingReservations = DataService.getRentalReservations(targetOrgId).filter(
+      r => r.productId === product.id
+    );
+    const rangeCheck = getRentalRemainingForRange(
+      existingReservations,
+      totalStock,
+      pickupDate,
+      returnDate,
+      pickupTime || '10:00',
+      returnTime || '18:00'
+    );
+
+    if (requestedQty > rangeCheck.remainingQty) {
+      const conflictDates = rangeCheck.conflicts
+        .map(r => `${r.pickupDate} → ${r.returnDate} (${Math.max(1, Number(r.quantity) || 1)} pc)`)
+        .join(', ');
       return NextResponse.json(
         {
           success: false,
-          error: `Fully booked on selected dates (${conflictDates}). All ${totalStock} unit(s) are already reserved or out on rent.`
+          error:
+            rangeCheck.remainingQty === 0
+              ? `Fully booked on selected dates${conflictDates ? ` (${conflictDates})` : ''}. All ${totalStock} pc(s) are already reserved or out on rent.`
+              : `Only ${rangeCheck.remainingQty} of ${totalStock} pc(s) available on selected dates. Please reduce quantity or choose other dates.`
         },
         { status: 400 }
       );
     }
 
-    // Calculate days count
-    const pDate = new Date(pickupDate);
-    const rDate = new Date(returnDate);
-    const diffMs = rDate.getTime() - pDate.getTime();
-    const daysCount = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+    // Calculate adaptive rental fee (hourly, single-day, or multi-day/event package) × quantity
+    const calc = calculateRentalCharge(product, pickupDate, returnDate, pickupTime, returnTime);
+    const daysCount = calc.daysCount;
+    const dailyRate = calc.rate;
+    const computedRentalForQty = calc.rentalAmount * requestedQty;
+    const computedDepositForQty = calc.securityDeposit * requestedQty;
 
-    const dailyRate = Number(product.rentalRate ?? product.basePrice ?? 0);
-    const unitDays = getRentalUnitDays(product);
-    const unitsCharged = Math.max(1, Math.ceil(daysCount / unitDays));
-    const rentalAmount = rentalAmountOverride !== undefined && rentalAmountOverride !== '' ? Number(rentalAmountOverride) : unitsCharged * dailyRate;
-    const securityDeposit = securityDepositOverride !== undefined && securityDepositOverride !== '' ? Number(securityDepositOverride) : Number(product.securityDeposit ?? 0);
+    const rentalAmount =
+      rentalAmountOverride !== undefined && rentalAmountOverride !== '' && rentalAmountOverride !== null
+        ? Math.max(0, Number(rentalAmountOverride))
+        : computedRentalForQty;
+
+    // Deposit is optional and customizable by provider (0 = waived for known/regular customers)
+    const securityDeposit =
+      securityDepositOverride !== undefined && securityDepositOverride !== '' && securityDepositOverride !== null
+        ? Math.max(0, Number(securityDepositOverride))
+        : computedDepositForQty;
+
     const totalPayable = rentalAmount + securityDeposit;
-    const advPaid = Number(advancePaid || 0);
+    const targetStatus = status || (source === 'MARKETPLACE' ? 'PENDING_APPROVAL' : 'RESERVED');
+    const isPendingRequest = targetStatus === 'PENDING_APPROVAL';
+    const advPaid = isPendingRequest ? 0 : Math.max(0, Number(advancePaid || 0));
     const balanceDue = Math.max(0, totalPayable - advPaid);
 
-    // 1. Create Rental Reservation record
+    // 1. Create Rental Reservation record (Request if from Marketplace; Reserved if provider-created)
     const reservation = DataService.createRentalReservation({
       organizationId: targetOrgId,
       productId: product.id,
@@ -97,6 +116,7 @@ export async function POST(request: Request) {
       pickupTime,
       returnDate,
       returnTime,
+      quantity: requestedQty,
       daysCount,
       dailyRate,
       rentalAmount,
@@ -104,87 +124,119 @@ export async function POST(request: Request) {
       totalPayable,
       advancePaid: advPaid,
       balanceDue,
-      status: status || (source === 'MARKETPLACE' ? 'PENDING_APPROVAL' : 'RESERVED'),
-      depositStatus: 'HELD',
+      status: targetStatus,
+      depositStatus: securityDeposit > 0 ? 'HELD' : 'REFUNDED',
       notes: notes || ''
     });
 
-    // 2. Automatically create Master Invoice (Rental Amount ONLY, excluding refundable deposit) & Receipt if paid
-    try {
-      const allClients = DataService.getClients(targetOrgId);
-      let matchedClient: any = allClients.find(
-        (c: any) => (clientId && c.id === clientId) || (c.businessName && c.businessName.toLowerCase() === customerName.trim().toLowerCase())
-      );
-      if (!matchedClient) {
-        matchedClient = DataService.addClient({
+    // 2. For confirmed/direct provider bookings ONLY, auto-create Master Invoice & Receipt.
+    //    For Marketplace PENDING_APPROVAL requests, invoice & calendar return task are created ONLY when provider accepts!
+    if (!isPendingRequest) {
+      try {
+        const allClients = DataService.getClients(targetOrgId);
+        let matchedClient: any = allClients.find(
+          (c: any) =>
+            (clientId && c.id === clientId) ||
+            (c.businessName && c.businessName.toLowerCase() === customerName.trim().toLowerCase())
+        );
+        if (!matchedClient) {
+          matchedClient = DataService.addClient({
+            organizationId: targetOrgId,
+            businessName: customerName.trim(),
+            contactName: customerName.trim(),
+            whatsappNumber: customerPhone.trim() || '9999999999',
+            email:
+              (customerEmail || '').trim() ||
+              `${customerName.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
+            clientType: 'ONE_TIME_PROJECT',
+            status: 'ACTIVE',
+            monthlyRetainerAmount: 0,
+            billingCycleDay: 1
+          });
+        }
+        const qtySuffix = requestedQty > 1 ? ` × ${requestedQty} pcs` : '';
+        const inv = DataService.createInvoice({
           organizationId: targetOrgId,
-          businessName: customerName.trim(),
-          contactName: customerName.trim(),
-          whatsappNumber: customerPhone.trim() || '9999999999',
-          email: (customerEmail || '').trim() || `${customerName.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}@client.local`,
-          clientType: 'ONE_TIME_PROJECT',
-          status: 'ACTIVE',
-          monthlyRetainerAmount: 0,
-          billingCycleDay: 1
-        });
-      }
-      const inv = DataService.createInvoice({
-        organizationId: targetOrgId,
-        projectId: projectId || reservation.id,
-        clientId: matchedClient.id,
-        projectTitle: `Rental: ${product.name} (${pickupDate} → ${returnDate})`,
-        type: 'MILESTONE_WEB_DEV',
-        totalAmount: rentalAmount,
-        paidAmount: Math.min(advPaid, rentalAmount),
-        gstType: 'NO_GST',
-        dueDate: returnDate,
-        status: advPaid >= rentalAmount ? 'PAID' : advPaid > 0 ? 'PARTIALLY_PAID' : 'PENDING',
-        installments: [
-          {
-            id: `inst-${Date.now()}`,
-            label: `Rental Charge (${daysCount} day${daysCount > 1 ? 's' : ''})`,
-            amount: rentalAmount,
-            paidAmount: Math.min(advPaid, rentalAmount),
-            dueDate: returnDate,
-            status: advPaid >= rentalAmount ? 'PAID' : 'PENDING'
-          }
-        ]
-      } as any);
-
-      if (advPaid > 0) {
-        await DataService.recordClientPayment({
-          organizationId: targetOrgId,
-          invoiceId: inv?.id || reservation.id,
           projectId: projectId || reservation.id,
           clientId: matchedClient.id,
-          milestoneLabel: securityDeposit > 0 && advPaid <= securityDeposit ? 'Refundable Security Deposit' : 'Rental Advance / Deposit',
-          amount: advPaid,
-          paymentMethod: 'UPI / Cash',
-          paymentDate: new Date().toISOString().split('T')[0],
-          notes: `Rental ${pickupDate} to ${returnDate} (Deposit: ₹${securityDeposit})`
+          projectTitle: `Rental: ${product.name}${qtySuffix} (${pickupDate} → ${returnDate})`,
+          type: 'RENTAL_BOOKING',
+          subtotal: rentalAmount,
+          securityDeposit,
+          gstType: 'NO_GST',
+          dueDate: returnDate,
+          installments: [
+            {
+              id: `inst-${Date.now()}`,
+              label: `Rental Charge (${calc.durationLabel}${qtySuffix} • ${calc.breakdownText})`,
+              amount: rentalAmount,
+              paidAmount: Math.min(advPaid, rentalAmount),
+              dueDate: returnDate,
+              status: advPaid >= rentalAmount ? 'PAID' : 'PENDING'
+            }
+          ]
         });
+
+        if (advPaid > 0) {
+          await DataService.recordClientPayment({
+            organizationId: targetOrgId,
+            invoiceId: inv?.id || reservation.id,
+            projectId: projectId || reservation.id,
+            clientId: matchedClient.id,
+            milestoneLabel:
+              securityDeposit > 0 && advPaid <= securityDeposit
+                ? 'Refundable Security Deposit'
+                : 'Rental Advance Payment',
+            amount: Math.min(advPaid, rentalAmount || advPaid),
+            paymentMethod: 'UPI / Cash',
+            paymentDate: new Date().toISOString().split('T')[0],
+            notes: `Rental ${pickupDate} to ${returnDate} (${requestedQty} pc${requestedQty > 1 ? 's' : ''}, Deposit: ₹${securityDeposit})`
+          });
+        }
+      } catch (invErr) {
+        console.warn('Could not auto-create rental invoice/receipt:', invErr);
       }
-    } catch (invErr) {
-      console.warn('Could not auto-create rental invoice/receipt:', invErr);
     }
 
-    // 3. Automatically create Lead in CRM for the provider unless skipped
-    if (!skipLeadCreation) {
+    // 3. Always create Lead for Marketplace requests (so provider receives it in Leads and can Accept/Reject);
+    //    for direct provider bookings, create lead unless skipLeadCreation is true.
+    let createdLeadId = '';
+    if (isPendingRequest || !skipLeadCreation) {
       try {
-        DataService.addLead({
+        const qtySuffix = requestedQty > 1 ? ` × ${requestedQty} pcs` : ' (1 pc)';
+        const lead = await DataService.addLead({
           leadName: customerName.trim(),
           whatsappNumber: customerPhone.trim(),
           email: (customerEmail || '').trim() || `${customerPhone.trim()}@rental-lead.in`,
           businessName: customerName.trim(),
+          customerType: 'INDIVIDUAL',
+          clientType: 'B2C',
           serviceType: 'RENTAL' as any,
-          servicesInterested: [`Rental: ${product.name} (SKU: ${product.sku || 'N/A'})`],
-          estimatedDealValue: totalPayable,
-          leadStage: 'NEW',
+          servicesInterested: [`Rental: ${product.name}${qtySuffix}${product.sku ? ` (SKU: ${product.sku})` : ''}`],
+          estimatedDealValue: rentalAmount,
+          leadStage: isPendingRequest ? 'NEW' : 'WON',
           assignedTeam: 'CLIENT_SERVICING',
           source: 'MARKETPLACE' as any,
           organizationId: targetOrgId,
-          notes: `Rental Reservation #${reservation.id} for "${product.name}" (${daysCount} day${daysCount > 1 ? 's' : ''}: ${pickupDate} to ${returnDate}). Daily Rate: ₹${dailyRate.toLocaleString('en-IN')}, Rent: ₹${rentalAmount.toLocaleString('en-IN')}, Refundable Deposit: ₹${securityDeposit.toLocaleString('en-IN')}, Advance Paid: ₹${advPaid.toLocaleString('en-IN')}, Balance Due: ₹${balanceDue.toLocaleString('en-IN')}. Notes: ${notes || 'None'}`
+          rentalReservationId: reservation.id,
+          rentalRequest: {
+            productId: product.id,
+            productTitle: product.name,
+            pickupDate,
+            pickupTime: pickupTime || '10:00',
+            returnDate,
+            returnTime: returnTime || '18:00',
+            quantity: requestedQty,
+            rentalAmount,
+            securityDeposit,
+            status: targetStatus
+          },
+          notes: `${isPendingRequest ? 'RENTAL REQUEST (Pending Approval)' : 'Confirmed Rental'} #${reservation.id} for "${product.name}"${qtySuffix} — ${pickupDate} (${pickupTime || '10:00'}) to ${returnDate} (${returnTime || '18:00'}). Rental Fee: ₹${rentalAmount.toLocaleString('en-IN')}, Suggested Refundable Deposit: ₹${securityDeposit.toLocaleString('en-IN')} (customizable on approval).${notes ? ` Notes: ${notes}` : ''}`
         });
+        if (lead?.id) {
+          createdLeadId = lead.id;
+          DataService.updateRentalReservationStatus(reservation.id, { leadId: lead.id });
+        }
       } catch (leadErr) {
         console.warn('Could not auto-create lead for rental reservation:', leadErr);
       }
@@ -192,8 +244,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      data: reservation,
-      message: `Reservation confirmed for ${product.name} from ${pickupDate} to ${returnDate}`
+      data: { ...reservation, leadId: createdLeadId || reservation.leadId },
+      message: isPendingRequest
+        ? `Rental request sent to provider for ${product.name} (${pickupDate} → ${returnDate}). It will be confirmed once the provider approves.`
+        : `Reservation confirmed for ${product.name} from ${pickupDate} to ${returnDate}`
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

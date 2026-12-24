@@ -2834,8 +2834,8 @@ const rawDataService = {
       taxAmount,
       totalAmount,
       internalTaxCalculated,
-      paymentTerms: data.paymentTerms || '50% Advance / 30% Review / 20% Completion',
-      lateFeeTerms: data.lateFeeTerms || 'Payments delayed beyond the due date will incur a 2% late penalty fee per week.',
+      paymentTerms: data.paymentTerms !== undefined ? data.paymentTerms : '',
+      lateFeeTerms: data.lateFeeTerms !== undefined ? data.lateFeeTerms : '',
       status: 'SENT',
       sentViaWhatsApp: true,
       createdAt: new Date().toISOString(),
@@ -3026,13 +3026,16 @@ const rawDataService = {
     category?: string;
     budget?: number;
     gstAmount?: number;
+    securityDeposit?: number;
     milestones?: any[];
   }) => {
     const targetOrgId = data.organizationId || activeOrganizationId || 'org-nearlook-01';
     const client = clientsList.find(c => c.id === data.clientId);
     const totalVal = Number(data.totalValue) || 0;
-    const advance = Number(data.advanceRequired) || Math.round(totalVal * 0.4);
-    const domainPrefix = (data.domain || 'IT').substring(0, 3).toUpperCase();
+    const depositVal = Math.max(0, Number(data.securityDeposit) || 0);
+    const advance = data.advanceRequired !== undefined ? Number(data.advanceRequired) : Math.round(totalVal * 0.4);
+    const domainKey = (data.domain || 'SERVICE').toUpperCase();
+    const domainPrefix = domainKey === 'RENTAL' ? 'RNT' : domainKey === 'SERVICE' ? 'SRV' : domainKey.substring(0, 3);
     const computedBudget = data.budget !== undefined && Number(data.budget) > 0 ? Number(data.budget) : Math.round(totalVal / 1.18);
     const computedGst = data.gstAmount !== undefined && Number(data.gstAmount) > 0 ? Number(data.gstAmount) : (totalVal - computedBudget);
     const newProj: Project = {
@@ -3040,19 +3043,20 @@ const rawDataService = {
       organizationId: targetOrgId,
       code: `PRJ-${domainPrefix}-${String(projectsList.length + 101).padStart(3, '0')}`,
       clientId: data.clientId,
-      clientName: client?.businessName || 'Enterprise Client',
+      clientName: client?.businessName || 'Client',
       clientPhone: client?.whatsappNumber || '',
       location: data.location || client?.address || client?.city || 'Main Branch / Client Location',
       category: data.category || 'Service Package',
       title: data.title,
       description: data.description || '',
-      domain: data.domain || 'SERVICES',
+      domain: data.domain || 'SERVICE',
       techStack: data.techStack || '',
       projectType: 'ONE_TIME_PROJECT',
-      contractType: data.contractType || 'Fixed Milestone Contract',
+      contractType: data.contractType || (domainKey === 'RENTAL' ? 'Rental Booking' : 'Service Booking'),
       status: data.status || 'PLANNING',
       isAdvanceReceived: false,
       advanceRequired: advance,
+      securityDeposit: depositVal,
       totalValue: totalVal,
       budget: computedBudget,
       billedAmount: 0,
@@ -3065,12 +3069,16 @@ const rawDataService = {
       progressPercent: 0,
       dueDate: data.dueDate || new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString().split('T')[0],
       startDate: data.startDate || new Date().toISOString().split('T')[0],
-      assignedLeadName: data.assignedLeadName || 'Alex Rivera (PM)',
-      milestones: data.milestones || [
-        { id: `ms-${Date.now()}-1`, title: 'Discovery & System Architecture Design', deliverable: 'SRS Document, DB Schema & Wireframes', amount: Math.round(totalVal * 0.3), status: 'PENDING' },
-        { id: `ms-${Date.now()}-2`, title: 'Core Development & API Integrations', deliverable: 'Working Alpha Build & Microservices', amount: Math.round(totalVal * 0.5), status: 'PENDING' },
-        { id: `ms-${Date.now()}-3`, title: 'UAT, Deployment & Go-Live Handoff', deliverable: 'Production Cloud Deployment & Documentation', amount: Math.round(totalVal * 0.2), status: 'PENDING' }
-      ],
+      assignedLeadName: data.assignedLeadName || '',
+      milestones: Array.isArray(data.milestones)
+        ? data.milestones
+        : domainKey === 'RENTAL'
+          ? [
+              { id: `ms-${Date.now()}-1`, title: 'Booking Confirmation & Pickup', deliverable: 'Handover product & collect deposit (if applicable)', amount: totalVal, status: 'PENDING' },
+              { id: `ms-${Date.now()}-2`, title: 'Product Return & Inspection', deliverable: 'Verify condition on scheduled return date', amount: 0, status: 'PENDING' },
+              ...(depositVal > 0 ? [{ id: `ms-${Date.now()}-3`, title: 'Refundable Deposit Settlement', deliverable: `Refund security deposit (${depositVal.toLocaleString('en-IN')}) after inspection`, amount: 0, status: 'PENDING' }] : [])
+            ]
+          : [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -4505,10 +4513,13 @@ const rawDataService = {
   },
 
   createInvoice: (data: {
+    organizationId?: string;
     clientId: string;
     projectId?: string;
+    projectTitle?: string;
     type?: any;
     subtotal: number;
+    securityDeposit?: number;
     gstType?: GSTType;
     dueDate: string;
     lineItems?: any[];
@@ -4533,6 +4544,7 @@ const rawDataService = {
       const existing = invoicesList.find(i => i.projectId === data.projectId);
       if (existing) {
         if (data.installments && data.installments.length > 0) existing.installments = data.installments;
+        if (data.securityDeposit !== undefined) existing.securityDeposit = Math.max(0, Number(data.securityDeposit) || 0);
         if (data.nextScheduledPaymentAmount !== undefined) existing.nextScheduledPaymentAmount = data.nextScheduledPaymentAmount;
         if (data.nextScheduledDueDate !== undefined) existing.nextScheduledDueDate = data.nextScheduledDueDate;
         if (data.delayReason !== undefined) existing.delayReason = data.delayReason;
@@ -4557,6 +4569,7 @@ const rawDataService = {
         } else if ((existing.paidAmount || 0) > 0) {
           existing.status = 'PARTIALLY_PAID';
         }
+        persistStore();
         return existing;
       }
     }
@@ -4634,22 +4647,27 @@ const rawDataService = {
 
     const nextNumber = DataService.getNextInvoiceNumber();
 
+    const securityDeposit = data.securityDeposit !== undefined
+      ? Math.max(0, Number(data.securityDeposit) || 0)
+      : Math.max(0, Number(proj?.securityDeposit || 0));
+
     const newInvoice: Invoice = {
       id: `inv-${Date.now()}`,
-      organizationId: (data as any).organizationId || activeOrganizationId || 'org-nearlook-01',
+      organizationId: data.organizationId || activeOrganizationId || 'org-nearlook-01',
       invoiceNumber: nextNumber,
       clientId: client.id,
       clientName: client.businessName,
       clientEmail: client.email,
       clientPhone: client.whatsappNumber,
       projectId: data.projectId,
-      projectTitle: proj?.title,
+      projectTitle: data.projectTitle || proj?.title,
       type: data.type || (proj ? 'MILESTONE_PROJECT' : 'RECURRING_RETAINER'),
       subtotal,
       gstType,
       amount: subtotal,
       taxAmount,
       totalAmount,
+      securityDeposit,
       paidAmount: initialPaid,
       balanceDue,
       internalTaxCalculated,
@@ -4678,6 +4696,7 @@ const rawDataService = {
     };
 
     invoicesList.unshift(newInvoice);
+    persistStore();
 
     // If initial payment was collected, automatically record payment receipt
     if (initialPaid > 0) {
@@ -4798,6 +4817,7 @@ const rawDataService = {
     if (data.holdReason !== undefined) inv.holdReason = data.holdReason;
     if (data.notes !== undefined) inv.notes = data.notes;
     if (data.lateFeeAssigned !== undefined) inv.lateFeeAssigned = data.lateFeeAssigned;
+    if (data.securityDeposit !== undefined) inv.securityDeposit = Math.max(0, Number(data.securityDeposit) || 0);
     if (data.paidAmount !== undefined && !data.installments) inv.paidAmount = data.paidAmount;
 
     inv.balanceDue = Math.max(0, inv.totalAmount - (inv.paidAmount || 0));
@@ -4826,12 +4846,16 @@ const rawDataService = {
       if (proj) {
         proj.collectedAmount = inv.paidAmount || 0;
         proj.balanceDue = inv.balanceDue;
+        if (data.securityDeposit !== undefined) {
+          proj.securityDeposit = inv.securityDeposit;
+        }
         if (inv.balanceDue === 0) {
           proj.status = 'COMPLETED';
         }
       }
     }
 
+    persistStore();
     return inv;
   },
 
@@ -6822,6 +6846,7 @@ const rawDataService = {
       startingPriceAt: data.startingPriceAt !== undefined ? Number(data.startingPriceAt) : undefined,
       originalPrice: data.originalPrice !== undefined ? Number(data.originalPrice) : undefined,
       rentalRate: data.rentalRate !== undefined ? Number(data.rentalRate) : (isRental ? Number(data.basePrice || 0) : undefined),
+      rentalExtraRate: data.rentalExtraRate !== undefined ? Number(data.rentalExtraRate) : undefined,
       rentalBillingUnit: data.rentalBillingUnit || 'PER_DAY',
       rentalDurationValue: data.rentalDurationValue !== undefined ? Number(data.rentalDurationValue) : undefined,
       rentalDurationUnit: data.rentalDurationUnit || undefined,
@@ -6911,6 +6936,7 @@ const rawDataService = {
       sku: data.sku || '',
       clientId: data.clientId || '',
       projectId: data.projectId || '',
+      leadId: data.leadId || '',
       taskId: data.taskId || '',
       delayReason: data.delayReason || '',
       customerName: data.customerName || 'Customer',
@@ -6920,6 +6946,7 @@ const rawDataService = {
       pickupTime: data.pickupTime || '10:00',
       returnDate: data.returnDate || new Date().toISOString().split('T')[0],
       returnTime: data.returnTime || '18:00',
+      quantity: Math.max(1, Number(data.quantity) || 1),
       daysCount: days,
       dailyRate,
       rentalAmount,
@@ -7009,6 +7036,7 @@ const rawDataService = {
             taskUpdates.completedAt = new Date().toISOString();
           } else if (next.status === 'CANCELLED') {
             taskUpdates.status = 'COMPLETED';
+            taskUpdates.title = `[CANCELLED] Rental Return: ${next.productTitle} (${next.customerName})`;
           }
           if (updates.delayReason || updates.notes !== undefined) {
             taskUpdates.description = `Pickup: ${next.pickupDate} → Return: ${next.returnDate}. ${next.delayReason ? `Delay Reason: ${next.delayReason}. ` : ''}${next.notes || ''}`;

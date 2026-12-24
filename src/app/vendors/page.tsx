@@ -43,28 +43,26 @@ const formatINR = (val?: number) => {
 };
 
 const DEFAULT_CATEGORIES = [
-  { id: 'DOMAIN_REGISTRATION', label: 'Domain Registration & DNS (Hostinger/GoDaddy)' },
-  { id: 'HOSTING_SERVERS', label: 'Cloud Servers & Hosting (AWS/Cloudways/Vercel)' },
-  { id: 'META_ADS_CAMPAIGN', label: 'Meta Ads & Instagram Campaigns' },
-  { id: 'GOOGLE_ADS_CAMPAIGN', label: 'Google & YouTube Ads Network' },
-  { id: 'INFLUENCER_MARKETING', label: 'Influencer Marketing & Creator Payables' },
-  { id: 'THIRD_PARTY_APIS', label: 'AI & API Quotas (OpenAI/Anthropic)' },
-  { id: 'SAAS_LICENSES', label: 'Software & Tool Subscriptions (Canva/GitHub)' },
-  { id: 'FREELANCE_DEV', label: 'Freelance Developers & UI Designers' },
-  { id: 'HARDWARE_OFFICE', label: 'Hardware & Office Equipment' },
-  { id: 'TEA_SNACKS', label: 'Pantry & Office Refreshments' },
+  { id: 'MATERIALS_SUPPLIES', label: 'Materials, Inventory & Consumables' },
+  { id: 'SUBCONTRACTOR', label: 'Subcontractors & Freelancers' },
+  { id: 'LOGISTICS_DELIVERY', label: 'Transport, Delivery & Logistics' },
+  { id: 'MARKETING_ADS', label: 'Marketing, Ads & Promotions' },
+  { id: 'INFLUENCER_MARKETING', label: 'Influencers & Creator Payables' },
+  { id: 'SAAS_LICENSES', label: 'Software & Tool Subscriptions' },
+  { id: 'UTILITIES_RENT', label: 'Rent, Electricity & Utilities' },
+  { id: 'HARDWARE_OFFICE', label: 'Equipment & Office Supplies' },
+  { id: 'TEA_SNACKS', label: 'Pantry & Refreshments' },
+  { id: 'OTHER', label: 'Other Vendor Expense' },
 ];
 
 const PLATFORM_SHORTCUTS = [
-  'Hostinger',
+  'Wholesale Supplier',
   'Meta Ads',
   'Google Ads',
-  'AWS Cloud',
-  'Cloudflare',
-  'OpenAI API',
+  'Transport / Courier',
+  'Equipment Rental',
   'Canva Pro',
-  'DigitalOcean',
-  'Vercel',
+  'Utilities / EB',
   'Razorpay Fees'
 ];
 

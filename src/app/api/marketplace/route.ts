@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { DataService } from '@/lib/dataService';
 import { MARKETPLACE_CATEGORIES, MARKETPLACE_ZONES } from '@/lib/marketplaceCategories';
+import { getRentalDayAvailability, isActiveBlockingReservation } from '@/lib/types';
 
 export async function GET(request: Request) {
   try {
@@ -14,20 +15,44 @@ export async function GET(request: Request) {
     const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined;
     const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined;
 
-    // Get all organizations and all service catalog items across all tenants
+    // Get all organizations, service catalog items, and anonymized rental occupancy
     const allOrgs = DataService.getOrganizations();
     const allServices = DataService.getAllServiceCatalog();
+    const allReservations = DataService.getRentalReservations();
+    const todayStr = new Date().toISOString().split('T')[0];
 
     // Map organization details for fast lookup
     const orgMap = new Map(allOrgs.map(o => [o.id, o]));
 
-    // Enrich services with provider details
+    // Enrich services with provider details + live remaining stock (zero customer PII)
     let enrichedServices = allServices.map(srv => {
       const org = orgMap.get(srv.organizationId);
       const orgRating = org?.rating || 4.85;
       const orgReviews = org?.reviewsCount || 42;
+      let rentalStockMeta = {};
+      if (srv.itemType === 'RENTAL_PRODUCT') {
+        const totalStock = Math.max(1, Number(srv.availableStock || 1));
+        const prodRes = allReservations
+          .filter(r => r.productId === srv.id && (isActiveBlockingReservation(r.status) || r.status === 'PENDING_APPROVAL'))
+          .map(r => ({
+            pickupDate: r.pickupDate,
+            pickupTime: r.pickupTime || '10:00',
+            returnDate: r.returnDate,
+            returnTime: r.returnTime || '18:00',
+            quantity: Math.max(1, Number(r.quantity) || 1),
+            status: r.status
+          }));
+        const todayAvail = getRentalDayAvailability(prodRes, totalStock, todayStr);
+        rentalStockMeta = {
+          availableStock: totalStock,
+          remainingStockToday: todayAvail.remainingQty,
+          bookedStockToday: todayAvail.bookedQty,
+          pendingRequestsToday: todayAvail.pendingQty
+        };
+      }
       return {
         ...srv,
+        ...rentalStockMeta,
         providerName: org?.name || 'Verified Provider',
         providerSlug: org?.slug || 'provider',
         providerBusinessType: org?.businessType || 'GENERAL_SERVICES',

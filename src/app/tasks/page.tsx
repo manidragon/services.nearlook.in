@@ -187,10 +187,15 @@ export default function TasksPage() {
 
   const loadData = async () => {
     try {
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
-      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
-      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) {
+        setTasks([]);
+        setServices([]);
+        return;
+      }
+      const query = `?organizationId=${encodeURIComponent(orgId)}`;
+      const reqHeaders: HeadersInit = { 'x-organization-id': orgId };
 
       const [tasksRes, staffRes, clientsRes, projectsRes, socialRes, servicesRes] = await Promise.all([
         fetch(`/api/tasks${query}`, { headers: reqHeaders }).then(r => r.json()),
@@ -218,7 +223,9 @@ export default function TasksPage() {
       }
       if (socialRes.success) setSocialTasks(socialRes.data);
       if (servicesRes.success && Array.isArray(servicesRes.data)) {
-        setServices(servicesRes.data);
+        setServices(servicesRes.data.filter((s: any) => s.organizationId === orgId));
+      } else {
+        setServices([]);
       }
     } catch (e) {
       console.error(e);
@@ -227,7 +234,7 @@ export default function TasksPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [activeOrganization?.id]);
 
   const handleAddNewService = async () => {
     const trimmed = newServiceName.trim();
@@ -427,8 +434,8 @@ export default function TasksPage() {
         .map(s => s.trim())
         .filter(Boolean);
 
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || '';
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
 
       const res = await fetch('/api/tasks', {
         method: 'POST',
@@ -1701,7 +1708,7 @@ export default function TasksPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Figma_Wireframes_Export.pdf"
+                  placeholder="e.g. Service_Receipt_or_Proof.pdf"
                   value={proofForm.name}
                   onChange={(e) => setProofForm({ ...proofForm, name: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
@@ -1709,7 +1716,7 @@ export default function TasksPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Cloud / CDN URL (Google Drive, S3, Figma)</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1">File / Share Link (Google Drive, Photo URL)</label>
                 <input
                   type="url"
                   placeholder="https://... or leave blank for simulated cloud CDN"

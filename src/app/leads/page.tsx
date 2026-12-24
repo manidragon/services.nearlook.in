@@ -156,6 +156,63 @@ export default function LeadsPage() {
   const [serviceSearch, setServiceSearch] = useState('');
   const [serviceTypeFilter, setServiceTypeFilter] = useState<'ALL' | 'SERVICE' | 'RENTAL_PRODUCT'>('ALL');
 
+  // Rental Request Approval Modal State (Accept with custom deposit ₹0+ / Reject / Cancel)
+  const [rentalActionLead, setRentalActionLead] = useState<Lead | null>(null);
+  const [rentalActionDeposit, setRentalActionDeposit] = useState<string>('0');
+  const [rentalActionQty, setRentalActionQty] = useState<number>(1);
+  const [rentalActionBusy, setRentalActionBusy] = useState<boolean>(false);
+
+  const handleOpenRentalApprove = (lead: Lead) => {
+    setRentalActionLead(lead);
+    setRentalActionDeposit(String(Math.max(0, Number(lead.rentalRequest?.securityDeposit ?? 0))));
+    setRentalActionQty(Math.max(1, Number(lead.rentalRequest?.quantity ?? 1)));
+  };
+
+  const handleRentalLeadDecision = async (lead: Lead, nextStatus: 'RESERVED' | 'CANCELLED', customDeposit?: number, customQty?: number) => {
+    const resId = lead.rentalReservationId;
+    if (!resId) return;
+    setRentalActionBusy(true);
+    try {
+      const origQty = Math.max(1, Number(lead.rentalRequest?.quantity ?? 1));
+      const unitRent = origQty > 0 ? Number(lead.rentalRequest?.rentalAmount ?? 0) / origQty : 0;
+      const finalQty = customQty !== undefined ? Math.max(1, Math.floor(customQty)) : origQty;
+      const finalRent = Math.round(unitRent * finalQty);
+      const r = await fetch('/api/rentals', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: resId,
+          status: nextStatus,
+          ...(nextStatus === 'RESERVED'
+            ? {
+                quantity: finalQty,
+                rentalAmount: finalRent,
+                securityDeposit: customDeposit !== undefined ? Math.max(0, customDeposit) : Math.max(0, Number(lead.rentalRequest?.securityDeposit ?? 0))
+              }
+            : {})
+        })
+      });
+      const d = await r.json();
+      if (d.success) {
+        setRentalActionLead(null);
+        await fetchLeads();
+        window.dispatchEvent(new CustomEvent('crm-data-updated'));
+        setActionAlert(
+          nextStatus === 'RESERVED'
+            ? `✅ Rental accepted! ${finalQty} pc(s) reserved & invoice created (deposit: ₹${Math.max(0, customDeposit ?? Number(lead.rentalRequest?.securityDeposit ?? 0)).toLocaleString('en-IN')}).`
+            : 'Rental request rejected/cancelled — dates & quantity are available again.'
+        );
+        setTimeout(() => setActionAlert(null), 4000);
+      } else {
+        alert(d.error || 'Could not update rental request.');
+      }
+    } catch (err: any) {
+      alert('Error updating rental request: ' + (err.message || 'Network error'));
+    } finally {
+      setRentalActionBusy(false);
+    }
+  };
+
   // Custom Departments (per service provider, synced with Staff & Office)
   const [customTeams, setCustomTeams] = useState<{ key: string; label: string }[]>([]);
   const [isAddingTeam, setIsAddingTeam] = useState(false);
@@ -628,9 +685,17 @@ export default function LeadsPage() {
 
   const fetchLeads = async () => {
     try {
-      const orgId = activeOrganization?.id || '';
-      const queryParam = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
-      const headers: Record<string, string> = orgId ? { 'x-organization-id': orgId } : {};
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) {
+        setLeads([]);
+        setServices([]);
+        setCatalogItems([]);
+        setLoading(false);
+        return;
+      }
+      const queryParam = `?organizationId=${encodeURIComponent(orgId)}`;
+      const headers: Record<string, string> = { 'x-organization-id': orgId };
 
       const [leadsRes, staffRes, servicesRes, catalogRes, clientsRes, projRes, quotesRes] = await Promise.all([
         fetch(`/api/leads${queryParam}`, { headers }).then(r => r.json()),
@@ -644,12 +709,12 @@ export default function LeadsPage() {
       if (leadsRes.success) setLeads(leadsRes.data);
       if (staffRes.success) setStaff(staffRes.data);
       if (servicesRes.success && Array.isArray(servicesRes.data)) {
-        setServices(servicesRes.data);
+        setServices(servicesRes.data.filter((s: AgencyService) => s.organizationId === orgId));
       } else {
         setServices([]);
       }
       if (catalogRes.success && Array.isArray(catalogRes.data)) {
-        setCatalogItems(catalogRes.data);
+        setCatalogItems(catalogRes.data.filter((c: ServiceCatalogueItem) => c.organizationId === orgId));
       } else {
         setCatalogItems([]);
       }
@@ -714,7 +779,7 @@ export default function LeadsPage() {
     };
     window.addEventListener('crm-data-updated', handleCrmUpdate);
     return () => window.removeEventListener('crm-data-updated', handleCrmUpdate);
-  }, []);
+  }, [activeOrganization?.id]);
 
   // Keep details modal synchronized when leads data updates
   useEffect(() => {
@@ -769,14 +834,15 @@ export default function LeadsPage() {
         return;
       }
 
-      const orgId = activeOrganization?.id || '';
-      if (saveAddonToCatalog) {
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (saveAddonToCatalog && orgId) {
         // Explicitly save to Master Service Catalogue as requested
         const res = await fetch('/api/services/catalog', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(orgId ? { 'x-organization-id': orgId } : {})
+            'x-organization-id': orgId
           },
           body: JSON.stringify({
             organizationId: orgId,
@@ -2098,6 +2164,82 @@ export default function LeadsPage() {
                     </div>
                   )}
                 </div>
+
+                {/* Rental Booking Request Card (Accept with customizable deposit / Reject / Cancel) */}
+                {lead.rentalReservationId && lead.rentalRequest && (() => {
+                  const req = lead.rentalRequest;
+                  const rStatus = (req.status || 'PENDING_APPROVAL').toUpperCase();
+                  return (
+                    <div className="p-2.5 bg-purple-50/90 border border-purple-200 rounded-xl space-y-2 text-[10px] sm:text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-black text-purple-950 truncate">🏷️ {req.productTitle}</span>
+                        <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase border shrink-0 ${
+                          rStatus === 'RESERVED' || rStatus === 'PICKED_UP'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : rStatus === 'CANCELLED'
+                              ? 'bg-rose-100 text-rose-700 border-rose-200'
+                              : 'bg-amber-100 text-amber-900 border-amber-300'
+                        }`}>
+                          {rStatus === 'PENDING_APPROVAL' ? 'Pending Request' : rStatus === 'PICKED_UP' ? 'Out on Rent' : rStatus}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 text-[10px] text-purple-900">
+                        <div>
+                          <span className="text-purple-600 font-semibold block">Dates</span>
+                          <strong className="font-mono">{req.pickupDate} → {req.returnDate}</strong>
+                        </div>
+                        <div>
+                          <span className="text-purple-600 font-semibold block">Qty • Fee</span>
+                          <strong className="font-mono">{req.quantity} pc{req.quantity > 1 ? 's' : ''} • ₹{Number(req.rentalAmount || 0).toLocaleString('en-IN')}</strong>
+                        </div>
+                      </div>
+                      <div className="text-[10px] text-purple-800">
+                        Refundable Deposit: <strong className="font-mono">₹{Number(req.securityDeposit || 0).toLocaleString('en-IN')}</strong>
+                        <span className="text-purple-600"> (customizable on approval)</span>
+                      </div>
+                      {rStatus === 'PENDING_APPROVAL' && (
+                        <div className="flex items-center gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            disabled={rentalActionBusy}
+                            onClick={() => handleOpenRentalApprove(lead)}
+                            className="flex-1 py-1 px-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[10px] cursor-pointer"
+                          >
+                            Accept &amp; Reserve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rentalActionBusy}
+                            onClick={() => {
+                              if (window.confirm(`Reject rental request from ${lead.leadName}?`)) {
+                                handleRentalLeadDecision(lead, 'CANCELLED');
+                              }
+                            }}
+                            className="py-1 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-lg text-[10px] cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                      {rStatus === 'RESERVED' && (
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            disabled={rentalActionBusy}
+                            onClick={() => {
+                              if (window.confirm(`Cancel reservation for ${lead.leadName}? Dates ${req.pickupDate} → ${req.returnDate} will immediately reopen.`)) {
+                                handleRentalLeadDecision(lead, 'CANCELLED');
+                              }
+                            }}
+                            className="w-full py-1 px-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-lg text-[10px] cursor-pointer"
+                          >
+                            Cancel Reservation &amp; Free Dates
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Scheduled Follow-up & Google Calendar Sync */}
                 <div className="p-2 sm:p-3 bg-amber-50/90 border border-amber-200 rounded-xl space-y-1">
@@ -3654,6 +3796,91 @@ export default function LeadsPage() {
           </div>
         </div>
       )}
+
+      {/* Accept Rental Request Modal (Customize Deposit ₹0+ & Quantity) */}
+      {rentalActionLead && rentalActionLead.rentalRequest && (() => {
+        const req = rentalActionLead.rentalRequest;
+        const origQty = Math.max(1, Number(req.quantity) || 1);
+        const unitRent = origQty > 0 ? Number(req.rentalAmount || 0) / origQty : 0;
+        const finalRent = Math.round(unitRent * rentalActionQty);
+        const finalDep = rentalActionDeposit === '' ? 0 : Math.max(0, Number(rentalActionDeposit) || 0);
+        const defaultDep = Math.max(0, Number(req.securityDeposit || 0));
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <h3 className="font-black text-sm text-slate-900">Accept Rental Request</h3>
+                  <p className="text-[11px] text-slate-500">{req.productTitle} • {rentalActionLead.leadName}</p>
+                </div>
+                <button type="button" onClick={() => setRentalActionLead(null)} className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] space-y-1">
+                <div className="flex justify-between"><span className="text-slate-500">Customer:</span><strong>{rentalActionLead.leadName} ({rentalActionLead.whatsappNumber})</strong></div>
+                <div className="flex justify-between"><span className="text-slate-500">Dates:</span><strong className="font-mono text-indigo-700">{req.pickupDate} → {req.returnDate}</strong></div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Quantity</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={rentalActionQty}
+                    onChange={(e) => setRentalActionQty(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Refundable Deposit (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={rentalActionDeposit}
+                    onChange={(e) => setRentalActionDeposit(e.target.value)}
+                    placeholder="0 (Waived)"
+                    className="w-full p-2 bg-amber-50/60 border border-amber-200 rounded-xl font-mono font-bold text-amber-950"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" onClick={() => setRentalActionDeposit('0')} className="px-2 py-1 text-[10px] font-bold bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 cursor-pointer">
+                  Waive (₹0)
+                </button>
+                {defaultDep > 0 && (
+                  <>
+                    <button type="button" onClick={() => setRentalActionDeposit(String(Math.round(defaultDep / 2)))} className="px-2 py-1 text-[10px] font-bold bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg text-amber-900 cursor-pointer">
+                      50% (₹{Math.round(defaultDep / 2).toLocaleString('en-IN')})
+                    </button>
+                    <button type="button" onClick={() => setRentalActionDeposit(String(defaultDep))} className="px-2 py-1 text-[10px] font-bold bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg text-purple-900 cursor-pointer">
+                      Default (₹{defaultDep.toLocaleString('en-IN')})
+                    </button>
+                  </>
+                )}
+              </div>
+              <div className="p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl text-[11px] space-y-1">
+                <div className="flex justify-between"><span>Rental Fee (Revenue):</span><strong className="font-mono">₹{finalRent.toLocaleString('en-IN')}</strong></div>
+                <div className="flex justify-between text-purple-800"><span>Refundable Deposit (Liability):</span><strong className="font-mono">₹{finalDep.toLocaleString('en-IN')}</strong></div>
+                <div className="flex justify-between pt-1 border-t border-indigo-200 font-black"><span>Total Cash Due at Pickup:</span><span className="font-mono">₹{(finalRent + finalDep).toLocaleString('en-IN')}</span></div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onClick={() => setRentalActionLead(null)} className="px-3 py-1.5 bg-slate-100 rounded-lg font-semibold text-slate-700 cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={rentalActionBusy}
+                  onClick={() => handleRentalLeadDecision(rentalActionLead, 'RESERVED', finalDep, rentalActionQty)}
+                  className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg font-bold cursor-pointer"
+                >
+                  {rentalActionBusy ? 'Reserving...' : 'Accept & Reserve'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

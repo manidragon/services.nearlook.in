@@ -317,10 +317,10 @@ export default function RecycleBinPage() {
       {/* Toast Notification */}
       {notification && (
         <div className={`p-4 rounded-xl text-sm font-semibold flex items-center justify-between shadow-lg transition-all border ${notification.type === 'success'
-            ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-            : notification.type === 'error'
-              ? 'bg-rose-50 text-rose-900 border-rose-200'
-              : 'bg-slate-900 text-white border-slate-800'
+          ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+          : notification.type === 'error'
+            ? 'bg-rose-50 text-rose-900 border-rose-200'
+            : 'bg-slate-900 text-white border-slate-800'
           }`}>
           <div className="flex items-center gap-2.5">
             {notification.type === 'success' ? (
@@ -491,14 +491,14 @@ export default function RecycleBinPage() {
               key={tab.id}
               onClick={() => setSelectedTab(tab.id)}
               className={`px-3 py-1.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${selectedTab === tab.id
-                  ? 'bg-orange-600 text-white shadow-sm font-bold'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-orange-600 text-white shadow-sm font-bold'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
             >
               <span>{tab.label}</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${selectedTab === tab.id
-                  ? 'bg-orange-700/60 text-white'
-                  : 'bg-slate-200 text-slate-700'
+                ? 'bg-orange-700/60 text-white'
+                : 'bg-slate-200 text-slate-700'
                 }`}>
                 {tab.count}
               </span>

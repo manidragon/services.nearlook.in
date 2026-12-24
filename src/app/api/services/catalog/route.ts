@@ -44,6 +44,9 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const targetOrgId = body.organizationId || getRequestOrgId(request);
+    if (!targetOrgId) {
+      return NextResponse.json({ success: false, error: 'Active organization ID is required to save a service.' }, { status: 400 });
+    }
 
     // Support bulk insertion of multiple selected prebuilt services
     if (Array.isArray(body.items)) {

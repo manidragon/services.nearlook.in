@@ -49,7 +49,8 @@ import {
   GitBranch,
   RefreshCw
 } from 'lucide-react';
-import { Project, Client, ProjectMilestone, Invoice, PaymentReceipt, Task, Vendor, getRentalUnitDays, formatRentalUnitLabel } from '@/lib/types';
+import { Project, Client, ProjectMilestone, Invoice, PaymentReceipt, Task, Vendor, getRentalUnitDays, formatRentalUnitLabel, calculateRentalCharge, isHourlyRental, getRentalRemainingForRange } from '@/lib/types';
+import RentalAvailabilityCalendar from '@/components/RentalAvailabilityCalendar';
 import { useAuth } from '@/lib/AuthContext';
 
 const formatINR = (val?: number) => {
@@ -122,17 +123,22 @@ export default function ProjectsPage() {
   // Form State for Create / Edit Project
   const [formTitle, setFormTitle] = useState('');
   const [formClientId, setFormClientId] = useState('');
-  const [formDomain, setFormDomain] = useState<'SOFTWARE' | 'WEB' | 'AI' | 'MARKETING'>('SOFTWARE');
+  const [formDomain, setFormDomain] = useState<string>('SERVICE');
   const [formCategory, setFormCategory] = useState('');
   const [formLocation, setFormLocation] = useState('');
   const [formTechStack, setFormTechStack] = useState('');
   const [formTotalValue, setFormTotalValue] = useState('');
   const [formAdvanceRequired, setFormAdvanceRequired] = useState('');
+  const [formSecurityDeposit, setFormSecurityDeposit] = useState('');
   const [formDueDate, setFormDueDate] = useState('');
   const [formStartDate, setFormStartDate] = useState('');
+  const [formPickupTime, setFormPickupTime] = useState('10:00');
+  const [formReturnTime, setFormReturnTime] = useState('18:00');
+  const [formRentalQty, setFormRentalQty] = useState<number>(1);
+  const [rentalReservations, setRentalReservations] = useState<any[]>([]);
   const [formStatus, setFormStatus] = useState('PLANNING');
   const [formDescription, setFormDescription] = useState('');
-  const [formLeadName, setFormLeadName] = useState('Alex Rivera (Lead Architect)');
+  const [formLeadName, setFormLeadName] = useState('');
   const [isSavingProject, setIsSavingProject] = useState(false);
 
   // Quick Add Client State inside Create Project Modal
@@ -181,11 +187,17 @@ export default function ProjectsPage() {
   const loadData = async () => {
     console.log('[ProjectsPage] loadData started');
     try {
-      const orgId = activeOrganization?.id || '';
-      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
-      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) {
+        setCatalogServices([]);
+        setLoading(false);
+        return;
+      }
+      const reqHeaders: HeadersInit = { 'x-organization-id': orgId };
+      const query = `?organizationId=${encodeURIComponent(orgId)}`;
 
-      const [projRes, clientsRes, invRes, rcpRes, tasksRes, quotesRes, leadsRes, vendorsRes, catalogRes] = await Promise.all([
+      const [projRes, clientsRes, invRes, rcpRes, tasksRes, quotesRes, leadsRes, vendorsRes, catalogRes, rentalsRes] = await Promise.all([
         fetch(`/api/projects${query}`, { headers: reqHeaders }).then(r => r.json()).catch(err => { console.error('proj error:', err); return { success: false, data: [] }; }),
         fetch(`/api/clients${query}`, { headers: reqHeaders }).then(r => r.json()).catch(err => { console.error('clients error:', err); return { success: false, data: [] }; }),
         fetch(`/api/invoices${query}`, { headers: reqHeaders }).then(r => r.json()).catch(err => { console.error('inv error:', err); return { success: false, data: [] }; }),
@@ -194,12 +206,20 @@ export default function ProjectsPage() {
         fetch(`/api/quotations${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
         fetch(`/api/leads${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
         fetch(`/api/vendors${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
-        fetch(`/api/services/catalog${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] }))
+        fetch(`/api/services/catalog${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] })),
+        fetch(`/api/rentals${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false, data: [] }))
       ]);
       console.log('[ProjectsPage] fetches completed, processing data');
 
       if (catalogRes?.success && Array.isArray(catalogRes.data)) {
-        setCatalogServices(catalogRes.data);
+        setCatalogServices(catalogRes.data.filter((s: any) => s.organizationId === orgId));
+      } else {
+        setCatalogServices([]);
+      }
+      if (rentalsRes?.success && Array.isArray(rentalsRes.data)) {
+        setRentalReservations(rentalsRes.data);
+      } else {
+        setRentalReservations([]);
       }
 
       if (vendorsRes?.success && Array.isArray(vendorsRes.data)) {
@@ -321,12 +341,12 @@ export default function ProjectsPage() {
   };
 
   useEffect(() => {
-    console.log('[ProjectsPage] mounted, calling loadData');
+    console.log('[ProjectsPage] mounted / org updated, calling loadData');
     loadData();
     const handleUpdate = () => loadData();
     window.addEventListener('crm-data-updated', handleUpdate);
     return () => window.removeEventListener('crm-data-updated', handleUpdate);
-  }, []);
+  }, [activeOrganization?.id]);
 
   // Sync openProject whenever projects list reloads or browser history pops
   useEffect(() => {
@@ -374,12 +394,13 @@ export default function ProjectsPage() {
   const resetForm = () => {
     setFormTitle('');
     setFormClientId('');
-    setFormDomain('SOFTWARE');
+    setFormDomain('SERVICE');
     setFormCategory('');
     setFormLocation('');
     setFormTechStack(''); // keep blank for every service provider!
     setFormTotalValue('');
     setFormAdvanceRequired('');
+    setFormSecurityDeposit('');
     setFormDueDate('');
     setFormStartDate(new Date().toISOString().split('T')[0]);
     setFormStatus('PLANNING');
@@ -560,12 +581,13 @@ export default function ProjectsPage() {
     setEditingProject(proj);
     setFormTitle(proj.title);
     setFormClientId(proj.clientId);
-    setFormDomain((proj.domain as any) || 'SOFTWARE');
+    setFormDomain((proj.domain as string) || 'SERVICE');
     setFormCategory(proj.category || '');
     setFormLocation(proj.location || '');
     setFormTechStack(proj.techStack || '');
     setFormTotalValue(String(proj.totalValue));
-    setFormAdvanceRequired(String(proj.advanceRequired || Math.round(proj.totalValue * 0.4)));
+    setFormAdvanceRequired(String(proj.advanceRequired ?? ''));
+    setFormSecurityDeposit(proj.securityDeposit ? String(proj.securityDeposit) : '');
     setFormDueDate(proj.dueDate || '');
     setFormStartDate(proj.startDate || '');
     setFormStatus(proj.status || 'PLANNING');
@@ -604,7 +626,8 @@ export default function ProjectsPage() {
             location: formLocation,
             techStack: formTechStack,
             totalValue: Number(formTotalValue),
-            advanceRequired: Number(formAdvanceRequired),
+            advanceRequired: Number(formAdvanceRequired || 0),
+            securityDeposit: Number(formSecurityDeposit || 0),
             dueDate: formDueDate,
             startDate: formStartDate,
             status: formStatus,
@@ -614,7 +637,10 @@ export default function ProjectsPage() {
         });
         const data = await res.json();
         if (data.success) {
-          setToastMessage(`✅ Project "${formTitle}" updated successfully.`);
+          setToastMessage(`✅ "${formTitle}" updated successfully.`);
+          if (openProject && data.data && openProject.id === data.data.id) {
+            setOpenProject(data.data);
+          }
           setEditingProject(null);
           await loadData();
           window.dispatchEvent(new Event('crm-data-updated'));
@@ -633,7 +659,8 @@ export default function ProjectsPage() {
             location: formLocation,
             techStack: formTechStack,
             totalValue: Number(formTotalValue),
-            advanceRequired: Number(formAdvanceRequired),
+            advanceRequired: Number(formAdvanceRequired || 0),
+            securityDeposit: Number(formSecurityDeposit || 0),
             dueDate: formDueDate,
             startDate: formStartDate,
             status: formStatus,
@@ -661,7 +688,11 @@ export default function ProjectsPage() {
                 customerPhone: clientObj?.whatsappNumber || '9999999999',
                 customerEmail: clientObj?.email || '',
                 pickupDate: formStartDate,
+                pickupTime: formPickupTime,
                 returnDate: formDueDate,
+                returnTime: formReturnTime,
+                quantity: Math.max(1, Math.floor(Number(formRentalQty) || 1)),
+                securityDepositOverride: formSecurityDeposit === '' ? 0 : Math.max(0, Number(formSecurityDeposit) || 0),
                 advancePaid: 0,
                 skipLeadCreation: true,
                 notes: `Linked to Project ${data.data?.code || formTitle}`
@@ -783,7 +814,7 @@ export default function ProjectsPage() {
     setWhatsappModal({
       isOpen: true,
       type: 'DIRECTOR_REPORT',
-      title: 'Daily Standup to Director (WhatsApp / PDF)',
+      title: 'Manager Status Report (WhatsApp / PDF)',
       phone: '+919876543201',
       message
     });
@@ -908,19 +939,18 @@ export default function ProjectsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: `[${openProject.code || 'PRJ'}] ${taskForm.title}`,
-          description: `Engineering task for ${openProject.title}`,
+          description: `Task for ${openProject.title}`,
           projectId: openProject.id,
           clientId: openProject.clientId,
           dueDate: taskForm.dueDate,
           priority: taskForm.priority,
-          assignedStaffId: 'staff-acc',
-          serviceCategory: 'SOFTWARE_DEV'
+          serviceCategory: 'GENERAL_SERVICE'
         })
       });
 
       const data = await res.json();
       if (data.success) {
-        setToastMessage(`✅ Engineering task scheduled in Calendar checklist!`);
+        setToastMessage(`✅ Task scheduled in Calendar checklist!`);
         setShowAddTaskModal(false);
         setTaskForm({
           title: '',
@@ -980,6 +1010,7 @@ export default function ProjectsPage() {
     const bank = openProject.bankCollected || 0;
     const totalCollected = cash + bank;
     const totalContract = openProject.totalValue || 0;
+    const depositLiability = Math.max(0, Number(openProject.securityDeposit) || 0);
     const internalGst = openProject.gstAmount !== undefined && openProject.gstAmount > 0
       ? openProject.gstAmount
       : Math.round((totalContract * 18) / 118);
@@ -989,7 +1020,7 @@ export default function ProjectsPage() {
     const directExpenses = openProject.expensesTotal || 0;
     const overallExpenses = directExpenses + internalGst;
     const netProfit = Math.max(0, totalContract - overallExpenses);
-    const netMargin = totalContract > 0 ? Math.round((netProfit / totalContract) * 100) : 100;
+    const netMargin = totalContract > 0 ? Math.round((netProfit / totalContract) * 100) : 0;
     const gst = internalGst;
     const expenses = overallExpenses;
     const progress = openProject.progressPercent || 0;
@@ -1004,133 +1035,156 @@ export default function ProjectsPage() {
     const projectMilestones = Array.isArray(openProject.milestones) ? openProject.milestones : [];
 
     return (
-      <div className="space-y-5 pb-16 animate-fadeIn">
-        {/* Top Action Bar (IT Adaptation of Image 2) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          {/* Back button */}
-          <button
-            onClick={handleBackToProjects}
-            className="flex items-center space-x-1.5 text-slate-700 hover:text-slate-950 font-bold text-xs bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm transition self-start"
-          >
-            <ArrowLeft className="w-4 h-4 text-slate-500" />
-            <span>← Back to Projects</span>
-          </button>
-
-          {/* Right Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-3 pb-12 animate-fadeIn">
+        {/* Compact 2-Row Top Action Bar */}
+        <div className="space-y-1.5 pt-0.5">
+          <div className="flex items-center justify-between gap-2">
             <button
+              type="button"
+              onClick={handleBackToProjects}
+              className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-950 font-bold text-[11px] bg-white hover:bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-2xs transition cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+              <span>Back</span>
+            </button>
+
+            <div className="flex items-center gap-1.5 flex-wrap justify-end">
+              <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold px-2 py-1 rounded-full text-[10px]">
+                {(openProject.status || 'ACTIVE').replace(/_/g, ' ')}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleOpenEditModal(openProject)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-200 hover:border-amber-300 rounded-lg font-bold text-[11px] transition cursor-pointer"
+                title="Edit booking / project"
+              >
+                <Edit2 className="w-3 h-3" />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeletingProject(openProject)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-bold text-[11px] transition cursor-pointer"
+                title="Delete booking / project"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Delete</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
               onClick={() => setActiveTab('SPRINT')}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold text-xs shadow-sm transition"
+              className="flex items-center justify-center gap-1 px-2 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg font-bold text-[10px] sm:text-[11px] shadow-2xs transition cursor-pointer"
             >
-              <Cpu className="w-3.5 h-3.5" />
-              <span>Team Timesheets & Hours ↗</span>
+              <Clock className="w-3 h-3 shrink-0" />
+              <span className="truncate">Work Log</span>
             </button>
-
             <button
+              type="button"
               onClick={() => handleOpenDirectorReportModal(openProject)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs shadow-sm transition"
+              className="flex items-center justify-center gap-1 px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold text-[10px] sm:text-[11px] shadow-2xs transition cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>Daily Standup to Director (WhatsApp / PDF)</span>
+              <Share2 className="w-3 h-3 text-amber-400 shrink-0" />
+              <span className="truncate">Manager Report</span>
             </button>
-
             <button
+              type="button"
               onClick={() => handleOpenClientUpdateModal(openProject)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs shadow-sm transition"
+              className="flex items-center justify-center gap-1 px-2 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-[10px] sm:text-[11px] shadow-2xs transition cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5" />
-              <span>Share Client Status Update (WhatsApp)</span>
+              <Send className="w-3 h-3 shrink-0" />
+              <span className="truncate">Client Update</span>
             </button>
-
-            <span className="bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold px-3 py-1 rounded-full text-xs shadow-sm">
-              Status: {(openProject.status || 'ACTIVE').replace(/_/g, ' ')}
-            </span>
           </div>
         </div>
 
-        {/* Project Header Card with 6 Horizontal KPI Stat Boxes */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            {/* Left: Code, Title, Client, Cloud Location, Dates */}
-            <div className="space-y-1.5 max-w-xl">
-              <div className="flex items-center space-x-2">
-                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                  {openProject.code || 'PRJ-2026-001'}
+        {/* Compact Project Header Card with 2-Column Minimalist KPIs */}
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4 space-y-2.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Left: Code, Title, Client, Location, Dates */}
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                  {openProject.code || 'PRJ-001'}
                 </span>
                 {openProject.recoveredFrom && (
-                  <span className="text-[10px] text-emerald-600 font-semibold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">
-                    Recovered from {openProject.recoveredFrom}
+                  <span className="text-[9px] text-emerald-600 font-semibold px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
+                    Recovered {openProject.recoveredFrom}
                   </span>
                 )}
-                <span className="text-slate-400 text-xs font-bold">•</span>
-                <span className="text-amber-600 font-extrabold text-xs tracking-wider uppercase">
-                  {openProject.category || 'AI & FULL-STACK WEB'}
+                <span className="text-amber-600 font-extrabold text-[10px] tracking-wider uppercase truncate">
+                  {openProject.category || 'Service Package'}
                 </span>
               </div>
 
-              <h1 className="text-base sm:text-2xl font-black text-slate-900 tracking-tight">
+              <h1 className="text-sm sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
                 {openProject.title}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[11px] sm:text-xs text-slate-500 pt-0.5">
-                <div className="flex items-center space-x-1">
-                  <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Client: <strong className="text-slate-800 font-bold">{openProject.clientName}</strong></span>
-                </div>
-                <div className="flex items-center space-x-1">
-                  <MapPin className="w-3.5 h-3.5 text-amber-600" />
-                  <span>{openProject.location || 'Main Branch / Client Location'}</span>
-                </div>
-                <div className="flex items-center space-x-1 font-mono text-slate-600">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{openProject.startDate || '18 Nov 2026'} to {openProject.dueDate || '16 Feb 2027'}</span>
-                </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px] text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                  <strong className="text-slate-800">{openProject.clientName}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="w-3 h-3 text-amber-600 shrink-0" />
+                  <span className="truncate">{openProject.location || 'Main Branch'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-slate-600">
+                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span>{openProject.startDate || 'TBD'} → {openProject.dueDate || 'TBD'}</span>
+                </span>
               </div>
             </div>
 
-            {/* Right: 6 KPI Stat Boxes in a Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 w-full lg:w-auto">
-              {/* 1. Contract Value */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center min-w-[105px]">
-                <span className="text-[10px] font-bold text-slate-500 block uppercase">Contract Value</span>
-                <span className="text-sm font-black text-slate-900 block mt-0.5">{formatLakhs(totalContract)}</span>
-                <span className="text-[9px] text-slate-400 block mt-0.5">Agreed SOW Total</span>
+            {/* Right: Compact 2-Column KPI Tiles */}
+            <div className={`grid grid-cols-2 sm:grid-cols-3 ${depositLiability > 0 ? 'xl:grid-cols-7' : 'xl:grid-cols-6'} gap-1.5 w-full lg:w-auto`}>
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 text-center">
+                <span className="text-[9px] font-bold text-slate-500 block uppercase truncate">Service Revenue</span>
+                <span className="text-xs sm:text-sm font-black text-slate-900 font-mono block tabular-nums">{formatINR(totalContract)}</span>
+                <span className="text-[8px] text-slate-400 block">Excl. Deposit</span>
               </div>
 
-              {/* 2. GST (Govt Tax) */}
-              <div className="bg-amber-50/50 border border-amber-200/70 rounded-xl p-2.5 text-center min-w-[105px]">
-                <span className="text-[10px] font-bold text-amber-800 block uppercase">GST (18% Govt)</span>
-                <span className="text-sm font-black text-amber-950 block mt-0.5">{formatLakhs(internalGst)}</span>
-                <span className="text-[9px] text-amber-700/80 block mt-0.5">Statutory Tax</span>
+              <div className="bg-amber-50/50 border border-amber-200/70 rounded-lg p-2 text-center">
+                <span className="text-[9px] font-bold text-amber-800 block uppercase truncate">GST (18%)</span>
+                <span className="text-xs sm:text-sm font-black text-amber-950 font-mono block tabular-nums">{formatINR(internalGst)}</span>
+                <span className="text-[8px] text-amber-700/80 block">On Revenue Only</span>
               </div>
 
-              {/* 3. Approved Budget */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center min-w-[105px]">
-                <span className="text-[10px] font-bold text-slate-500 block uppercase">Approved Budget</span>
-                <span className="text-sm font-black text-slate-900 block mt-0.5">{formatLakhs(budget)}</span>
-                <span className="text-[9px] text-slate-400 block mt-0.5">Net Scope Budget</span>
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 text-center">
+                <span className="text-[9px] font-bold text-slate-500 block uppercase truncate">Net Budget</span>
+                <span className="text-xs sm:text-sm font-black text-slate-900 font-mono block tabular-nums">{formatINR(budget)}</span>
+                <span className="text-[8px] text-slate-400 block">Excl. Tax</span>
               </div>
 
-              {/* 4. Overall Expenses */}
-              <div className="bg-rose-50/40 border border-rose-200/60 rounded-xl p-2.5 text-center min-w-[105px]">
-                <span className="text-[10px] font-bold text-rose-700 block uppercase">Overall Expenses</span>
-                <span className="text-sm font-black text-rose-900 block mt-0.5">{formatLakhs(overallExpenses)}</span>
-                <span className="text-[9px] text-rose-500 block mt-0.5">Direct + 18% Tax</span>
+              <div className="bg-rose-50/40 border border-rose-200/60 rounded-lg p-2 text-center">
+                <span className="text-[9px] font-bold text-rose-700 block uppercase truncate">Expenses</span>
+                <span className="text-xs sm:text-sm font-black text-rose-900 font-mono block tabular-nums">{formatINR(overallExpenses)}</span>
+                <span className="text-[8px] text-rose-500 block">Direct + Tax</span>
               </div>
 
-              {/* 5. Realized Net Profit */}
-              <div className="bg-emerald-50/50 border border-emerald-200/70 rounded-xl p-2.5 text-center min-w-[105px]">
-                <span className="text-[10px] font-bold text-emerald-800 block uppercase">Realized Net Profit</span>
-                <span className="text-sm font-black text-emerald-600 block mt-0.5">{formatLakhs(netProfit)}</span>
-                <span className="text-[9px] text-emerald-700 font-bold block mt-0.5">(+{netMargin}%)</span>
+              <div className="bg-emerald-50/50 border border-emerald-200/70 rounded-lg p-2 text-center">
+                <span className="text-[9px] font-bold text-emerald-800 block uppercase truncate">Net Profit</span>
+                <span className="text-xs sm:text-sm font-black text-emerald-600 font-mono block tabular-nums">{formatINR(netProfit)}</span>
+                <span className="text-[8px] text-emerald-700 font-bold block">{netMargin}% Margin</span>
               </div>
 
-              {/* 6. Sprint / Dev Progress */}
-              <div className="bg-blue-50/40 border border-blue-200/60 rounded-xl p-2.5 text-center min-w-[105px]">
-                <span className="text-[10px] font-bold text-blue-700 block uppercase">Sprint Progress</span>
-                <span className="text-sm font-black text-slate-900 block mt-0.5">{progress}%</span>
-                <span className="text-[9px] text-blue-500 block mt-0.5">Completion</span>
+              <div className="bg-blue-50/40 border border-blue-200/60 rounded-lg p-2 text-center">
+                <span className="text-[9px] font-bold text-blue-700 block uppercase truncate">Progress</span>
+                <span className="text-xs sm:text-sm font-black text-slate-900 font-mono block tabular-nums">{progress}%</span>
+                <span className="text-[8px] text-blue-500 block">Completion</span>
               </div>
+
+              {depositLiability > 0 && (
+                <div className="col-span-2 sm:col-span-1 bg-purple-50 border border-purple-200 rounded-lg p-2 text-center">
+                  <span className="text-[9px] font-bold text-purple-800 block uppercase truncate">Deposit Liability</span>
+                  <span className="text-xs sm:text-sm font-black text-purple-900 font-mono block tabular-nums">{formatINR(depositLiability)}</span>
+                  <span className="text-[8px] text-purple-700 block">Refundable · No Tax</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1154,7 +1208,7 @@ export default function ProjectsPage() {
               : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
               }`}
           >
-            <span>Scope Deliverables (SOW)</span>
+            <span>Milestones</span>
             <span className="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full">
               {projectMilestones.length}
             </span>
@@ -1232,49 +1286,49 @@ export default function ProjectsPage() {
                     <TrendingUp className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-base tracking-tight text-white">
-                      Project Financial Health & Realized Profit
+                    <h3 className="font-extrabold text-sm tracking-tight text-white">
+                      Financial Health &amp; Net Profit
                     </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Approved engineering budget (excl. GST) vs. overall cloud infrastructure & developer expenses incurred
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      Service revenue (excl. GST &amp; refundable deposit) vs. direct expenses
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                  <span className="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">
                     NET PROFIT MARGIN
                   </span>
-                  <span className="text-base font-black font-mono text-emerald-400 block">
+                  <span className="text-sm font-black font-mono text-emerald-400 block">
                     +{netMargin}%
                   </span>
                 </div>
               </div>
 
               {/* 4 Top KPI Metrics inside dark card */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-b border-slate-800/80">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-3 border-b border-slate-800/80">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">CONTRACT TOTAL</span>
-                  <p className="text-base font-black text-white font-mono mt-0.5">{formatINR(totalContract)}</p>
-                  <span className="text-[10px] text-slate-400">Agreed SOW (incl. Tax)</span>
+                  <span className="text-[9px] uppercase font-bold text-slate-400 block">REVENUE TOTAL</span>
+                  <p className="text-sm font-black text-white font-mono mt-0.5 tabular-nums">{formatINR(totalContract)}</p>
+                  <span className="text-[9px] text-slate-400">Excl. Deposit Liability</span>
                 </div>
 
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">GST (18% GOVT TAX)</span>
-                  <p className="text-base font-black text-amber-400 font-mono mt-0.5">{formatINR(internalGst)}</p>
-                  <span className="text-[10px] text-slate-400">Statutory Tax Liability</span>
+                  <span className="text-[9px] uppercase font-bold text-amber-400 block">GST (18%)</span>
+                  <p className="text-sm font-black text-amber-400 font-mono mt-0.5 tabular-nums">{formatINR(internalGst)}</p>
+                  <span className="text-[9px] text-slate-400">On Revenue Only</span>
                 </div>
 
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">APPROVED BUDGET</span>
-                  <p className="text-base font-black text-white font-mono mt-0.5">{formatINR(budget)}</p>
-                  <span className="text-[10px] text-slate-400">Net Dev Scope Subtotal</span>
+                  <span className="text-[9px] uppercase font-bold text-slate-400 block">NET BUDGET</span>
+                  <p className="text-sm font-black text-white font-mono mt-0.5 tabular-nums">{formatINR(budget)}</p>
+                  <span className="text-[9px] text-slate-400">Revenue excl. Tax</span>
                 </div>
 
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">NET PROFIT</span>
-                  <p className="text-base font-black text-emerald-400 font-mono mt-0.5">{formatINR(netProfit)}</p>
-                  <span className="text-[10px] text-slate-400">Contract - Overall Expenses</span>
+                  <span className="text-[9px] uppercase font-bold text-slate-400 block">NET PROFIT</span>
+                  <p className="text-sm font-black text-emerald-400 font-mono mt-0.5 tabular-nums">{formatINR(netProfit)}</p>
+                  <span className="text-[9px] text-slate-400">Revenue - Expenses</span>
                 </div>
               </div>
 
@@ -1344,56 +1398,64 @@ export default function ProjectsPage() {
 
             {/* TAB CONTENTS */}
             {activeTab === 'OVERVIEW' && (
-              <div className="space-y-5">
-                {/* Scope of Work Deliverables (SOW) Summary Box */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                    <div className="flex items-center space-x-2">
-                      <Layers className="w-4 h-4 text-amber-500" />
-                      <h4 className="font-extrabold text-sm text-slate-900">
-                        Scope Deliverables & Engineering Milestones (SOW)
+              <div className="space-y-3">
+                {/* Compact 2-Column Deliverables & Milestones Card */}
+                <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 mb-2.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Layers className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
+                        Deliverables &amp; Milestones ({projectMilestones.length})
                       </h4>
                     </div>
                     <button
+                      type="button"
                       onClick={() => setShowAddDeliverableModal(true)}
-                      className="text-xs font-bold text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-200 transition"
+                      className="text-[10px] font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2 py-1 rounded-lg border border-amber-200 transition shrink-0 cursor-pointer"
                     >
-                      + Add SOW Line
+                      + Add Milestone
                     </button>
                   </div>
 
-                  <div className="space-y-2.5">
-                    {projectMilestones.map((ms, idx) => (
-                      <div
-                        key={ms.id || idx}
-                        className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center space-x-2">
-                            <span className="text-xs font-bold text-slate-900">{ms.title}</span>
-                            <span
-                              className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${ms.status === 'COMPLETED'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : ms.status === 'IN_PROGRESS'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : 'bg-slate-200 text-slate-700'
-                                }`}
-                            >
-                              {ms.status}
+                  {projectMilestones.length === 0 ? (
+                    <div className="p-3 bg-slate-50 rounded-xl text-center text-[11px] text-slate-400">
+                      No milestones added yet. Click &quot;+ Add Milestone&quot; if needed.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      {projectMilestones.map((ms, idx) => (
+                        <div
+                          key={ms.id || idx}
+                          className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-col justify-between gap-1.5 min-w-0"
+                        >
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex items-start justify-between gap-1">
+                              <span className="text-[11px] font-bold text-slate-900 leading-tight line-clamp-2">{ms.title}</span>
+                              <span
+                                className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${ms.status === 'COMPLETED'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : ms.status === 'IN_PROGRESS'
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : 'bg-slate-200 text-slate-700'
+                                  }`}
+                              >
+                                {ms.status}
+                              </span>
+                            </div>
+                            {ms.deliverable && (
+                              <p className="text-[10px] text-slate-500 leading-snug line-clamp-2">{ms.deliverable}</p>
+                            )}
+                          </div>
+                          <div className="pt-1 border-t border-slate-200/70 flex justify-between items-center text-[10px]">
+                            <span className="text-slate-400 font-semibold">Amount</span>
+                            <span className="font-mono font-black text-slate-900 tabular-nums">
+                              {formatINR(ms.amount)}
                             </span>
                           </div>
-                          {ms.deliverable && (
-                            <p className="text-[11px] text-slate-500">{ms.deliverable}</p>
-                          )}
                         </div>
-                        <div className="text-right">
-                          <span className="font-mono font-black text-xs text-slate-900">
-                            {formatINR(ms.amount)}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Split Payments & Client Milestone Invoices Ledger */}
@@ -1519,7 +1581,7 @@ export default function ProjectsPage() {
                       <div>
                         <span className="font-mono text-[10px] font-bold text-slate-500 block mb-1">MILESTONE #{idx + 1}</span>
                         <h4 className="font-bold text-sm text-slate-900">{ms.title}</h4>
-                        <p className="text-xs text-slate-500 mt-1">{ms.deliverable || 'Engineering deliverable'}</p>
+                        <p className="text-xs text-slate-500 mt-1">{ms.deliverable || 'Service deliverable'}</p>
                       </div>
                       <div className="text-right">
                         <span className="text-sm font-black text-slate-900 font-mono block">{formatINR(ms.amount)}</span>
@@ -1602,9 +1664,9 @@ export default function ProjectsPage() {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
                     <div>
-                      <h3 className="font-extrabold text-base text-slate-900">Project Expenses & Procurement</h3>
+                      <h3 className="font-extrabold text-base text-slate-900">Booking Expenses &amp; Purchases</h3>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Direct domain registrations, cloud servers, ad networks, freelance developers, and influencer payouts incurred for this project.
+                        Direct materials, vendor charges, purchases, and payouts incurred for this booking.
                       </p>
                     </div>
                     <Link
@@ -1786,44 +1848,48 @@ export default function ProjectsPage() {
               <div>
                 <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-2">
                   <span className="flex items-center gap-1 uppercase tracking-wider text-[10px] text-blue-800">
-                    <Cloud className="w-3.5 h-3.5 text-blue-600" />
-                    CLOUD & SOFTWARE VENDORS
+                    <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                    SUPPLIERS &amp; VENDORS
                   </span>
                   <span className="text-slate-400 text-[10px]">0 Vendors</span>
                 </div>
                 <p className="text-xs text-slate-400 italic bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-                  No cloud infrastructure subscriptions (AWS, OpenAI, Vercel) linked yet.
+                  No supplier or vendor bills linked to this booking yet.
                 </p>
               </div>
             </div>
 
-            {/* Card 2: Contract & Billing Terms */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-              <div className="flex items-center space-x-2 pb-2 border-b border-slate-100">
-                <FileText className="w-4 h-4 text-slate-600" />
-                <h4 className="font-extrabold text-sm text-slate-900">Contract & Engineering Terms</h4>
+            {/* Card 2: Booking & Commercial Terms */}
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4 space-y-2">
+              <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100">
+                <FileText className="w-3.5 h-3.5 text-slate-600" />
+                <h4 className="font-extrabold text-xs sm:text-sm text-slate-900">Booking &amp; Commercial Terms</h4>
               </div>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Payment Milestones:</span>
-                  <span className="font-bold text-slate-800">50% Initial / 30% Milestone / 20% Delivery</span>
+              <div className="space-y-1.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Booking Type:</span>
+                  <span className="font-bold text-slate-800 text-right">{openProject.contractType || 'Standard Service Booking'}</span>
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Delayed Late Fee:</span>
-                  <span className="font-bold text-rose-600">2% / Week Delayed</span>
+                {openProject.lateFeeAssigned && (
+                  <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100">
+                    <span className="text-slate-500 font-medium">Late Fee Policy:</span>
+                    <span className="font-bold text-rose-600">2% / Week Delayed</span>
+                  </div>
+                )}
+                {depositLiability > 0 && (
+                  <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100">
+                    <span className="text-purple-700 font-medium">Refundable Deposit:</span>
+                    <span className="font-mono font-bold text-purple-800">{formatINR(depositLiability)} (Liability)</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Tax Status:</span>
+                  <span className="font-bold text-slate-800">{internalGst > 0 ? '18% GST Included (on revenue)' : 'No GST (0%)'}</span>
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">GST & Tax Status:</span>
-                  <span className="font-bold text-slate-800">No GST (0%)</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Target Go-Live:</span>
-                  <span className="font-mono font-bold text-slate-800">{openProject.dueDate || '16 Feb 2027'}</span>
-                </div>
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-slate-500 font-medium">Post-Launch Warranty:</span>
-                  <span className="font-bold text-emerald-700">90 Days Bug SLA</span>
+                <div className="flex items-center justify-between gap-2 py-1">
+                  <span className="text-slate-500 font-medium">Target / Return Date:</span>
+                  <span className="font-mono font-bold text-slate-800">{openProject.dueDate || 'TBD'}</span>
                 </div>
               </div>
             </div>
@@ -1933,11 +1999,11 @@ export default function ProjectsPage() {
               <form onSubmit={handleAddDeliverable} className="flex flex-col flex-1 min-h-0 overflow-hidden">
                 <div className="overflow-y-auto flex-1 p-3 sm:p-4 space-y-2.5 text-xs">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Deliverable Title *</label>
+                    <label className="block font-bold text-slate-700 mb-1">Milestone Title *</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Core API Integrations & AI Workflow"
+                      placeholder="e.g. Booking Setup, Service Execution, or Return"
                       value={deliverableForm.title}
                       onChange={(e) => setDeliverableForm({ ...deliverableForm, title: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -1945,10 +2011,10 @@ export default function ProjectsPage() {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Scope & Architecture Details</label>
+                    <label className="block font-bold text-slate-700 mb-1">Details / Notes</label>
                     <textarea
                       rows={2}
-                      placeholder="FastAPI endpoints, LangChain LLM orchestration, etc."
+                      placeholder="Optional details about this milestone or deliverable"
                       value={deliverableForm.deliverable}
                       onChange={(e) => setDeliverableForm({ ...deliverableForm, deliverable: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -2207,7 +2273,7 @@ export default function ProjectsPage() {
             <option value="ACTIVE">Active</option>
             <option value="PLANNING">Planning</option>
             <option value="IN_PROGRESS">In Progress</option>
-            <option value="UAT_REVIEW">UAT Review</option>
+                <option value="UAT_REVIEW">Client Review</option>
             <option value="COMPLETED">Completed</option>
             <option value="ON_HOLD">On Hold</option>
           </select>
@@ -2757,18 +2823,37 @@ export default function ProjectsPage() {
                             const pickup = formStartDate && /^\d{4}-\d{2}-\d{2}$/.test(formStartDate)
                               ? formStartDate
                               : new Date().toISOString().split('T')[0];
-                            const retDateObj = new Date(pickup);
-                            retDateObj.setDate(retDateObj.getDate() + 3);
-                            const retDate = retDateObj.toISOString().split('T')[0];
+                            const hourly = isHourlyRental(matchedSvc);
+                            let retDate = pickup;
+                            let pTime = '10:00';
+                            let rTime = '18:00';
+                            if (hourly) {
+                              const hrs = matchedSvc.rentalBillingUnit === 'CUSTOM' || matchedSvc.rentalBillingUnit === 'PER_EVENT'
+                                ? Math.max(1, Number(matchedSvc.rentalDurationValue) || 2)
+                                : 2;
+                              rTime = `${String(Math.min(23, 10 + hrs)).padStart(2, '0')}:00`;
+                              retDate = pickup;
+                            } else {
+                              const pkgDays = getRentalUnitDays(matchedSvc);
+                              const retDateObj = new Date(pickup);
+                              retDateObj.setDate(retDateObj.getDate() + pkgDays);
+                              retDate = retDateObj.toISOString().split('T')[0];
+                            }
                             setFormStartDate(pickup);
                             setFormDueDate(retDate);
-                            const rate = Number(matchedSvc.rentalRate ?? matchedSvc.basePrice ?? 0);
-                            const deposit = Number(matchedSvc.securityDeposit ?? 0);
-                            setFormTotalValue(String(3 * rate + deposit));
-                            setFormAdvanceRequired(String(deposit));
+                            setFormPickupTime(pTime);
+                            setFormReturnTime(rTime);
+                            setFormDomain('RENTAL');
+                            const calc = calculateRentalCharge(matchedSvc, pickup, retDate, pTime, rTime);
+                            setFormTotalValue(String(calc.rentalAmount));
+                            setFormSecurityDeposit(String(calc.securityDeposit));
+                            setFormAdvanceRequired(String(calc.rentalAmount));
                             if (!formTitle) {
-                              setFormTitle(`Rental: ${matchedSvc.name} (3 Days)`);
+                              setFormTitle(`Rental: ${matchedSvc.name} (${calc.durationLabel})`);
                             }
+                          } else if (matchedSvc) {
+                            setFormDomain('SERVICE');
+                            setFormSecurityDeposit('');
                           }
                         }}
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -2813,28 +2898,63 @@ export default function ProjectsPage() {
                 {(() => {
                   const selectedRental = catalogServices.find((s: any) => s.itemType === 'RENTAL_PRODUCT' && s.name === formCategory);
                   if (!selectedRental) return null;
-                  const rate = Number(selectedRental.rentalRate ?? selectedRental.basePrice ?? 0);
-                  const deposit = Number(selectedRental.securityDeposit ?? 0);
-                  const unitDays = getRentalUnitDays(selectedRental);
                   const unitLabel = formatRentalUnitLabel(selectedRental);
                   const pDate = formStartDate && /^\d{4}-\d{2}-\d{2}$/.test(formStartDate) ? formStartDate : new Date().toISOString().split('T')[0];
                   const rDate = formDueDate && /^\d{4}-\d{2}-\d{2}$/.test(formDueDate) ? formDueDate : pDate;
-                  const daysCount = Math.max(1, Math.round((new Date(rDate).getTime() - new Date(pDate).getTime()) / (1000 * 60 * 60 * 24)));
-                  const recalc = (newStart: string, newEnd: string) => {
-                    const d = Math.max(1, Math.round((new Date(newEnd).getTime() - new Date(newStart).getTime()) / (1000 * 60 * 60 * 24)));
-                    const unitsCharged = Math.max(1, Math.ceil(d / unitDays));
-                    setFormTotalValue(String(unitsCharged * rate + deposit));
-                    setFormAdvanceRequired(String(deposit));
+                  const calc = calculateRentalCharge(selectedRental, pDate, rDate, formPickupTime, formReturnTime);
+                  const totalStock = Math.max(1, Number(selectedRental.availableStock || 1));
+                  const prodReservations = rentalReservations.filter((r: any) => r.productId === selectedRental.id);
+                  const rangeCheck = getRentalRemainingForRange(prodReservations, totalStock, pDate, rDate, formPickupTime, formReturnTime);
+                  const qty = Math.max(1, Math.floor(Number(formRentalQty) || 1));
+                  const effectiveDep = formSecurityDeposit === '' ? 0 : Math.max(0, Number(formSecurityDeposit) || 0);
+                  const recalc = (newStart: string, newEnd: string, newPTime = formPickupTime, newRTime = formReturnTime, newQty = qty) => {
+                    const nextCalc = calculateRentalCharge(selectedRental, newStart, newEnd, newPTime, newRTime);
+                    setFormTotalValue(String(nextCalc.rentalAmount * newQty));
+                    setFormSecurityDeposit(String(nextCalc.securityDeposit * newQty));
+                    setFormAdvanceRequired(String(nextCalc.rentalAmount * newQty));
                   };
                   return (
-                    <div className="p-3.5 bg-purple-50/80 border border-purple-200 rounded-2xl space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-purple-900">🏷️ Rental Dates & Deposit Booking ({daysCount} day{daysCount > 1 ? 's' : ''})</span>
+                    <div className="p-3 bg-purple-50/80 border border-purple-200 rounded-2xl space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="text-xs font-black text-purple-900">🏷️ Rental Booking ({calc.durationLabel}{qty > 1 ? ` × ${qty} pcs` : ''})</span>
                         <span className="text-[11px] font-bold text-purple-700">
-                          ₹{rate.toLocaleString('en-IN')} {unitLabel} + ₹{deposit.toLocaleString('en-IN')} deposit
+                          ₹{calc.rate.toLocaleString('en-IN')} {unitLabel} • {rangeCheck.remainingQty}/{totalStock} left
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
+                      <RentalAvailabilityCalendar
+                        reservations={prodReservations}
+                        totalStock={totalStock}
+                        pickupDate={pDate}
+                        returnDate={rDate}
+                        pickupTime={formPickupTime}
+                        returnTime={formReturnTime}
+                        defaultDurationDays={calc.packageSize || 1}
+                        requestedQuantity={qty}
+                        onSelectPickupDate={(dStr, suggestedRet) => {
+                          setFormStartDate(dStr);
+                          const endVal = suggestedRet || dStr;
+                          setFormDueDate(endVal);
+                          recalc(dStr, endVal);
+                        }}
+                      />
+                      {totalStock > 1 && (
+                        <div className="flex items-center justify-between gap-2 p-2 bg-white border border-purple-200 rounded-xl text-[11px]">
+                          <span className="font-bold text-purple-900">Quantity / Pieces ({rangeCheck.remainingQty} left)</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={Math.max(1, rangeCheck.remainingQty)}
+                            value={qty}
+                            onChange={(e) => {
+                              const nextQ = Math.max(1, Math.min(Math.max(1, rangeCheck.remainingQty), Number(e.target.value) || 1));
+                              setFormRentalQty(nextQ);
+                              recalc(pDate, rDate, formPickupTime, formReturnTime, nextQ);
+                            }}
+                            className="w-20 px-2 py-1 bg-purple-50 border border-purple-300 rounded-lg font-mono font-bold text-center text-slate-900"
+                          />
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2.5">
                         <div>
                           <label className="block font-bold text-purple-900 mb-1">Pickup Date *</label>
                           <input
@@ -2842,13 +2962,14 @@ export default function ProjectsPage() {
                             value={pDate}
                             onChange={(e) => {
                               setFormStartDate(e.target.value);
-                              recalc(e.target.value, rDate);
+                              recalc(e.target.value, rDate < e.target.value ? e.target.value : rDate);
+                              if (rDate < e.target.value) setFormDueDate(e.target.value);
                             }}
-                            className="w-full px-3 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
+                            className="w-full px-2.5 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
                           />
                         </div>
                         <div>
-                          <label className="block font-bold text-purple-900 mb-1">Return Date (Due Back) *</label>
+                          <label className="block font-bold text-purple-900 mb-1">Return Date *</label>
                           <input
                             type="date"
                             min={pDate}
@@ -2857,12 +2978,54 @@ export default function ProjectsPage() {
                               setFormDueDate(e.target.value);
                               recalc(pDate, e.target.value);
                             }}
-                            className="w-full px-3 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
+                            className="w-full px-2.5 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
                           />
                         </div>
                       </div>
-                      <p className="text-[11px] text-purple-800">
-                        💡 Creating this booking will also register a <strong>Rental Reservation</strong> in <strong>Service Catalogues → Bookings & Returns</strong> to track the return date and settle the deposit/balance.
+                      {calc.isHourly && (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block font-bold text-purple-900 mb-1">Pickup Time *</label>
+                            <input
+                              type="time"
+                              value={formPickupTime}
+                              onChange={(e) => {
+                                setFormPickupTime(e.target.value);
+                                recalc(pDate, rDate, e.target.value, formReturnTime);
+                              }}
+                              className="w-full px-2.5 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-bold text-purple-900 mb-1">Return Time *</label>
+                            <input
+                              type="time"
+                              value={formReturnTime}
+                              onChange={(e) => {
+                                setFormReturnTime(e.target.value);
+                                recalc(pDate, rDate, formPickupTime, e.target.value);
+                              }}
+                              className="w-full px-2.5 py-1.5 bg-white border border-purple-200 rounded-xl text-xs font-semibold text-slate-900"
+                            />
+                          </div>
+                        </div>
+                      )}
+                      <div className="p-2.5 bg-white/90 border border-purple-200/80 rounded-xl space-y-1 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 text-slate-700">
+                          <span>Rental Fee (Revenue, taxable) · {calc.breakdownText}{qty > 1 ? ` × ${qty} pcs` : ''}</span>
+                          <span className="font-mono font-bold text-slate-900 tabular-nums">₹{(calc.rentalAmount * qty).toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-purple-700">
+                          <span>Refundable Deposit (Optional, waived if ₹0)</span>
+                          <span className="font-mono font-semibold tabular-nums">₹{effectiveDep.toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-purple-100 font-black text-purple-900">
+                          <span>Total Cash Due at Pickup</span>
+                          <span className="font-mono tabular-nums">₹{(calc.rentalAmount * qty + effectiveDep).toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-purple-800 leading-snug">
+                        💡 Also registers a <strong>Rental Reservation</strong> in <strong>Service Catalogues → Bookings &amp; Returns</strong> to track return date &amp; deposit settlement.
                       </p>
                     </div>
                   );
@@ -2879,27 +3042,39 @@ export default function ProjectsPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Estimated Value / Total Contract (₹ INR) *</label>
+                    <label className="block font-bold text-slate-700 mb-1">Service Revenue (₹) *</label>
                     <input
                       type="number"
                       required
-                      placeholder="e.g. 410650"
+                      placeholder="Excl. deposit"
                       value={formTotalValue}
                       onChange={(e) => setFormTotalValue(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Initial Payment Expected (₹ INR)</label>
+                    <label className="block font-bold text-purple-800 mb-1">Refundable Deposit (₹)</label>
                     <input
                       type="number"
-                      placeholder="e.g. 200000"
+                      min="0"
+                      placeholder="Optional (0)"
+                      value={formSecurityDeposit}
+                      onChange={(e) => setFormSecurityDeposit(e.target.value)}
+                      className="w-full px-2.5 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-xs font-mono font-bold text-purple-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block font-bold text-slate-700 mb-1">Advance Expected (₹)</label>
+                    <input
+                      type="number"
+                      placeholder="Optional"
                       value={formAdvanceRequired}
                       onChange={(e) => setFormAdvanceRequired(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
                 </div>

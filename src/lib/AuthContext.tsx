@@ -69,7 +69,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Load active organization
   const refreshOrganization = useCallback(async () => {
     try {
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : null;
+      let savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : null;
+      if (!savedOrgId && typeof window !== 'undefined') {
+        try {
+          const storedUser = localStorage.getItem('nearlook_logged_in_user');
+          if (storedUser) {
+            const parsedUser = JSON.parse(storedUser);
+            if (parsedUser?.organizationId) {
+              savedOrgId = parsedUser.organizationId;
+              localStorage.setItem('nearlook_active_org_id', parsedUser.organizationId);
+            }
+          }
+        } catch { /* ignore */ }
+      }
       if (typeof document !== 'undefined' && savedOrgId) {
         document.cookie = `nearlook_org_id=${encodeURIComponent(savedOrgId)}; path=/; max-age=2592000; SameSite=Lax`;
       }

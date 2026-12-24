@@ -24,8 +24,8 @@ export default function UniversalDocumentFooter({
   clientName
 }: UniversalDocumentFooterProps) {
   const bank = org?.bankDetails;
-  const terms = customTerms || org?.termsAndConditions || 'Standard commercial terms apply. All deliverables subject to verified milestone inspection.';
-  const lateFee = lateFeeClause || org?.lateFeeTerms || 'Invoices delayed beyond the due date are subject to compound late payment interest per week.';
+  const terms = customTerms !== undefined ? customTerms : (org?.termsAndConditions || 'Standard commercial terms apply. All deliverables subject to verified milestone inspection.');
+  const lateFee = lateFeeClause !== undefined ? lateFeeClause : (org?.lateFeeTerms || '');
   const orgName = org?.name || 'Authorized Provider';
 
   const hasBankDetails = bank && (bank.accountNumber || bank.bankName || bank.upiId);
@@ -73,22 +73,26 @@ export default function UniversalDocumentFooter({
       )}
 
       {/* Commercial Terms & Late Fee Policy */}
-      <div className="space-y-1.5 text-[11px] text-slate-500">
-        <div className="flex items-start gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <strong className="text-slate-700">Terms & Conditions:</strong> {terms}
-          </p>
+      {(terms || lateFee) && (
+        <div className="space-y-1.5 text-[11px] text-slate-500">
+          {terms && (
+            <div className="flex items-start gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <strong className="text-slate-700">Terms & Conditions:</strong> {terms}
+              </p>
+            </div>
+          )}
+          {lateFee && (
+            <div className="flex items-start gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+              <p className="text-amber-800 leading-relaxed font-medium">
+                <strong>Late Fee Policy:</strong> {lateFee}
+              </p>
+            </div>
+          )}
         </div>
-        {lateFee && (
-          <div className="flex items-start gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-            <p className="text-amber-800 leading-relaxed font-medium">
-              <strong>Late Fee Policy:</strong> {lateFee}
-            </p>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Signature & Seal Block */}
       {showSignatures && (

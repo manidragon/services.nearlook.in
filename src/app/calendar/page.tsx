@@ -171,7 +171,7 @@ export default function CalendarModule() {
           setAppointmentTypesList(parsed);
         }
       }
-    } catch {}
+    } catch { }
   }, [activeOrganization?.id]);
 
   const handleAddAppointmentType = (name: string) => {
@@ -191,7 +191,7 @@ export default function CalendarModule() {
     try {
       const orgKey = activeOrganization?.id || 'default';
       localStorage.setItem(`nearlook_apt_types_${orgKey}`, JSON.stringify(updated));
-    } catch {}
+    } catch { }
     setNewTypeName('');
     setShowAddTypeModal(false);
   };
@@ -202,7 +202,7 @@ export default function CalendarModule() {
     try {
       const orgKey = activeOrganization?.id || 'default';
       localStorage.setItem(`nearlook_apt_types_${orgKey}`, JSON.stringify(updated));
-    } catch {}
+    } catch { }
   };
 
   // Slide-over Drawer & Modals
@@ -240,7 +240,7 @@ export default function CalendarModule() {
     dueDate: new Date().toISOString().split('T')[0],
     dueTime: '10:30',
     priority: 'HIGH' as TaskPriority,
-    serviceCategory: 'SOFTWARE_DEV' as ServiceType,
+    serviceCategory: 'GENERAL_SERVICE' as ServiceType,
     clientId: '',
     projectId: '',
     assignedStaffId: ''
@@ -801,7 +801,7 @@ export default function CalendarModule() {
           dueDate: selectedDateStr,
           dueTime: '10:30',
           priority: 'HIGH',
-          serviceCategory: 'SOFTWARE_DEV',
+          serviceCategory: 'GENERAL_SERVICE',
           clientId: '',
           projectId: '',
           assignedStaffId: filterStaffId !== 'ALL' ? filterStaffId : ''
@@ -2815,8 +2815,8 @@ export default function CalendarModule() {
                         <div
                           key={m.id}
                           className={`p-2.5 rounded-xl text-xs space-y-1 ${isProvider
-                              ? 'bg-orange-50/80 border border-orange-200 ml-4 text-orange-950'
-                              : 'bg-white border border-slate-200 mr-4 text-slate-800'
+                            ? 'bg-orange-50/80 border border-orange-200 ml-4 text-orange-950'
+                            : 'bg-white border border-slate-200 mr-4 text-slate-800'
                             }`}
                         >
                           <div className="flex items-center justify-between text-[10px] font-bold opacity-80">

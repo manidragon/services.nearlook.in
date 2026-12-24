@@ -30,10 +30,34 @@ export async function GET(request: Request) {
       };
     });
 
+    // Also include this customer's Rental Requests / Bookings (with approval status)
+    const allReservations = DataService.getRentalReservations();
+    const cleanPhone = phone ? phone.replace(/\D/g, '') : '';
+    const cleanEmail = email ? email.trim().toLowerCase() : '';
+    const customerRentals = allReservations
+      .filter(r => {
+        if (cleanPhone && r.customerPhone && r.customerPhone.replace(/\D/g, '') === cleanPhone) return true;
+        if (cleanEmail && r.customerEmail && r.customerEmail.trim().toLowerCase() === cleanEmail) return true;
+        return false;
+      })
+      .map(r => {
+        const org = orgMap.get(r.organizationId);
+        return {
+          ...r,
+          isRental: true,
+          quantity: Math.max(1, Number(r.quantity) || 1),
+          providerName: org?.name || 'Verified Provider',
+          providerAddress: org?.address ? `${org.address}, ${org.city}` : 'Provider Office',
+          providerPhone: org?.phone || '',
+          providerLogo: org?.logoUrl || '/logo.png'
+        };
+      });
+
     return NextResponse.json({
       success: true,
       data: customerBookings,
-      count: customerBookings.length
+      rentalBookings: customerRentals,
+      count: customerBookings.length + customerRentals.length
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

@@ -166,9 +166,15 @@ export default function Dashboard() {
 
   const loadData = async () => {
     try {
-      const orgId = activeOrganization?.id || '';
-      const reqHeaders: HeadersInit = orgId ? { 'x-organization-id': orgId } : {};
-      const query = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : '';
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) {
+        setCatalogServices([]);
+        setLoading(false);
+        return;
+      }
+      const reqHeaders: HeadersInit = { 'x-organization-id': orgId };
+      const query = `?organizationId=${encodeURIComponent(orgId)}`;
 
       const [metricsRes, projectsRes, invoicesRes, vendorsRes, expensesRes, payRes, staffRes, clientsRes, tasksRes, aptsRes, catalogRes] = await Promise.all([
         fetch(`/api/metrics${query}`, { headers: reqHeaders }).then(r => r.json()).catch(() => ({ success: false })),
@@ -194,7 +200,11 @@ export default function Dashboard() {
       if (clientsRes.success) setClients(clientsRes.data || []);
       if (tasksRes.success) setOperationalTasks(tasksRes.data || []);
       if (aptsRes.success) setOperationalAppointments(aptsRes.data || []);
-      if (catalogRes?.success && Array.isArray(catalogRes.data)) setCatalogServices(catalogRes.data);
+      if (catalogRes?.success && Array.isArray(catalogRes.data)) {
+        setCatalogServices(catalogRes.data.filter((c: any) => c.organizationId === orgId));
+      } else {
+        setCatalogServices([]);
+      }
     } catch (err) {
       console.error('Error loading dashboard data:', err);
     } finally {

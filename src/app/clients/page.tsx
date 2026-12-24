@@ -488,7 +488,7 @@ export default function ClientsPage() {
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[11px] font-semibold">Account Manager</span>
-                    <strong className="text-orange-600">{selectedClient.assignedManager?.name || 'Alex Rivera'}</strong>
+                    <strong className="text-orange-600">{selectedClient.assignedManager?.name || 'Unassigned'}</strong>
                   </div>
                 </div>
               </div>
@@ -502,7 +502,7 @@ export default function ClientsPage() {
                       Encrypted Credentials Vault (AES-256)
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Encrypted WordPress, Meta Business Manager, Server & Analytics logins.
+                      Encrypted client account notes, documents, and saved access details.
                     </p>
                   </div>
 

@@ -36,7 +36,8 @@ import {
   Eye
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, RentalDurationUnit, RentalReservation, formatRentalUnitLabel, getRentalUnitDays, hasFeature } from '@/lib/types';
+import { ServiceCatalogueItem, ServicePricingType, PrebuiltServiceDefinition, RentalBillingUnit, RentalDurationUnit, RentalReservation, formatRentalUnitLabel, getRentalUnitDays, calculateRentalCharge, isHourlyRental, hasFeature, getRentalDayAvailability, getRentalRemainingForRange, isActiveBlockingReservation } from '@/lib/types';
+import RentalAvailabilityCalendar from '@/components/RentalAvailabilityCalendar';
 import { MARKETPLACE_CATEGORIES, getPrebuiltServicesForCategory } from '@/lib/marketplaceCategories';
 
 const PRICING_TYPE_LABELS: Record<ServicePricingType, string> = {
@@ -104,9 +105,17 @@ export default function ServicesPage() {
   const [bookingPickupTime, setBookingPickupTime] = useState('10:00');
   const [bookingReturnDate, setBookingReturnDate] = useState('');
   const [bookingReturnTime, setBookingReturnTime] = useState('18:00');
+  const [bookingQuantity, setBookingQuantity] = useState<number>(1);
+  const [bookingCustomDeposit, setBookingCustomDeposit] = useState<string>('0');
   const [bookingAdvancePaid, setBookingAdvancePaid] = useState<number>(0);
   const [bookingNotes, setBookingNotes] = useState('');
   const [bookingSaving, setBookingSaving] = useState(false);
+
+  // Approve Pending Rental Request Modal State (Provider can customize deposit to ₹0 or reduced amount)
+  const [approvingReservation, setApprovingReservation] = useState<RentalReservation | null>(null);
+  const [approveDeposit, setApproveDeposit] = useState<string>('0');
+  const [approveQty, setApproveQty] = useState<number>(1);
+  const [approveSaving, setApproveSaving] = useState(false);
 
   // Return & Balance Settlement Modal State
   const [settlingReservation, setSettlingReservation] = useState<RentalReservation | null>(null);
@@ -127,6 +136,7 @@ export default function ServicesPage() {
   const [rentalBillingUnit, setRentalBillingUnit] = useState<RentalBillingUnit>('PER_DAY');
   const [rentalDurationValue, setRentalDurationValue] = useState<number>(3);
   const [rentalDurationUnit, setRentalDurationUnit] = useState<RentalDurationUnit>('DAYS');
+  const [rentalExtraRate, setRentalExtraRate] = useState<string>('');
   const [rentalDeposit, setRentalDeposit] = useState<number>(5000);
   const [rentalStock, setRentalStock] = useState<number>(1);
   const [rentalTermsAndCare, setRentalTermsAndCare] = useState('');
@@ -160,9 +170,12 @@ export default function ServicesPage() {
   const loadServices = async () => {
     try {
       setLoading(true);
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId;
-      if (!orgId) return;
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) {
+        setServices([]);
+        return;
+      }
       const headers = { 'x-organization-id': orgId };
       const [catRes, rentalsRes, cliRes] = await Promise.all([
         fetch(`/api/services/catalog?organizationId=${encodeURIComponent(orgId)}`, { headers }),
@@ -171,7 +184,9 @@ export default function ServicesPage() {
       ]);
       const data = await catRes.json();
       if (data.success && Array.isArray(data.data)) {
-        setServices(data.data);
+        setServices(data.data.filter((s: ServiceCatalogueItem) => s.organizationId === orgId));
+      } else {
+        setServices([]);
       }
       if (rentalsRes) {
         const rData = await rentalsRes.json().catch(() => null);
@@ -259,6 +274,7 @@ export default function ServicesPage() {
     setRentalBillingUnit('PER_DAY');
     setRentalDurationValue(3);
     setRentalDurationUnit('DAYS');
+    setRentalExtraRate('');
     setRentalDeposit(5000);
     setRentalStock(1);
     setRentalTermsAndCare('Includes premium protective packaging. Valid Govt ID proof required at pickup. Return on scheduled date in original condition.');
@@ -282,6 +298,7 @@ export default function ServicesPage() {
     setRentalBillingUnit(item.rentalBillingUnit || 'PER_DAY');
     setRentalDurationValue(item.rentalDurationValue || 3);
     setRentalDurationUnit(item.rentalDurationUnit || 'DAYS');
+    setRentalExtraRate(item.rentalExtraRate ? String(item.rentalExtraRate) : '');
     setRentalDeposit(item.securityDeposit ?? 5000);
     setRentalStock(item.availableStock ?? 1);
     setRentalTermsAndCare(item.termsAndCare || '');
@@ -333,8 +350,9 @@ export default function ServicesPage() {
       setSubmitting(true);
       setError(null);
 
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || 'org-nearlook-01';
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) { setError('Active business workspace not found.'); return; }
 
       const payload = {
         organizationId: orgId,
@@ -348,6 +366,7 @@ export default function ServicesPage() {
         basePrice: Number(rentalRate),
         startingPriceAt: Number(rentalRate),
         rentalRate: Number(rentalRate),
+        rentalExtraRate: rentalExtraRate ? Number(rentalExtraRate) : undefined,
         rentalBillingUnit,
         rentalDurationValue: (rentalBillingUnit === 'CUSTOM' || rentalBillingUnit === 'PER_EVENT') ? Number(rentalDurationValue || 1) : undefined,
         rentalDurationUnit: (rentalBillingUnit === 'CUSTOM' || rentalBillingUnit === 'PER_EVENT') ? rentalDurationUnit : undefined,
@@ -444,8 +463,9 @@ export default function ServicesPage() {
       setSubmitting(true);
       setError(null);
 
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || 'org-nearlook-01';
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) { setError('Active business workspace not found.'); return; }
 
       const payloadItems = itemsToAdd.map(({ service, startingPrice }) => ({
         organizationId: orgId,
@@ -511,8 +531,9 @@ export default function ServicesPage() {
       setSubmitting(true);
       setError(null);
 
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId || 'org-nearlook-01';
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      if (!orgId) { setError('Active business workspace not found.'); return; }
 
       const payload = {
         organizationId: orgId,
@@ -666,7 +687,10 @@ export default function ServicesPage() {
     setBookingCustomerEmail('');
     setBookingPickupDate(pickup.toISOString().split('T')[0]);
     setBookingReturnDate(ret.toISOString().split('T')[0]);
-    setBookingAdvancePaid(targetProduct?.securityDeposit || 0);
+    setBookingQuantity(1);
+    const defaultDep = Number(targetProduct?.securityDeposit || 0);
+    setBookingCustomDeposit(String(defaultDep));
+    setBookingAdvancePaid(defaultDep);
     setBookingNotes('');
     setShowBookRentalModal(true);
   };
@@ -683,15 +707,30 @@ export default function ServicesPage() {
   }, [bookingPickupDate, bookingReturnDate]);
 
   const bookingCalc = useMemo(() => {
-    const rate = Number(selectedBookingProduct?.rentalRate ?? selectedBookingProduct?.basePrice ?? 0);
-    const deposit = Number(selectedBookingProduct?.securityDeposit ?? 0);
-    const unitDays = selectedBookingProduct ? getRentalUnitDays(selectedBookingProduct) : 1;
-    const unitsCharged = Math.max(1, Math.ceil(bookingDaysCount / unitDays));
-    const rentalAmount = unitsCharged * rate;
+    const qty = Math.max(1, Math.floor(Number(bookingQuantity) || 1));
+    const breakdown = calculateRentalCharge(
+      selectedBookingProduct,
+      bookingPickupDate,
+      bookingReturnDate,
+      bookingPickupTime,
+      bookingReturnTime,
+      currencySymbol
+    );
+    const rentalAmount = breakdown.rentalAmount * qty;
+    const deposit = bookingCustomDeposit === '' ? 0 : Math.max(0, Number(bookingCustomDeposit) || 0);
     const totalPayable = rentalAmount + deposit;
     const balanceDue = Math.max(0, totalPayable - Number(bookingAdvancePaid || 0));
-    return { rate, deposit, unitDays, unitsCharged, rentalAmount, totalPayable, balanceDue };
-  }, [selectedBookingProduct, bookingDaysCount, bookingAdvancePaid]);
+    return {
+      ...breakdown,
+      qty,
+      unitRentalAmount: breakdown.rentalAmount,
+      rentalAmount,
+      deposit,
+      totalPayable,
+      unitDays: breakdown.packageSize,
+      balanceDue
+    };
+  }, [selectedBookingProduct, bookingPickupDate, bookingReturnDate, bookingPickupTime, bookingReturnTime, bookingQuantity, bookingCustomDeposit, bookingAdvancePaid, currencySymbol]);
 
   const handleSaveRentalBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -701,8 +740,9 @@ export default function ServicesPage() {
     }
     setBookingSaving(true);
     try {
-      const savedOrgId = typeof window !== 'undefined' ? localStorage.getItem('nearlook_active_org_id') : '';
-      const orgId = activeOrganization?.id || (currentUser as any)?.organizationId || savedOrgId;
+      const savedOrgId = typeof window !== 'undefined' ? (localStorage.getItem('nearlook_active_org_id') || '') : '';
+      const orgId = activeOrganization?.id || savedOrgId || '';
+      const customDepVal = bookingCustomDeposit === '' ? 0 : Math.max(0, Number(bookingCustomDeposit) || 0);
       const res = await fetch('/api/rentals/book', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(orgId ? { 'x-organization-id': orgId } : {}) },
@@ -717,6 +757,8 @@ export default function ServicesPage() {
           pickupTime: bookingPickupTime,
           returnDate: bookingReturnDate,
           returnTime: bookingReturnTime,
+          quantity: Math.max(1, Math.floor(Number(bookingQuantity) || 1)),
+          securityDepositOverride: customDepVal,
           advancePaid: Number(bookingAdvancePaid || 0),
           notes: bookingNotes
         })
@@ -725,8 +767,9 @@ export default function ServicesPage() {
       if (data.success) {
         setShowBookRentalModal(false);
         await loadServices();
+        window.dispatchEvent(new CustomEvent('crm-data-updated'));
         setTypeFilter('BOOKINGS');
-        setToastMsg(`✅ Rental booked for ${bookingDaysCount} days! Return due on ${bookingReturnDate}.`);
+        setToastMsg(`✅ Rental booked (${bookingQuantity} pc${bookingQuantity > 1 ? 's' : ''}) for ${bookingDaysCount} day${bookingDaysCount > 1 ? 's' : ''}! Return due on ${bookingReturnDate}.`);
         setTimeout(() => setToastMsg(null), 4000);
       } else {
         alert(data.error || 'Failed to book rental.');
@@ -735,6 +778,49 @@ export default function ServicesPage() {
       alert('Error booking rental: ' + (err.message || 'Network error'));
     } finally {
       setBookingSaving(false);
+    }
+  };
+
+  const handleOpenApproveModal = (res: RentalReservation) => {
+    setApprovingReservation(res);
+    setApproveDeposit(String(Math.max(0, Number(res.securityDeposit) || 0)));
+    setApproveQty(Math.max(1, Number(res.quantity) || 1));
+  };
+
+  const handleConfirmApproveRequest = async () => {
+    if (!approvingReservation) return;
+    setApproveSaving(true);
+    try {
+      const origQty = Math.max(1, Number(approvingReservation.quantity) || 1);
+      const unitRent = origQty > 0 ? Number(approvingReservation.rentalAmount || 0) / origQty : Number(approvingReservation.rentalAmount || 0);
+      const finalQty = Math.max(1, Math.floor(Number(approveQty) || 1));
+      const finalRent = Math.round(unitRent * finalQty);
+      const finalDeposit = approveDeposit === '' ? 0 : Math.max(0, Number(approveDeposit) || 0);
+      const r = await fetch('/api/rentals', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: approvingReservation.id,
+          status: 'RESERVED',
+          quantity: finalQty,
+          rentalAmount: finalRent,
+          securityDeposit: finalDeposit
+        })
+      });
+      const data = await r.json();
+      if (data.success) {
+        setApprovingReservation(null);
+        await loadServices();
+        window.dispatchEvent(new CustomEvent('crm-data-updated'));
+        setToastMsg(`✅ Request approved! ${finalQty} pc(s) reserved • Deposit: ${currencySymbol}${finalDeposit.toLocaleString()} (Invoice & Calendar synced).`);
+        setTimeout(() => setToastMsg(null), 4500);
+      } else {
+        alert(data.error || 'Failed to approve request.');
+      }
+    } catch (err: any) {
+      alert('Error approving request: ' + (err.message || 'Network error'));
+    } finally {
+      setApproveSaving(false);
     }
   };
 
@@ -748,14 +834,17 @@ export default function ServicesPage() {
       const data = await res.json();
       if (data.success) {
         await loadServices();
+        window.dispatchEvent(new CustomEvent('crm-data-updated'));
         setToastMsg(
           status === 'RESERVED'
             ? '✅ Booking approved & added to Calendar!'
             : status === 'PICKED_UP'
               ? '📦 Item marked as Picked Up / Out on Rent!'
-              : 'Rental booking cancelled.'
+              : 'Rental cancelled — dates & quantity are available again.'
         );
         setTimeout(() => setToastMsg(null), 3500);
+      } else {
+        alert(data.error || 'Failed to update rental status.');
       }
     } catch (err) {
       console.error('Failed to update rental status:', err);
@@ -1153,6 +1242,9 @@ export default function ServicesPage() {
                     <div className="space-y-2 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-black text-sm text-slate-900">{res.productTitle}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-purple-800 rounded border border-purple-200">
+                          Qty: {Math.max(1, Number(res.quantity) || 1)}
+                        </span>
                         {res.sku && (
                           <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded">
                             SKU: {res.sku}
@@ -1228,28 +1320,41 @@ export default function ServicesPage() {
                           <>
                             <button
                               type="button"
-                              onClick={() => handleUpdateRentalStatus(res.id, 'RESERVED')}
+                              onClick={() => handleOpenApproveModal(res)}
                               className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
                             >
-                              Approve & Reserve
+                              Accept &amp; Reserve
                             </button>
                             <button
                               type="button"
                               onClick={() => handleUpdateRentalStatus(res.id, 'CANCELLED')}
                               className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition cursor-pointer"
                             >
-                              Decline
+                              Reject
                             </button>
                           </>
                         )}
                         {res.status === 'RESERVED' && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateRentalStatus(res.id, 'PICKED_UP')}
-                            className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
-                          >
-                            Mark Picked Up
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateRentalStatus(res.id, 'PICKED_UP')}
+                              className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
+                            >
+                              Mark Picked Up
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm(`Cancel reservation for ${res.customerName}? Dates ${res.pickupDate} → ${res.returnDate} will immediately reopen for booking.`)) {
+                                  handleUpdateRentalStatus(res.id, 'CANCELLED');
+                                }
+                              }}
+                              className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </>
                         )}
                         {(res.status === 'RESERVED' || res.status === 'PICKED_UP') && balDue > 0 && (
                           <button
@@ -1330,9 +1435,14 @@ export default function ServicesPage() {
             const billingUnitText = formatRentalUnitLabel(service);
 
             if (isRental) {
-              const totalStock = Number(service.availableStock || 1);
-              const outCount = rentalReservations.filter(r => r.productId === service.id && r.status === 'PICKED_UP').length;
-              const remainingStock = Math.max(0, totalStock - outCount);
+              const totalStock = Math.max(1, Number(service.availableStock || 1));
+              const prodRes = rentalReservations.filter(r => r.productId === service.id);
+              const todayAvail = getRentalDayAvailability(prodRes, totalStock, todayStr);
+              const remainingStock = todayAvail.remainingQty;
+              const pendingCount = prodRes.filter(r => r.status === 'PENDING_APPROVAL').length;
+              const upcomingReservedQty = prodRes
+                .filter(r => isActiveBlockingReservation(r.status) && r.returnDate >= todayStr)
+                .reduce((sum, r) => sum + Math.max(1, Number(r.quantity) || 1), 0);
               const imgs = service.galleryImages && service.galleryImages.length > 0
                 ? service.galleryImages
                 : (service.coverImage || service.imageUrl ? [service.coverImage || service.imageUrl!] : []);
@@ -1415,6 +1525,8 @@ export default function ServicesPage() {
 
                       <p className="text-[10px] sm:text-xs text-slate-500 line-clamp-1">
                         {service.sku ? `#${service.sku} • ` : ''}{service.featuredOnMarketplace ? 'Live on Market' : 'Hidden'}
+                        {upcomingReservedQty > 0 ? ` • ${upcomingReservedQty} booked` : ''}
+                        {pendingCount > 0 ? ` • ${pendingCount} req.` : ''}
                       </p>
                     </div>
                   </div>
@@ -2259,20 +2371,20 @@ export default function ServicesPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Refundable Deposit ({currencySymbol}) *</label>
+                  <label className="font-bold text-slate-700">Refundable Deposit ({currencySymbol}) (Optional)</label>
                   <input
                     type="number"
                     min="0"
+                    placeholder="0 if none"
                     value={rentalDeposit}
-                    onChange={(e) => setRentalDeposit(Number(e.target.value))}
+                    onChange={(e) => setRentalDeposit(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-black text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    required
                   />
                 </div>
               </div>
 
               {(rentalBillingUnit === 'CUSTOM' || rentalBillingUnit === 'PER_EVENT') && (
-                <div className="grid grid-cols-2 gap-3 p-3 bg-purple-50/70 border border-purple-200 rounded-2xl">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-purple-50/70 border border-purple-200 rounded-2xl">
                   <div className="space-y-1">
                     <label className="font-bold text-purple-900">Duration Value *</label>
                     <input
@@ -2297,8 +2409,47 @@ export default function ServicesPage() {
                       <option value="MONTHS">Months</option>
                     </select>
                   </div>
+                  <div className="col-span-2 sm:col-span-1 space-y-1">
+                    <label className="font-bold text-purple-900">
+                      Extra {rentalDurationUnit === 'HOURS' ? 'Hour' : 'Day'} Rate (Optional)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Next pkg if empty"
+                      value={rentalExtraRate}
+                      onChange={(e) => setRentalExtraRate(e.target.value)}
+                      className="w-full bg-white border border-purple-200 rounded-xl px-3 py-1.5 text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
                 </div>
               )}
+
+              {(rentalBillingUnit === 'PER_WEEK' || rentalBillingUnit === 'PER_MONTH') && (
+                <div className="p-3 bg-purple-50/70 border border-purple-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label className="font-bold text-purple-900 text-xs">Extra Day Rate beyond {rentalBillingUnit === 'PER_WEEK' ? '7' : '30'} days (Optional)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Charges next block if empty"
+                    value={rentalExtraRate}
+                    onChange={(e) => setRentalExtraRate(e.target.value)}
+                    className="w-full sm:w-44 bg-white border border-purple-200 rounded-xl px-3 py-1.5 text-slate-900 font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+              )}
+
+              {/* Live Pricing Rule Preview */}
+              <div className="px-3 py-2 bg-purple-50/50 border border-purple-200/80 rounded-xl text-[11px] text-purple-900 font-medium">
+                <strong>Pricing rule preview:</strong>{' '}
+                {rentalBillingUnit === 'PER_HOUR' && `Charges ${currencySymbol}${Number(rentalRate || 0).toLocaleString()} for every hour booked (pickup date + time to return date + time).`}
+                {rentalBillingUnit === 'PER_DAY' && `Charges ${currencySymbol}${Number(rentalRate || 0).toLocaleString()} per day booked (e.g. 2 days = ${currencySymbol}${(Number(rentalRate || 0) * 2).toLocaleString()}).`}
+                {(rentalBillingUnit === 'PER_EVENT' || rentalBillingUnit === 'CUSTOM') &&
+                  `Covers up to ${rentalDurationValue || 1} ${(rentalDurationUnit || 'DAYS').toLowerCase()} for ${currencySymbol}${Number(rentalRate || 0).toLocaleString()}.${Number(rentalExtraRate) > 0 ? ` Extra ${rentalDurationUnit === 'HOURS' ? 'hour' : 'day'}: ${currencySymbol}${Number(rentalExtraRate).toLocaleString()}.` : ' Extensions charge another package block.'}`}
+                {rentalBillingUnit === 'PER_WEEK' && `Covers up to 7 days for ${currencySymbol}${Number(rentalRate || 0).toLocaleString()}.${Number(rentalExtraRate) > 0 ? ` Extra day: ${currencySymbol}${Number(rentalExtraRate).toLocaleString()}.` : ' Extensions charge another week.'}`}
+                {rentalBillingUnit === 'PER_MONTH' && `Covers up to 30 days for ${currencySymbol}${Number(rentalRate || 0).toLocaleString()}.${Number(rentalExtraRate) > 0 ? ` Extra day: ${currencySymbol}${Number(rentalExtraRate).toLocaleString()}.` : ' Extensions charge another month.'}`}
+                {` Refundable deposit: ${currencySymbol}${Number(rentalDeposit || 0).toLocaleString()} (tracked separately).`}
+              </div>
 
               {/* Stock & Marketplace Toggle */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2415,7 +2566,12 @@ export default function ServicesPage() {
                     const pId = e.target.value;
                     setBookingProductId(pId);
                     const p = rentalProducts.find(x => x.id === pId);
-                    if (p) setBookingAdvancePaid(p.securityDeposit || 0);
+                    if (p) {
+                      const defDep = Number(p.securityDeposit || 0);
+                      setBookingQuantity(1);
+                      setBookingCustomDeposit(String(defDep));
+                      setBookingAdvancePaid(defDep);
+                    }
                   }}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
@@ -2480,69 +2636,53 @@ export default function ServicesPage() {
                 </div>
               </div>
 
-              {/* Mini Availability Calendar */}
+              {/* Shared Availability Calendar */}
               {selectedBookingProduct && (() => {
                 const totalStock = Math.max(1, Number(selectedBookingProduct.availableStock || 1));
-                const activeForProduct = rentalReservations.filter(
-                  r => r.productId === selectedBookingProduct.id && (r.status === 'RESERVED' || r.status === 'PICKED_UP')
+                const activeForProduct = rentalReservations.filter(r => r.productId === selectedBookingProduct.id);
+                const rangeCheck = getRentalRemainingForRange(
+                  activeForProduct,
+                  totalStock,
+                  bookingPickupDate,
+                  bookingReturnDate,
+                  bookingPickupTime,
+                  bookingReturnTime
                 );
-                const refDate = bookingPickupDate ? new Date(bookingPickupDate) : new Date();
-                const calYear = refDate.getFullYear();
-                const calMonth = refDate.getMonth();
-                const daysInCalMonth = new Date(calYear, calMonth + 1, 0).getDate();
-                const monthLabel = refDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                const overlapCount = bookingPickupDate && bookingReturnDate
-                  ? activeForProduct.filter(r => r.pickupDate <= bookingReturnDate && r.returnDate >= bookingPickupDate).length
-                  : 0;
-                const isConflict = overlapCount >= totalStock;
 
                 return (
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-black text-slate-800">
-                        📅 Availability Calendar ({monthLabel}) • {totalStock} Unit{totalStock > 1 ? 's' : ''} Total
-                      </span>
-                      <div className="flex items-center gap-2 text-[10px] font-bold">
-                        <span className="flex items-center gap-1 text-emerald-700"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>Available</span>
-                        <span className="flex items-center gap-1 text-rose-700"><span className="w-2 h-2 rounded-full bg-rose-500"></span>Booked</span>
-                        <span className="flex items-center gap-1 text-indigo-700"><span className="w-2 h-2 rounded-full bg-indigo-600"></span>Selected</span>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-7 gap-1 text-center">
-                      {Array.from({ length: daysInCalMonth }).map((_, idx) => {
-                        const dNum = idx + 1;
-                        const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
-                        const bookedOnDay = activeForProduct.filter(r => r.pickupDate <= dStr && r.returnDate >= dStr).length;
-                        const fullOnDay = bookedOnDay >= totalStock;
-                        const inSelected = bookingPickupDate && bookingReturnDate && dStr >= bookingPickupDate && dStr <= bookingReturnDate;
-                        return (
-                          <button
-                            key={dStr}
-                            type="button"
-                            disabled={fullOnDay}
-                            onClick={() => {
-                              setBookingPickupDate(dStr);
-                              const nextRet = new Date(dStr);
-                              nextRet.setDate(nextRet.getDate() + (bookingCalc.unitDays || 3));
-                              setBookingReturnDate(nextRet.toISOString().split('T')[0]);
-                            }}
-                            className={`py-1 rounded-lg text-[10px] font-bold transition ${fullOnDay
-                              ? 'bg-rose-100 text-rose-700 border border-rose-200 cursor-not-allowed line-through'
-                              : inSelected
-                                ? 'bg-indigo-600 text-white shadow-xs cursor-pointer'
-                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer'
-                              }`}
-                            title={fullOnDay ? `Booked (${bookedOnDay}/${totalStock})` : `Available — click to pick ${dStr}`}
-                          >
-                            {dNum}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {isConflict && (
-                      <div className="p-2 bg-rose-100 border border-rose-300 rounded-xl text-[11px] font-bold text-rose-800 flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                        <span>Selected dates overlap with an existing booking ({activeForProduct.map(r => `${r.pickupDate} → ${r.returnDate}`).join(', ')}). Please pick available green dates.</span>
+                  <div className="space-y-2.5">
+                    <RentalAvailabilityCalendar
+                      reservations={activeForProduct}
+                      totalStock={totalStock}
+                      pickupDate={bookingPickupDate}
+                      returnDate={bookingReturnDate}
+                      pickupTime={bookingPickupTime}
+                      returnTime={bookingReturnTime}
+                      defaultDurationDays={bookingCalc.unitDays || 1}
+                      requestedQuantity={bookingQuantity}
+                      onSelectPickupDate={(dStr, suggestedRet) => {
+                        setBookingPickupDate(dStr);
+                        if (suggestedRet) setBookingReturnDate(suggestedRet);
+                      }}
+                    />
+
+                    {/* Quantity Selector */}
+                    {totalStock > 1 && (
+                      <div className="flex items-center justify-between gap-3 p-2.5 bg-purple-50/70 border border-purple-200 rounded-xl">
+                        <div>
+                          <label className="block text-[11px] font-bold text-purple-950">Quantity / Pieces</label>
+                          <span className="text-[10px] text-purple-700">
+                            {rangeCheck.remainingQty} of {totalStock} available for selected dates
+                          </span>
+                        </div>
+                        <input
+                          type="number"
+                          min={1}
+                          max={Math.max(1, rangeCheck.remainingQty)}
+                          value={bookingQuantity}
+                          onChange={(e) => setBookingQuantity(Math.max(1, Math.min(Math.max(1, rangeCheck.remainingQty), Number(e.target.value) || 1)))}
+                          className="w-20 bg-white border border-purple-300 rounded-lg px-2.5 py-1.5 text-center font-mono font-black text-slate-900 text-xs"
+                        />
                       </div>
                     )}
                   </div>
@@ -2599,13 +2739,49 @@ export default function ServicesPage() {
 
               {/* Live Price & Deposit Calculation Box */}
               <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-2xl space-y-2">
-                <div className="flex items-center justify-between text-slate-700">
-                  <span>Rental ({bookingDaysCount} day{bookingDaysCount > 1 ? 's' : ''} • {bookingCalc.unitsCharged} × {currencySymbol}{bookingCalc.rate.toLocaleString()})</span>
-                  <span className="font-bold font-mono">{currencySymbol}{bookingCalc.rentalAmount.toLocaleString()}</span>
+                <div className="flex items-center justify-between text-slate-700 gap-2">
+                  <span>Rental ({bookingCalc.durationLabel}{bookingCalc.qty > 1 ? ` × ${bookingCalc.qty} pcs` : ''} • {bookingCalc.breakdownText})</span>
+                  <span className="font-bold font-mono shrink-0">{currencySymbol}{bookingCalc.rentalAmount.toLocaleString()}</span>
                 </div>
-                <div className="flex items-center justify-between text-purple-800">
-                  <span>Refundable Security Deposit</span>
-                  <span className="font-bold font-mono">{currencySymbol}{bookingCalc.deposit.toLocaleString()}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-purple-800">
+                  <div>
+                    <span className="font-semibold">Refundable Deposit (Customizable)</span>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setBookingCustomDeposit('0')}
+                        className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white border border-purple-200 text-purple-700 hover:bg-purple-100 cursor-pointer"
+                      >
+                        Waive (₹0)
+                      </button>
+                      {selectedBookingProduct && Number(selectedBookingProduct.securityDeposit || 0) > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setBookingCustomDeposit(String(Math.round((Number(selectedBookingProduct.securityDeposit || 0) * bookingCalc.qty) / 2)))}
+                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white border border-purple-200 text-purple-700 hover:bg-purple-100 cursor-pointer"
+                          >
+                            50%
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBookingCustomDeposit(String(Number(selectedBookingProduct.securityDeposit || 0) * bookingCalc.qty))}
+                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white border border-purple-200 text-purple-700 hover:bg-purple-100 cursor-pointer"
+                          >
+                            Default
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    type="number"
+                    min={0}
+                    value={bookingCustomDeposit}
+                    onChange={(e) => setBookingCustomDeposit(e.target.value)}
+                    className="w-28 bg-white border border-purple-300 rounded-lg px-2 py-1 text-right font-mono font-bold text-purple-900 text-xs"
+                    placeholder="0"
+                  />
                 </div>
                 <div className="flex items-center justify-between text-slate-900 font-black pt-1.5 border-t border-indigo-200">
                   <span>Total Payable (Rent + Deposit)</span>
@@ -2663,6 +2839,119 @@ export default function ServicesPage() {
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* APPROVE RENTAL REQUEST MODAL (CUSTOMIZE DEPOSIT ₹0+ & QUANTITY) */}
+      {/* ========================================================================= */}
+      {approvingReservation && (() => {
+        const prod = rentalProducts.find(p => p.id === approvingReservation.productId);
+        const totalStock = Math.max(1, Number(prod?.availableStock || 1));
+        const prodRes = rentalReservations.filter(r => r.productId === approvingReservation.productId);
+        const rangeCheck = getRentalRemainingForRange(
+          prodRes,
+          totalStock,
+          approvingReservation.pickupDate,
+          approvingReservation.returnDate,
+          approvingReservation.pickupTime,
+          approvingReservation.returnTime,
+          approvingReservation.id
+        );
+        const origQty = Math.max(1, Number(approvingReservation.quantity) || 1);
+        const unitRent = origQty > 0 ? Number(approvingReservation.rentalAmount || 0) / origQty : 0;
+        const unitDefaultDep = Number(prod?.securityDeposit || 0);
+        const finalRent = Math.round(unitRent * approveQty);
+        const finalDep = approveDeposit === '' ? 0 : Math.max(0, Number(approveDeposit) || 0);
+        const isInsufficient = approveQty > rangeCheck.remainingQty;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3 text-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div>
+                  <h3 className="font-black text-sm text-slate-900">Accept Rental Request</h3>
+                  <p className="text-[11px] text-slate-500">{approvingReservation.productTitle} • {approvingReservation.customerName}</p>
+                </div>
+                <button type="button" onClick={() => setApprovingReservation(null)} className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-[11px]">
+                <div className="flex justify-between"><span className="text-slate-500">Customer:</span><strong>{approvingReservation.customerName} ({approvingReservation.customerPhone})</strong></div>
+                <div className="flex justify-between"><span className="text-slate-500">Dates:</span><strong className="font-mono text-indigo-700">{approvingReservation.pickupDate} → {approvingReservation.returnDate}</strong></div>
+                <div className="flex justify-between"><span className="text-slate-500">Available Stock:</span><strong className={rangeCheck.remainingQty > 0 ? 'text-emerald-700' : 'text-rose-700'}>{rangeCheck.remainingQty} of {totalStock} left</strong></div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Quantity to Reserve</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={Math.max(1, rangeCheck.remainingQty)}
+                    value={approveQty}
+                    onChange={(e) => setApproveQty(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Refundable Deposit ({currencySymbol})</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={approveDeposit}
+                    onChange={(e) => setApproveDeposit(e.target.value)}
+                    placeholder="0 (Waived)"
+                    className="w-full bg-amber-50/60 border border-amber-200 rounded-xl px-3 py-2 font-mono font-bold text-amber-950"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button type="button" onClick={() => setApproveDeposit('0')} className="px-2 py-1 text-[10px] font-bold bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 cursor-pointer">
+                  Waive Deposit (₹0)
+                </button>
+                {unitDefaultDep > 0 && (
+                  <>
+                    <button type="button" onClick={() => setApproveDeposit(String(Math.round((unitDefaultDep * approveQty) / 2)))} className="px-2 py-1 text-[10px] font-bold bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg text-amber-900 cursor-pointer">
+                      50% ({currencySymbol}{Math.round((unitDefaultDep * approveQty) / 2).toLocaleString()})
+                    </button>
+                    <button type="button" onClick={() => setApproveDeposit(String(unitDefaultDep * approveQty))} className="px-2 py-1 text-[10px] font-bold bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg text-purple-900 cursor-pointer">
+                      Default ({currencySymbol}{(unitDefaultDep * approveQty).toLocaleString()})
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div className="p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl space-y-1 text-[11px]">
+                <div className="flex justify-between"><span>Rental Fee (Revenue):</span><strong className="font-mono">{currencySymbol}{finalRent.toLocaleString()}</strong></div>
+                <div className="flex justify-between text-purple-800"><span>Refundable Deposit (Liability):</span><strong className="font-mono">{currencySymbol}{finalDep.toLocaleString()}</strong></div>
+                <div className="flex justify-between pt-1 border-t border-indigo-200 font-black"><span>Total Cash Due at Pickup:</span><span className="font-mono">{currencySymbol}{(finalRent + finalDep).toLocaleString()}</span></div>
+              </div>
+
+              {isInsufficient && (
+                <div className="p-2 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-bold text-[11px]">
+                  Insufficient stock on these dates ({rangeCheck.remainingQty} left). Reject or reduce quantity.
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onClick={() => setApprovingReservation(null)} className="px-3 py-1.5 bg-slate-100 rounded-lg font-semibold text-slate-700 cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={approveSaving || isInsufficient}
+                  onClick={handleConfirmApproveRequest}
+                  className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg font-bold cursor-pointer"
+                >
+                  {approveSaving ? 'Reserving...' : 'Accept & Reserve'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ========================================================================= */}
       {/* RETURN & BALANCE SETTLEMENT MODAL */}

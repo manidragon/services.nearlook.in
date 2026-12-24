@@ -18,20 +18,21 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const targetOrgId = body.organizationId || getRequestOrgId(req);
-    const { title, clientId, domain, techStack, totalValue, advanceRequired, dueDate, startDate, description, assignedLeadName, status, milestones, contractType, location, category, budget, gstAmount } = body;
+    const { title, clientId, domain, techStack, totalValue, advanceRequired, securityDeposit, dueDate, startDate, description, assignedLeadName, status, milestones, contractType, location, category, budget, gstAmount } = body;
 
-    if (!title || !clientId || !totalValue) {
-      return NextResponse.json({ success: false, error: 'Project Title, Client, and Total Contract Value are required' }, { status: 400 });
+    if (!title || !clientId || totalValue === undefined || totalValue === '') {
+      return NextResponse.json({ success: false, error: 'Project Title, Client, and Total Value are required' }, { status: 400 });
     }
 
     const newProject = DataService.addProject({
       organizationId: targetOrgId,
       title,
       clientId,
-      domain: domain || 'SOFTWARE',
+      domain: domain || 'SERVICE',
       techStack: techStack || '',
       totalValue: Number(totalValue),
-      advanceRequired: advanceRequired ? Number(advanceRequired) : undefined,
+      advanceRequired: advanceRequired !== undefined && advanceRequired !== '' ? Number(advanceRequired) : undefined,
+      securityDeposit: securityDeposit !== undefined && securityDeposit !== '' ? Number(securityDeposit) : 0,
       dueDate,
       startDate,
       description,

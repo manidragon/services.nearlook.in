@@ -25,6 +25,7 @@ export async function POST(req: Request) {
       type, 
       amount, 
       subtotal, 
+      securityDeposit,
       gstType, 
       dueDate, 
       lineItems, 
@@ -69,10 +70,12 @@ export async function POST(req: Request) {
     }
 
     const newInvoice = await DataService.createInvoice({
+      organizationId: targetOrgId,
       clientId,
       projectId: projectId || undefined,
       type: type || 'RECURRING_RETAINER',
       subtotal: calculatedSubtotal,
+      securityDeposit: securityDeposit !== undefined ? Number(securityDeposit) : undefined,
       gstType: gstType || 'NO_GST',
       dueDate,
       lineItems: lineItems || [

@@ -91,6 +91,123 @@ body {
   display: none;
 }
 
+/* =========================================================================
+   Global Zero-Horizontal-Scroll Responsive Data Tables
+   - Mobile & Tablet (< 1024px): clean 2-column compact cards with field labels
+   - Desktop (>= 1024px): fixed non-scrolling tables with neat text wrapping
+   - Print & [data-keep-table] / #printable-document remain untouched
+   ========================================================================= */
+@media screen and (max-width: 1023px) {
+  .nl-auto-table-wrap {
+    overflow-x: visible !important;
+    padding: 8px;
+    background: #f8fafc;
+  }
+
+  table.nl-auto-table {
+    display: block !important;
+    width: 100% !important;
+    border-collapse: separate !important;
+  }
+
+  table.nl-auto-table > thead {
+    display: none !important;
+  }
+
+  table.nl-auto-table > tbody {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  table.nl-auto-table > tbody > tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    width: 100%;
+  }
+
+  table.nl-auto-table > tbody > tr > td {
+    display: block !important;
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  table.nl-auto-table > tbody > tr > td[data-full-row="true"] {
+    grid-column: 1 / -1;
+    text-align: center !important;
+    padding: 16px 8px !important;
+  }
+
+  table.nl-auto-table > tbody > tr > td:first-child:not([data-full-row="true"]) {
+    grid-column: 1 / -1;
+    padding-bottom: 6px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+
+  table.nl-auto-table > tbody > tr > td[data-actions="true"] {
+    grid-column: 1 / -1;
+    padding-top: 6px !important;
+    border-top: 1px solid #f1f5f9 !important;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  table.nl-auto-table > tbody > tr > td[data-actions="true"] > div {
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+  }
+
+  table.nl-auto-table > tbody > tr > td[data-label]:not([data-label=""]):not([data-actions="true"]):not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #94a3b8;
+    margin-bottom: 2px;
+  }
+
+  table.nl-auto-table > tbody > tr > td .whitespace-nowrap,
+  table.nl-auto-table > tbody > tr > td.whitespace-nowrap {
+    white-space: normal !important;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .nl-auto-table-wrap {
+    overflow-x: visible !important;
+  }
+
+  table.nl-auto-table {
+    width: 100% !important;
+    table-layout: fixed;
+  }
+
+  table.nl-auto-table > thead > tr > th,
+  table.nl-auto-table > tbody > tr > td {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+}
+
 /* Print optimization for professional PDF & Printer export */
 @media print {
   @page {
@@ -134,14 +251,63 @@ body {
     max-height: none !important;
   }
 
-  /* Isolate printable salary slip exclusively onto single page */
+  /* Isolate printable salary slip & all commercial documents (Quotations, Tax Invoices, Receipts) */
   body * {
     visibility: hidden;
   }
 
   #printable-salary-slip,
-  #printable-salary-slip * {
-    visibility: visible;
+  #printable-salary-slip *,
+  #printable-document,
+  #printable-document *,
+  .printable-document,
+  .printable-document * {
+    visibility: visible !important;
+  }
+
+  /* Ensure modal overlays never clip or dim printed output */
+  .fixed.inset-0 {
+    position: static !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+    max-height: none !important;
+    padding: 0 !important;
+  }
+
+  #printable-document,
+  .printable-document {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 6mm !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    z-index: 99999999 !important;
+  }
+
+  #printable-document .overflow-y-auto,
+  .printable-document .overflow-y-auto,
+  #printable-document .overflow-hidden,
+  .printable-document .overflow-hidden {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  #printable-document img,
+  .printable-document img {
+    display: block !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
   }
 
   #printable-salary-slip {

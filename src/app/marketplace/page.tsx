@@ -56,7 +56,8 @@ import {
   LayoutGrid
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { ServiceCatalogueItem, Organization, CustomerUser, TimeSlot, DayAvailabilitySchedule, RentalReservation } from '@/lib/types';
+import { ServiceCatalogueItem, Organization, CustomerUser, TimeSlot, DayAvailabilitySchedule, RentalReservation, RentalAvailabilitySlice, formatRentalUnitLabel, getRentalUnitDays, calculateRentalCharge, isHourlyRental, getRentalRemainingForRange } from '@/lib/types';
+import RentalAvailabilityCalendar from '@/components/RentalAvailabilityCalendar';
 import { MARKETPLACE_CATEGORIES, MARKETPLACE_ZONES, MarketplaceCategory, MarketplaceSubcategory } from '@/lib/marketplaceCategories';
 
 interface EnrichedService extends ServiceCatalogueItem {
@@ -80,6 +81,9 @@ interface EnrichedService extends ServiceCatalogueItem {
   reviewsCount: number;
   originalPrice?: number;
   serviceMode?: 'DOORSTEP' | 'IN_STORE' | 'BOTH' | 'AT_HOME' | 'ON_LOCATION' | 'ONLINE';
+  remainingStockToday?: number;
+  bookedStockToday?: number;
+  pendingRequestsToday?: number;
 }
 
 interface ProviderStorefront extends Organization {
@@ -177,6 +181,12 @@ export default function ServicesMarketplacePage() {
     d.setDate(d.getDate() + 4);
     return d.toISOString().split('T')[0];
   });
+  const [rentalPickupTime, setRentalPickupTime] = useState<string>('10:00');
+  const [rentalReturnTime, setRentalReturnTime] = useState<string>('12:00');
+  const [rentalQuantity, setRentalQuantity] = useState<number>(1);
+  const [rentalAvailability, setRentalAvailability] = useState<RentalAvailabilitySlice[]>([]);
+  const [rentalAvailabilityTotal, setRentalAvailabilityTotal] = useState<number>(1);
+  const [rentalAvailabilityLoading, setRentalAvailabilityLoading] = useState<boolean>(false);
   const [rentalCustomerName, setRentalCustomerName] = useState<string>('');
   const [rentalCustomerPhone, setRentalCustomerPhone] = useState<string>('');
   const [rentalCustomerEmail, setRentalCustomerEmail] = useState<string>('');
@@ -210,6 +220,7 @@ export default function ServicesMarketplacePage() {
   const [isMyBookingsOpen, setIsMyBookingsOpen] = useState<boolean>(false);
   const [bookingFilterTab, setBookingFilterTab] = useState<'UPCOMING' | 'COMPLETED' | 'CANCELLED'>('UPCOMING');
   const [myBookings, setMyBookings] = useState<BookingRecord[]>([]);
+  const [myRentalBookings, setMyRentalBookings] = useState<any[]>([]);
   const [loadingBookings, setLoadingBookings] = useState<boolean>(false);
 
   // Detailed Booking Inspection Modal
@@ -414,17 +425,46 @@ export default function ServicesMarketplacePage() {
     }
   };
 
-  // Open Rental Booking Flow
+  // Open Rental Booking Flow & Load Live Anonymized Availability
   const startRentalBooking = (product: EnrichedService) => {
     setActiveRentalProduct(product);
     setRentalBookingError(null);
     setConfirmedRentalReservation(null);
+    setRentalQuantity(1);
+    setRentalAvailability([]);
+    setRentalAvailabilityTotal(Math.max(1, Number(product.availableStock || 1)));
+    setRentalAvailabilityLoading(true);
+    fetch(`/api/rentals/availability?productId=${encodeURIComponent(product.id)}`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.data) {
+          setRentalAvailability(Array.isArray(d.data.reservations) ? d.data.reservations : []);
+          setRentalAvailabilityTotal(Math.max(1, Number(d.data.totalStock || product.availableStock || 1)));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setRentalAvailabilityLoading(false));
+
     const d1 = new Date();
     d1.setDate(d1.getDate() + 1);
-    const d2 = new Date();
-    d2.setDate(d2.getDate() + 4);
-    setRentalPickupDate(d1.toISOString().split('T')[0]);
-    setRentalReturnDate(d2.toISOString().split('T')[0]);
+    const hourly = isHourlyRental(product);
+    if (hourly) {
+      setRentalPickupDate(d1.toISOString().split('T')[0]);
+      setRentalReturnDate(d1.toISOString().split('T')[0]);
+      const hrs = (product.rentalBillingUnit === 'CUSTOM' || product.rentalBillingUnit === 'PER_EVENT') && product.rentalDurationValue
+        ? Math.max(1, Number(product.rentalDurationValue))
+        : 2;
+      setRentalPickupTime('10:00');
+      setRentalReturnTime(`${String(Math.min(23, 10 + hrs)).padStart(2, '0')}:00`);
+    } else {
+      const pkgDays = getRentalUnitDays(product);
+      const d2 = new Date(d1);
+      d2.setDate(d2.getDate() + pkgDays);
+      setRentalPickupDate(d1.toISOString().split('T')[0]);
+      setRentalReturnDate(d2.toISOString().split('T')[0]);
+      setRentalPickupTime('10:00');
+      setRentalReturnTime('18:00');
+    }
     if (currentCustomer) {
       setRentalCustomerName(currentCustomer.name || '');
       setRentalCustomerPhone(currentCustomer.phone || (currentCustomer as any).whatsappNumber || '');
@@ -521,20 +561,31 @@ export default function ServicesMarketplacePage() {
       const params = new URLSearchParams();
       if (currentCustomer?.id) {
         params.set('customerUserId', currentCustomer.id);
+      }
+      const customerPhone = currentCustomer?.phone || (currentCustomer as any)?.whatsappNumber;
+      if (customerPhone) {
+        params.set('phone', customerPhone);
       } else if (customerForm.phone) {
         params.set('phone', customerForm.phone);
-      } else {
+      }
+      if (currentCustomer?.email) {
+        params.set('email', currentCustomer.email);
+      }
+      if (!params.get('customerUserId') && !params.get('phone') && !params.get('email')) {
         params.set('phone', '+919087654321');
       }
 
       const res = await fetch(`/api/customer/bookings?${params.toString()}`);
       const data = await res.json();
-      if (data.success && data.data) {
-        setMyBookings(data.data);
-        if (selectedBookingDetail) {
-          const updated = data.data.find((b: BookingRecord) => b.id === selectedBookingDetail.id);
-          if (updated) setSelectedBookingDetail(updated);
+      if (data.success) {
+        if (Array.isArray(data.data)) {
+          setMyBookings(data.data);
+          if (selectedBookingDetail) {
+            const updated = data.data.find((b: BookingRecord) => b.id === selectedBookingDetail.id);
+            if (updated) setSelectedBookingDetail(updated);
+          }
         }
+        setMyRentalBookings(Array.isArray(data.rentalBookings) ? data.rentalBookings : []);
       }
     } catch (err) {
       console.error('Error fetching bookings:', err);
@@ -1309,12 +1360,10 @@ export default function ServicesMarketplacePage() {
             ? Math.round(((service.originalPrice - effectivePrice) / service.originalPrice) * 100)
             : null;
           const unitLabel = isRental
-            ? service.rentalBillingUnit === 'PER_WEEK'
-              ? '/week'
-              : service.rentalBillingUnit === 'PER_EVENT'
-                ? '/event'
-                : '/day'
+            ? formatRentalUnitLabel(service)
             : `${service.durationMinutes || 60} mins`;
+          const totalStock = Math.max(1, Number(service.availableStock || 1));
+          const remStock = service.remainingStockToday !== undefined ? service.remainingStockToday : totalStock;
           const cardPhoto = service.coverImage || service.imageUrl || service.providerCoverUrl || 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=800';
           const photosCount = service.galleryImages?.length || (service.imageUrl ? 1 : 0);
 
@@ -1339,7 +1388,7 @@ export default function ServicesMarketplacePage() {
                   />
                   {isRental ? (
                     <span className="absolute top-2 left-2 px-2 py-0.5 bg-white/95 text-[#C2410C] border border-[#FED7AA] text-[9px] font-bold rounded-full shadow-2xs">
-                      Rent
+                      {remStock > 0 ? (totalStock > 1 ? `${remStock}/${totalStock} left` : 'Rent • Free') : 'Booked today'}
                     </span>
                   ) : discountPercent ? (
                     <span className="absolute top-2 left-2 px-2 py-0.5 bg-white/95 text-[#C2410C] border border-[#FED7AA] text-[9px] font-bold rounded-full shadow-2xs">
@@ -1831,37 +1880,37 @@ export default function ServicesMarketplacePage() {
               const hasRentals = modalRentalsList.length > 0;
 
               return (
-                <div className="p-4 sm:p-6 flex-1">
+                <div className="p-3 sm:p-6 flex-1">
                   {/* Storefront Tabs if Provider Offers Rental Products */}
                   {hasRentals ? (
-                    <div className="flex items-center gap-2 border-b border-slate-200 pb-3 mb-4">
+                    <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 pb-3 mb-3 sm:mb-4">
                       <button
                         type="button"
                         onClick={() => setProviderModalTab('SERVICES')}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           providerModalTab === 'SERVICES'
                             ? 'bg-orange-600 text-white shadow-xs'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Services & Packages ({modalServicesList.length})</span>
+                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Services ({modalServicesList.length})</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setProviderModalTab('RENTALS')}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           providerModalTab === 'RENTALS'
                             ? 'bg-purple-600 text-white shadow-xs'
                             : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
                         }`}
                       >
-                        <Package className="w-3.5 h-3.5" />
-                        <span>Products for Rent ({modalRentalsList.length})</span>
+                        <Package className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Rentals ({modalRentalsList.length})</span>
                       </button>
                     </div>
                   ) : (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 sm:mb-4">
                       <div>
                         <h3 className="text-sm sm:text-base font-black text-slate-950">
                           Full Service Catalogue & Packages ({modalServicesList.length})
@@ -1872,31 +1921,29 @@ export default function ServicesMarketplacePage() {
                   )}
 
                   {providerModalTab === 'RENTALS' ? (
-                    /* Products for Rent View */
+                    /* Products for Rent View — Always 2 Columns */
                     modalRentalsList.length === 0 ? (
                       <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
                         <Package className="w-8 h-8 mx-auto text-purple-300 mb-2" />
                         <p className="text-xs font-bold text-slate-600">No rental products available right now.</p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                         {modalRentalsList.map((product) => {
                           const rentalRate = product.rentalRate ?? product.basePrice ?? 0;
-                          const unitText = product.rentalBillingUnit === 'PER_WEEK' 
-                            ? 'per week' 
-                            : product.rentalBillingUnit === 'PER_EVENT' 
-                              ? 'per event (3 days)' 
-                              : 'per day';
+                          const unitLabel = formatRentalUnitLabel(product);
+                          const totalStock = Math.max(1, Number(product.availableStock || 1));
+                          const remStock = product.remainingStockToday !== undefined ? product.remainingStockToday : totalStock;
                           const photosCount = product.galleryImages?.length || (product.imageUrl ? 1 : 0);
 
                           return (
                             <div
                               key={product.id}
-                              className="bg-white border-2 border-purple-100 hover:border-purple-300 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+                              className="bg-white border border-purple-200/80 hover:border-purple-400 rounded-xl sm:rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between group min-w-0"
                             >
-                              <div>
+                              <div className="min-w-0">
                                 <div
-                                  className="relative h-44 bg-slate-100 cursor-pointer overflow-hidden"
+                                  className="relative h-28 sm:h-44 bg-slate-100 cursor-pointer overflow-hidden"
                                   onClick={() => openLightbox(product)}
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1905,9 +1952,9 @@ export default function ServicesMarketplacePage() {
                                     alt={product.name}
                                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                                   />
-                                  <div className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[10px] font-black rounded-lg uppercase tracking-wider flex items-center gap-1 shadow">
-                                    <Package className="w-3 h-3 text-purple-200" />
-                                    <span>For Rent</span>
+                                  <div className="absolute top-2 left-2 px-1.5 py-0.5 bg-purple-700/90 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-black rounded-md uppercase tracking-wider flex items-center gap-1 shadow">
+                                    <Package className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-purple-200" />
+                                    <span>Rent</span>
                                   </div>
                                   {photosCount > 0 && (
                                     <button
@@ -1916,42 +1963,44 @@ export default function ServicesMarketplacePage() {
                                         e.stopPropagation();
                                         openLightbox(product);
                                       }}
-                                      className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/75 hover:bg-black/90 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow cursor-pointer transition"
+                                      className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/75 hover:bg-black/90 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-mono font-bold rounded-md flex items-center gap-1 shadow cursor-pointer transition"
                                     >
-                                      <Camera className="w-3 h-3 text-purple-300" />
-                                      <span>📷 {photosCount} photos</span>
+                                      <Camera className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-purple-300" />
+                                      <span>{photosCount}</span>
                                     </button>
                                   )}
                                 </div>
 
-                                <div className="p-4 space-y-2">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">
+                                <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2 min-w-0">
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    <span className="text-[9px] sm:text-[10px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded truncate max-w-full">
                                       {product.category}
                                     </span>
+                                    <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded border ${
+                                      remStock > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'
+                                    }`}>
+                                      {remStock > 0 ? `${remStock}/${totalStock} left` : `0/${totalStock} today`}
+                                    </span>
                                     {product.sku && (
-                                      <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                                      <span className="text-[9px] sm:text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
                                         #{product.sku}
                                       </span>
                                     )}
-                                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                      Available for Rent
-                                    </span>
                                   </div>
 
                                   <h4
                                     onClick={() => openLightbox(product)}
-                                    className="font-black text-sm text-slate-900 group-hover:text-purple-700 transition cursor-pointer"
+                                    className="font-black text-xs sm:text-sm text-slate-900 group-hover:text-purple-700 transition cursor-pointer line-clamp-1 sm:line-clamp-2"
                                   >
                                     {product.name}
                                   </h4>
 
-                                  <p className="text-xs text-slate-500 line-clamp-2">
+                                  <p className="text-[10px] sm:text-xs text-slate-500 line-clamp-2 leading-snug">
                                     {product.description || 'Premium rental product with high quality guarantee.'}
                                   </p>
 
                                   {product.termsAndCare && (
-                                    <div className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-600 flex items-start gap-1">
+                                    <div className="hidden sm:flex p-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-600 items-start gap-1">
                                       <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                                       <span className="line-clamp-2">{product.termsAndCare}</span>
                                     </div>
@@ -1959,24 +2008,28 @@ export default function ServicesMarketplacePage() {
                                 </div>
                               </div>
 
-                              <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                                <div>
-                                  <div className="text-[10px] font-bold text-purple-700 uppercase">Rental Rate</div>
-                                  <div className="text-base font-black text-slate-950 font-mono">
-                                    {product.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()} <span className="text-xs font-normal text-slate-500">/{unitText}</span>
+                              <div className="p-2.5 sm:p-4 pt-2 sm:pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-[9px] sm:text-[10px] font-bold text-purple-700 uppercase">Rental Rate</div>
+                                  <div className="text-sm sm:text-base font-black text-slate-950 font-mono truncate">
+                                    {product.providerCurrencySymbol || '₹'}{rentalRate.toLocaleString()}{' '}
+                                    <span className="text-[10px] sm:text-xs font-normal text-slate-500">{unitLabel}</span>
                                   </div>
-                                  <span className="text-[10px] text-slate-500 font-medium block">
-                                    + {product.providerCurrencySymbol || '₹'}{(product.securityDeposit || 0).toLocaleString()} deposit
+                                  <span className="text-[9px] sm:text-[10px] text-slate-500 font-medium block truncate">
+                                    {Number(product.securityDeposit || 0) > 0
+                                      ? `Suggested deposit: ${product.providerCurrencySymbol || '₹'}${Number(product.securityDeposit).toLocaleString()}`
+                                      : 'No deposit required'}
                                   </span>
                                 </div>
 
                                 <button
                                   type="button"
                                   onClick={() => startRentalBooking(product)}
-                                  className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md shadow-purple-600/20 cursor-pointer"
+                                  className="w-full sm:w-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition shadow-sm shadow-purple-600/20 cursor-pointer shrink-0"
                                 >
-                                  <CalendarRange className="w-3.5 h-3.5" />
-                                  <span>Book Rental / Check Dates</span>
+                                  <CalendarRange className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                                  <span className="sm:hidden">Book</span>
+                                  <span className="hidden sm:inline">Book Rental</span>
                                 </button>
                               </div>
                             </div>
@@ -1985,7 +2038,7 @@ export default function ServicesMarketplacePage() {
                       </div>
                     )
                   ) : (
-                    /* Regular Services & Packages View */
+                    /* Regular Services & Packages View — Always 2 Columns */
                     modalServicesList.length === 0 ? (
                       <div className="py-12 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
                         <Briefcase className="w-8 h-8 mx-auto text-slate-300 mb-2" />
@@ -1993,7 +2046,7 @@ export default function ServicesMarketplacePage() {
                         <p className="text-[11px] text-slate-400 mt-1">This provider hasn&apos;t added any service packages to their catalog yet.</p>
                       </div>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                         {modalServicesList.map((service) => {
                           const priceToCompare = service.startingPriceAt || service.basePrice;
                           const discount = service.originalPrice && service.originalPrice > priceToCompare
@@ -2003,21 +2056,26 @@ export default function ServicesMarketplacePage() {
                           return (
                             <div
                               key={service.id}
-                              className="p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200 hover:border-orange-300 hover:shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                              className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200 hover:border-orange-300 hover:shadow-xs transition-all flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0"
                             >
-                              <div className="flex-1 space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-black text-sm text-slate-950">{service.name}</span>
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                                    {service.durationMinutes || 60} mins
+                              <div className="space-y-1.5 min-w-0">
+                                <div className="flex flex-wrap items-center justify-between gap-1">
+                                  <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 truncate max-w-[110px] sm:max-w-none">
+                                    {service.category || 'Service'}
+                                  </span>
+                                  <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">
+                                    {service.durationMinutes || 60}m
                                   </span>
                                 </div>
-                                <p className="text-xs text-slate-500 leading-relaxed">
+                                <h4 className="font-black text-xs sm:text-sm text-slate-950 line-clamp-2 leading-snug">
+                                  {service.name}
+                                </h4>
+                                <p className="text-[10px] sm:text-xs text-slate-500 leading-snug line-clamp-2">
                                   {service.description}
                                 </p>
                                 {service.serviceDeliverables && service.serviceDeliverables.length > 0 && (
-                                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                    {service.serviceDeliverables.map((del, idx) => (
+                                  <div className="hidden sm:flex flex-wrap items-center gap-1 pt-0.5">
+                                    {service.serviceDeliverables.slice(0, 3).map((del, idx) => (
                                       <span key={idx} className="text-[10px] font-semibold text-orange-700">
                                         ✓ {del}
                                       </span>
@@ -2026,35 +2084,37 @@ export default function ServicesMarketplacePage() {
                                 )}
                               </div>
 
-                              <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200">
-                                <div className="text-left sm:text-right">
-                                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Starting at</span>
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-lg font-black text-slate-950">
+                              <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                                <div className="min-w-0">
+                                  <span className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400 block">Starting at</span>
+                                  <div className="flex items-baseline gap-1 flex-wrap">
+                                    <span className="text-sm sm:text-lg font-black text-slate-950 font-mono">
                                       {service.providerCurrencySymbol || '₹'}{(service.startingPriceAt || service.basePrice).toLocaleString()}
                                     </span>
                                     {service.originalPrice && service.originalPrice > (service.startingPriceAt || service.basePrice) && (
-                                      <span className="text-xs text-slate-400 line-through">
+                                      <span className="text-[10px] sm:text-xs text-slate-400 line-through">
                                         ₹{service.originalPrice.toLocaleString()}
                                       </span>
                                     )}
                                   </div>
                                   {discount && (
-                                    <span className="text-[10px] font-bold text-orange-700">
+                                    <span className="text-[9px] sm:text-[10px] font-bold text-orange-700 block">
                                       Save {discount}%
                                     </span>
                                   )}
                                 </div>
 
                                 <button
+                                  type="button"
                                   onClick={() => {
                                     setSelectedProviderProfile(null);
                                     startBooking(service);
                                   }}
-                                  className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md shadow-orange-600/20 cursor-pointer"
+                                  className="w-full sm:w-auto px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition shadow-sm shadow-orange-600/20 cursor-pointer shrink-0"
                                 >
-                                  <Sparkles className="w-3.5 h-3.5" />
-                                  <span>Book Package</span>
+                                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                                  <span className="sm:hidden">Book</span>
+                                  <span className="hidden sm:inline">Book Package</span>
                                 </button>
                               </div>
                             </div>
@@ -2558,6 +2618,26 @@ export default function ServicesMarketplacePage() {
             ? completedBookings
             : cancelledBookings;
 
+        const upcomingRentals = myRentalBookings.filter(r => r.status === 'PENDING_APPROVAL' || r.status === 'RESERVED' || r.status === 'PICKED_UP');
+        const completedRentals = myRentalBookings.filter(r => r.status === 'RETURNED');
+        const cancelledRentals = myRentalBookings.filter(r => r.status === 'CANCELLED');
+        const filteredRentals = bookingFilterTab === 'UPCOMING'
+          ? upcomingRentals
+          : bookingFilterTab === 'COMPLETED'
+            ? completedRentals
+            : cancelledRentals;
+        const totalUpcomingCount = upcomingBookings.length + upcomingRentals.length;
+        const totalCompletedCount = completedBookings.length + completedRentals.length;
+        const totalCancelledCount = cancelledBookings.length + cancelledRentals.length;
+        const rentalStatusBadge = (s?: string) => {
+          if (s === 'PENDING_APPROVAL') return { label: 'Pending Approval', cls: 'bg-[#FFF7ED] text-[#D97706] border-[#FED7AA]' };
+          if (s === 'RESERVED') return { label: 'Confirmed', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+          if (s === 'PICKED_UP') return { label: 'Out on Rent', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          if (s === 'RETURNED') return { label: 'Returned', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+          if (s === 'CANCELLED') return { label: 'Rejected / Cancelled', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+          return { label: s || 'Pending', cls: 'bg-slate-50 text-slate-600 border-slate-200' };
+        };
+
         const statusStyleMap = (status?: string) => {
           const s = (status || '').toUpperCase();
           if (s === 'CONFIRMED') return { label: 'Confirmed', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
@@ -2590,7 +2670,7 @@ export default function ServicesMarketplacePage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-sm sm:text-base font-black text-[#111827] tracking-tight">My Service Bookings</h3>
                           <span className="px-2 py-0.5 rounded-full bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA] text-[10px] font-bold shrink-0">
-                            {upcomingBookings.length} {upcomingBookings.length === 1 ? 'Active' : 'Upcoming'}
+                            {totalUpcomingCount} {totalUpcomingCount === 1 ? 'Active' : 'Upcoming'}
                           </span>
                         </div>
                         <p className="text-[11px] sm:text-xs text-[#6B7280] mt-0.5 leading-snug">
@@ -2612,9 +2692,9 @@ export default function ServicesMarketplacePage() {
                   {/* Segmented Pill Filter Tabs */}
                   <div className="grid grid-cols-3 gap-1 bg-[#F8F9FA] p-1 rounded-xl border border-[#E5E7EB]">
                     {[
-                      { id: 'UPCOMING' as const, label: 'Upcoming', count: upcomingBookings.length },
-                      { id: 'COMPLETED' as const, label: 'Completed', count: completedBookings.length },
-                      { id: 'CANCELLED' as const, label: 'Cancelled', count: cancelledBookings.length }
+                      { id: 'UPCOMING' as const, label: 'Upcoming', count: totalUpcomingCount },
+                      { id: 'COMPLETED' as const, label: 'Completed', count: totalCompletedCount },
+                      { id: 'CANCELLED' as const, label: 'Cancelled', count: totalCancelledCount }
                     ].map(tab => {
                       const active = bookingFilterTab === tab.id;
                       return (
@@ -2647,7 +2727,7 @@ export default function ServicesMarketplacePage() {
                       <RefreshCw className="w-6 h-6 mx-auto animate-spin text-[#D97706] mb-2.5" />
                       <p className="text-xs font-bold text-[#4B5563]">Loading your bookings...</p>
                     </div>
-                  ) : filteredBookings.length === 0 ? (
+                  ) : filteredBookings.length === 0 && filteredRentals.length === 0 ? (
                     <div className="py-10 px-4 text-center flex flex-col items-center justify-center bg-white rounded-2xl border border-[#E5E7EB]">
                       <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-[#FFF7ED] via-[#FFF3E8] to-white border border-[#FED7AA] flex items-center justify-center mb-4">
                         <Calendar className="w-7 h-7 text-[#C2410C]" />
@@ -2707,7 +2787,42 @@ export default function ServicesMarketplacePage() {
                       </div>
                     </div>
                   ) : (
-                    filteredBookings.map((bkg) => {
+                    <>
+                    {filteredRentals.map((r: any) => {
+                      const rBadge = rentalStatusBadge(r.status);
+                      return (
+                        <div key={`rnt-${r.id}`} className="p-3.5 sm:p-4 rounded-2xl border border-purple-200 bg-white space-y-2.5 shadow-[0_1px_4px_rgba(17,24,39,0.04)]">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="text-[9px] font-black uppercase text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                Rental • {r.quantity} pc{r.quantity > 1 ? 's' : ''}
+                              </span>
+                              <h4 className="font-bold text-xs sm:text-sm text-[#111827] mt-1 truncate">{r.productTitle}</h4>
+                              <p className="text-[11px] text-[#6B7280] font-medium truncate">{r.providerName}</p>
+                            </div>
+                            <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${rBadge.cls}`}>
+                              {rBadge.label}
+                            </span>
+                          </div>
+                          <div className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span className="inline-flex items-center gap-1 font-semibold text-[#4B5563]">
+                              <Calendar className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                              <span className="font-mono">{r.pickupDate} → {r.returnDate}</span>
+                            </span>
+                            <span className="font-mono font-black text-[#111827]">
+                              ₹{Number(r.rentalAmount || 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-[#6B7280]">
+                            <span>Refundable Deposit: <strong className="font-mono text-[#111827]">₹{Number(r.securityDeposit || 0).toLocaleString('en-IN')}</strong></span>
+                            {r.status === 'PENDING_APPROVAL' && (
+                              <span className="text-[#D97706] font-bold">Awaiting provider acceptance</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {filteredBookings.map((bkg) => {
                       const statusMeta = statusStyleMap(bkg.status);
                       const matchedProvider = providers.find(p => p.id === bkg.organizationId);
                       const providerInitial = (bkg.providerName || bkg.title || 'S').trim().charAt(0).toUpperCase();
@@ -2840,7 +2955,8 @@ export default function ServicesMarketplacePage() {
                           </div>
                         </div>
                       );
-                    })
+                    })}
+                    </>
                   )}
                 </div>
               </div>
@@ -3237,11 +3353,9 @@ export default function ServicesMarketplacePage() {
         const currentImg = images[lightboxActiveIdx] || images[0] || '';
         const isRental = lightboxItem.itemType === 'RENTAL_PRODUCT';
         const rentalRate = lightboxItem.rentalRate ?? lightboxItem.basePrice ?? 0;
-        const unitText = lightboxItem.rentalBillingUnit === 'PER_WEEK' 
-          ? '/ week' 
-          : lightboxItem.rentalBillingUnit === 'PER_EVENT' 
-            ? '/ event (3 days)' 
-            : '/ day';
+        const unitText = formatRentalUnitLabel(lightboxItem);
+        const lbTotalStock = Math.max(1, Number(lightboxItem.availableStock || 1));
+        const lbRemStock = lightboxItem.remainingStockToday !== undefined ? lightboxItem.remainingStockToday : lbTotalStock;
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-md animate-fadeIn">
@@ -3266,6 +3380,7 @@ export default function ServicesMarketplacePage() {
                   </div>
                   <p className="text-[11px] text-slate-300">
                     By {lightboxItem.providerName} • Photo {lightboxActiveIdx + 1} of {images.length}
+                    {isRental ? ` • ${lbRemStock > 0 ? `${lbRemStock}/${lbTotalStock} left` : `0/${lbTotalStock} available today`}` : ''}
                   </p>
                 </div>
 
@@ -3376,13 +3491,31 @@ export default function ServicesMarketplacePage() {
       {/* ========================================================================= */}
       {activeRentalProduct && (() => {
         const product = activeRentalProduct;
-        const dailyRate = Number(product.rentalRate ?? product.basePrice ?? 0);
-        const securityDeposit = Number(product.securityDeposit ?? 0);
-        const pDate = new Date(rentalPickupDate);
-        const rDate = new Date(rentalReturnDate);
-        const diffMs = rDate.getTime() - pDate.getTime();
-        const daysCount = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
-        const rentalFee = daysCount * dailyRate;
+        const unitLabel = formatRentalUnitLabel(product);
+        const totalStock = Math.max(1, rentalAvailabilityTotal || Number(product.availableStock || 1));
+        const calc = calculateRentalCharge(
+          product,
+          rentalPickupDate,
+          rentalReturnDate,
+          rentalPickupTime,
+          rentalReturnTime,
+          product.providerCurrencySymbol || '₹'
+        );
+        const rangeCheck = getRentalRemainingForRange(
+          rentalAvailability,
+          totalStock,
+          rentalPickupDate,
+          rentalReturnDate,
+          rentalPickupTime,
+          rentalReturnTime
+        );
+        const qty = Math.max(1, Math.min(Math.max(1, rangeCheck.remainingQty), Math.floor(Number(rentalQuantity) || 1)));
+        const isRangeUnavailable = rentalQuantity > rangeCheck.remainingQty || rangeCheck.remainingQty === 0;
+        const dailyRate = calc.rate;
+        const unitDeposit = calc.securityDeposit;
+        const securityDeposit = unitDeposit * qty;
+        const daysCount = calc.daysCount;
+        const rentalFee = calc.rentalAmount * qty;
         const totalPayable = rentalFee + securityDeposit;
 
         const handleRentalSubmit = async (e: React.FormEvent) => {
@@ -3391,8 +3524,23 @@ export default function ServicesMarketplacePage() {
             setRentalBookingError('Please enter your Name and WhatsApp phone number.');
             return;
           }
-          if (rDate <= pDate) {
-            setRentalBookingError('Return date must be after the pickup date.');
+          if (isRangeUnavailable) {
+            setRentalBookingError(
+              rangeCheck.remainingQty === 0
+                ? `Selected dates are fully booked (0 of ${totalStock} left). Please choose green available dates.`
+                : `Only ${rangeCheck.remainingQty} of ${totalStock} left for these dates. Please reduce quantity.`
+            );
+            return;
+          }
+          if (calc.isHourly) {
+            const sMs = new Date(`${rentalPickupDate}T${rentalPickupTime}`).getTime();
+            const eMs = new Date(`${rentalReturnDate}T${rentalReturnTime}`).getTime();
+            if (eMs <= sMs) {
+              setRentalBookingError('Return time must be after pickup time.');
+              return;
+            }
+          } else if (new Date(rentalReturnDate) < new Date(rentalPickupDate)) {
+            setRentalBookingError('Return date must be on or after the pickup date.');
             return;
           }
 
@@ -3409,7 +3557,10 @@ export default function ServicesMarketplacePage() {
                 customerPhone: rentalCustomerPhone.trim(),
                 customerEmail: rentalCustomerEmail.trim(),
                 pickupDate: rentalPickupDate,
+                pickupTime: rentalPickupTime,
                 returnDate: rentalReturnDate,
+                returnTime: rentalReturnTime,
+                quantity: qty,
                 source: 'MARKETPLACE',
                 notes: rentalCustomerNotes.trim()
               })
@@ -3417,8 +3568,9 @@ export default function ServicesMarketplacePage() {
             const data = await res.json();
             if (data.success) {
               setConfirmedRentalReservation(data.data);
+              fetchMyBookings();
             } else {
-              setRentalBookingError(data.error || 'Failed to confirm rental reservation.');
+              setRentalBookingError(data.error || 'Failed to send rental booking request.');
             }
           } catch (err: any) {
             setRentalBookingError(err.message || 'Error communicating with server.');
@@ -3438,12 +3590,12 @@ export default function ServicesMarketplacePage() {
                   </div>
                   <div>
                     <h3 className="font-black text-base text-slate-900">
-                      {confirmedRentalReservation ? 'Rental Booking Confirmed!' : 'Book Rental / Check Dates'}
+                      {confirmedRentalReservation ? 'Booking Request Sent!' : 'Request Rental / Check Dates'}
                     </h3>
                     <p className="text-xs text-slate-500">
                       {confirmedRentalReservation
-                        ? 'Your reservation has been locked with the provider.'
-                        : `Select your pickup and return dates with ${product.providerName}.`}
+                        ? 'Awaiting provider acceptance — track live status in My Bookings.'
+                        : `Check live availability & send a request to ${product.providerName}.`}
                     </p>
                   </div>
                 </div>
@@ -3467,46 +3619,43 @@ export default function ServicesMarketplacePage() {
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[10px] font-mono font-bold bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full border border-purple-200">
-                      Reservation ID: {confirmedRentalReservation.id}
+                    <span className="text-[10px] font-mono font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full border border-amber-200">
+                      Request ID: {confirmedRentalReservation.id} • Pending Approval
                     </span>
                     <h4 className="text-lg font-black text-slate-900 pt-1">
                       {confirmedRentalReservation.productTitle}
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Reserved for <strong>{confirmedRentalReservation.customerName}</strong> ({confirmedRentalReservation.customerPhone})
+                      Requested by <strong>{confirmedRentalReservation.customerName}</strong> ({confirmedRentalReservation.customerPhone}) • Qty: <strong>{confirmedRentalReservation.quantity || qty}</strong>
                     </p>
                   </div>
 
                   {/* Summary Breakdown Card */}
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-2 text-left">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-200 font-bold text-slate-700">
-                      <span>Rental Dates</span>
+                      <span>Requested Dates</span>
                       <span className="text-purple-700 font-mono">
-                        {confirmedRentalReservation.pickupDate} to {confirmedRentalReservation.returnDate} ({confirmedRentalReservation.daysCount} days)
+                        {confirmedRentalReservation.pickupDate} → {confirmedRentalReservation.returnDate} ({calc.durationLabel})
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-slate-600">
-                      <span>Daily Rental Fee ({confirmedRentalReservation.daysCount} days × ₹{confirmedRentalReservation.dailyRate.toLocaleString()})</span>
+                      <span>Rental Fee ({calc.durationLabel}{(confirmedRentalReservation.quantity || qty) > 1 ? ` × ${confirmedRentalReservation.quantity || qty}` : ''})</span>
                       <span className="font-mono font-bold">₹{confirmedRentalReservation.rentalAmount.toLocaleString()}</span>
                     </div>
                     <div className="flex items-center justify-between text-slate-600">
-                      <span>Refundable Security Deposit (Returned upon return)</span>
+                      <span>Suggested Refundable Deposit (Provider may adjust/waive)</span>
                       <span className="font-mono font-bold">₹{confirmedRentalReservation.securityDeposit.toLocaleString()}</span>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-slate-200 font-black text-sm text-slate-900">
-                      <span>Total Amount Payable</span>
+                      <span>Estimated Total Payable</span>
                       <span className="font-mono text-purple-700">₹{confirmedRentalReservation.totalPayable.toLocaleString()}</span>
                     </div>
                   </div>
 
-                  {/* Simulated WhatsApp Notification Box */}
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-left text-xs text-emerald-900 space-y-1">
-                    <div className="font-bold flex items-center gap-1.5 text-emerald-800">
-                      <span>📱 WhatsApp Notification Sent</span>
-                    </div>
-                    <p className="text-[11px] text-emerald-700 leading-relaxed">
-                      Provider <strong>{product.providerName}</strong> has been notified on WhatsApp. Please bring a valid Govt ID proof (Aadhaar / Driving License) for security verification during pickup.
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-left text-xs text-amber-900 space-y-1">
+                    <div className="font-bold text-amber-950">⏳ Waiting for Provider Confirmation</div>
+                    <p className="text-[11px] text-amber-800 leading-relaxed">
+                      <strong>{product.providerName}</strong> has received your request as a lead with your selected dates &amp; quantity. Dates lock only after they accept. Check <strong>My Bookings</strong> for live status.
                     </p>
                   </div>
 
@@ -3545,10 +3694,53 @@ export default function ServicesMarketplacePage() {
                       </div>
                       <h4 className="font-black text-sm text-slate-900 truncate">{product.name}</h4>
                       <p className="text-[11px] text-purple-700 font-bold font-mono">
-                        ₹{dailyRate.toLocaleString()} / day • ₹{securityDeposit.toLocaleString()} refundable deposit
+                        ₹{dailyRate.toLocaleString()} {unitLabel} • ₹{securityDeposit.toLocaleString()} refundable deposit
                       </p>
                     </div>
                   </div>
+
+                  {/* Live Availability Calendar */}
+                  {rentalAvailabilityLoading ? (
+                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-center text-[11px] text-slate-500">
+                      Checking live availability...
+                    </div>
+                  ) : (
+                    <RentalAvailabilityCalendar
+                      reservations={rentalAvailability}
+                      totalStock={totalStock}
+                      pickupDate={rentalPickupDate}
+                      returnDate={rentalReturnDate}
+                      pickupTime={rentalPickupTime}
+                      returnTime={rentalReturnTime}
+                      defaultDurationDays={calc.packageSize || 1}
+                      requestedQuantity={rentalQuantity}
+                      disablePastDates={true}
+                      onSelectPickupDate={(dStr, suggestedRet) => {
+                        setRentalPickupDate(dStr);
+                        if (suggestedRet) setRentalReturnDate(suggestedRet);
+                      }}
+                    />
+                  )}
+
+                  {/* Quantity Selector (shown when multiple pcs exist) */}
+                  {totalStock > 1 && (
+                    <div className="flex items-center justify-between gap-3 p-3 bg-purple-50/70 border border-purple-200 rounded-2xl">
+                      <div>
+                        <label className="font-bold text-purple-950 block">Quantity Needed *</label>
+                        <span className="text-[10px] text-purple-700">
+                          {rangeCheck.remainingQty} of {totalStock} available for selected dates
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        min={1}
+                        max={Math.max(1, rangeCheck.remainingQty)}
+                        value={rentalQuantity}
+                        onChange={(e) => setRentalQuantity(Math.max(1, Math.min(Math.max(1, rangeCheck.remainingQty), Number(e.target.value) || 1)))}
+                        className="w-20 bg-white border border-purple-300 rounded-xl px-2.5 py-1.5 text-center font-mono font-black text-slate-900"
+                      />
+                    </div>
+                  )}
 
                   {/* Interactive Date Pickers */}
                   <div className="grid grid-cols-2 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
@@ -3557,7 +3749,10 @@ export default function ServicesMarketplacePage() {
                       <input
                         type="date"
                         value={rentalPickupDate}
-                        onChange={(e) => setRentalPickupDate(e.target.value)}
+                        onChange={(e) => {
+                          setRentalPickupDate(e.target.value);
+                          if (rentalReturnDate < e.target.value) setRentalReturnDate(e.target.value);
+                        }}
                         min={new Date().toISOString().split('T')[0]}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
                         required
@@ -3575,26 +3770,57 @@ export default function ServicesMarketplacePage() {
                         required
                       />
                     </div>
+
+                    {calc.isHourly && (
+                      <>
+                        <div className="space-y-1">
+                          <label className="font-bold text-slate-700 block">Pickup Time *</label>
+                          <input
+                            type="time"
+                            value={rentalPickupTime}
+                            onChange={(e) => setRentalPickupTime(e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="font-bold text-slate-700 block">Return Time *</label>
+                          <input
+                            type="time"
+                            value={rentalReturnTime}
+                            onChange={(e) => setRentalReturnTime(e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            required
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {/* Live Auto-Calculation Breakdown Card */}
                   <div className="p-4 bg-gradient-to-br from-purple-50 via-indigo-50 to-purple-100/60 border-2 border-purple-200 rounded-2xl space-y-2">
                     <div className="flex items-center justify-between text-slate-700 font-bold">
                       <span>Rental Duration</span>
-                      <span className="font-black text-purple-800">{daysCount} Day{daysCount > 1 ? 's' : ''}</span>
+                      <span className="font-black text-purple-800">{calc.durationLabel}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-slate-600">
+                      <span>Rental Fee ({calc.breakdownText}{qty > 1 ? ` × ${qty} pcs` : ''})</span>
+                      <span className="font-mono font-bold shrink-0">₹{rentalFee.toLocaleString()}</span>
                     </div>
                     <div className="flex items-center justify-between text-slate-600">
-                      <span>Daily Rental Fee ({daysCount} days × ₹{dailyRate.toLocaleString()})</span>
-                      <span className="font-mono font-bold">₹{rentalFee.toLocaleString()}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-600">
-                      <span>Refundable Security Deposit (Returned upon return)</span>
+                      <span>
+                        Suggested Refundable Deposit{' '}
+                        <span className="text-[10px] text-slate-400">(provider may reduce or waive)</span>
+                      </span>
                       <span className="font-mono font-bold">₹{securityDeposit.toLocaleString()}</span>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-purple-200 font-black text-sm text-slate-950">
-                      <span>Total Payable</span>
+                      <span>Estimated Total Payable</span>
                       <span className="text-base font-mono text-purple-800">₹{totalPayable.toLocaleString()}</span>
                     </div>
+                    <p className="text-[10px] text-purple-700 pt-0.5">
+                      Booking is sent as a <strong>request</strong>. It is confirmed only after <strong>{product.providerName}</strong> accepts.
+                    </p>
                   </div>
 
                   {/* Customer Information Inputs */}
@@ -3667,11 +3893,17 @@ export default function ServicesMarketplacePage() {
                     </button>
                     <button
                       type="submit"
-                      disabled={rentalBookingSubmitting}
+                      disabled={rentalBookingSubmitting || rentalAvailabilityLoading || isRangeUnavailable}
                       className="px-5 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-black rounded-xl shadow-lg shadow-purple-600/20 flex items-center gap-1.5 cursor-pointer"
                     >
                       <CalendarRange className="w-4 h-4" />
-                      <span>{rentalBookingSubmitting ? 'Reserving...' : `Confirm Rental Booking (₹${totalPayable.toLocaleString()})`}</span>
+                      <span>
+                        {rentalBookingSubmitting
+                          ? 'Sending Request...'
+                          : isRangeUnavailable
+                            ? 'Dates Unavailable'
+                            : `Send Booking Request (₹${totalPayable.toLocaleString()})`}
+                      </span>
                     </button>
                   </div>
                 </form>
